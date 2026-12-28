@@ -19,6 +19,10 @@ interface SongViewSettingsValue {
   setShowTempo: (v: boolean) => void;
   showCounts: boolean;
   setShowCounts: (v: boolean) => void;
+  showTiming: boolean;
+  setShowTiming: (v: boolean) => void;
+  timingCalibrationMs: number;
+  setTimingCalibrationMs: (ms: number) => void;
   showReference: boolean;
   setShowReference: (v: boolean) => void;
   countIn: boolean;
@@ -57,6 +61,11 @@ export function SongViewSettingsProvider({
     'settings.showCounts',
     false,
   );
+  const [showTiming, setShowTiming] = usePersisted('settings.showTiming', true);
+  const [timingCalibrationMs, setTimingCalibrationMs] = usePersisted(
+    'settings.timingCalibrationMs',
+    0,
+  );
   const [showReference, setShowReference] = usePersisted(
     'settings.showReference',
     true,
@@ -90,6 +99,10 @@ export function SongViewSettingsProvider({
       setShowTempo,
       showCounts,
       setShowCounts,
+      showTiming,
+      setShowTiming,
+      timingCalibrationMs,
+      setTimingCalibrationMs,
       showReference,
       setShowReference,
       countIn,
@@ -112,6 +125,10 @@ export function SongViewSettingsProvider({
       setShowTempo,
       showCounts,
       setShowCounts,
+      showTiming,
+      setShowTiming,
+      timingCalibrationMs,
+      setTimingCalibrationMs,
       showReference,
       setShowReference,
       countIn,

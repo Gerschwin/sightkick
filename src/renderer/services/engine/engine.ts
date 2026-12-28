@@ -1,22 +1,27 @@
 import { Measure, ParsedChart } from '../../../chart-parser/types';
 import { InputMapping, ScoreData } from '../../../types';
-import { secondsToTicks } from '../../../chart-parser/timing';
+import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import { TimeStore } from '../time-store';
 import { AudioPlayer } from '../audio-player/types';
 import { playerFactoryForMode } from '../audio-player/factories';
 import { Transport } from './transport';
 import { Judge } from './judge';
 import { GameRenderer } from './game-renderer';
+import { TimingFeedback } from '../timing-feedback';
+import { elementOf, loopedOffset } from './helpers';
 import {
   EngineContext,
   EngineOptions,
   GameRendererRefs,
   EngineSettings,
   LoopRegion,
+  NotePos,
   PlaybackSnapshot,
 } from './types';
 
 export class Engine {
+  readonly timing = new TimingFeedback();
+  private loopRegion: LoopRegion | undefined;
   private transport: Transport;
   private player: AudioPlayer | undefined;
   private judge = new Judge();
@@ -52,16 +57,20 @@ export class Engine {
       },
       onEnded: () => this.handleEnded(),
       onError: options.onError,
-      onSeek: (tick) => this.judge.rewindTo(tick),
+      onSeek: (tick) => {
+        this.judge.rewindTo(tick);
+        this.timing.clear();
+      },
     });
     this.timeUnsub = this.transport.timeStore.subscribe(this.handleFrame);
     this.transportUnsub = this.transport.subscribe(this.handleTransportChange);
     this.inputUnsub = options.subscribeInput((event) =>
       this.judge.handleInput(event),
     );
-    this.hitUnsub = this.judge.onHit((pos, prefixes) =>
-      this.renderer.paintHit(pos, prefixes),
-    );
+    this.hitUnsub = this.judge.onHit((pos, prefixes) => {
+      this.recordTiming(pos, prefixes);
+      this.renderer.paintHit(pos, prefixes);
+    });
   }
 
   get timeStore(): TimeStore {
@@ -127,6 +136,7 @@ export class Engine {
   }
 
   setLoopRegion(region: LoopRegion | undefined): void {
+    this.loopRegion = region;
     this.judge.setLoopRegion(region);
     this.transport.setLoopRegion(region);
   }
@@ -161,6 +171,7 @@ export class Engine {
 
   setPlaybackSpeed(speed: number): void {
     this.transport.setPlaybackSpeed(speed);
+    this.timing.clear();
   }
 
   renderFrame(): void {
@@ -185,6 +196,36 @@ export class Engine {
     this.inputUnsub();
     this.hitUnsub();
     this.transport.dispose();
+  }
+
+  /**
+   * How far a hit landed from its note, in real time: slowed playback stretches
+   * the gap between song positions, so it is divided back out.
+   */
+  private recordTiming(pos: NotePos, prefixes: string[]): void {
+    const { chart } = this;
+    const note = this.measures[pos.measureIdx]?.notes[pos.noteIdx];
+
+    if (!chart || !note) {
+      return;
+    }
+
+    const secondsAt = (tick: number) =>
+      ticksToSeconds(tick, chart.resolution, chart.tempos);
+    const played = this.transport.livePosition - this.delaySeconds;
+    const loopSeconds = this.loopRegion
+      ? secondsAt(this.loopRegion.endTick) -
+        secondsAt(this.loopRegion.startTick)
+      : 0;
+    const offsetMs =
+      (loopedOffset(played - secondsAt(note.tick), loopSeconds) * 1000) /
+      this.transport.playbackSpeed;
+
+    new Set(prefixes.map(elementOf)).forEach((element) => {
+      if (element) {
+        this.timing.record(element, offsetMs);
+      }
+    });
   }
 
   private handleFrame = (): void => {

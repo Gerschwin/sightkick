@@ -53,6 +53,8 @@ export function SongViewSettings({
     setShowTempo,
     showCounts,
     setShowCounts,
+    showTiming,
+    setShowTiming,
     showReference,
     setShowReference,
     countIn,
@@ -236,6 +238,26 @@ export function SongViewSettings({
                 </div>
 
                 <Divider />
+
+                {gameMode === 'practice' && (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <SettingLabel
+                        label="Show timing"
+                        tooltip="Tell you whether you hit each drum early, late or on time."
+                      />
+                      <Switch
+                        size="small"
+                        data-testid="setting-timing"
+                        aria-label="Show timing"
+                        checked={showTiming}
+                        onChange={setShowTiming}
+                      />
+                    </div>
+
+                    <Divider />
+                  </>
+                )}
 
                 {enableColors && (
                   <>

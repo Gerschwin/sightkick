@@ -1,10 +1,27 @@
 import { StaveNote } from 'vexflow';
+import { ELEMENT_TO_KEYS } from './constants';
 import { NotePos } from './types';
 
 export function keyPrefix(key: string): string {
   const [pitch, octave] = key.split('/');
 
   return `${pitch}/${octave}`;
+}
+
+export function elementOf(prefix: string): string | undefined {
+  return Object.keys(ELEMENT_TO_KEYS).find((element) =>
+    ELEMENT_TO_KEYS[element].includes(prefix),
+  );
+}
+
+/**
+ * The shortest way round a loop: a hit just before the loop restarts is early
+ * for its first note, not almost a whole loop late.
+ */
+export function loopedOffset(offset: number, loopLength: number): number {
+  return loopLength > 0
+    ? offset - Math.round(offset / loopLength) * loopLength
+    : offset;
 }
 
 export function samePos(

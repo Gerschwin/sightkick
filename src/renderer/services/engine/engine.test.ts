@@ -603,3 +603,90 @@ describe('Engine', () => {
     expect(hasClass(postLoopNote, 'vf-note-hit')).toBe(false);
   });
 });
+
+describe('Engine timing feedback', () => {
+  // At 120 bpm and 480 ticks a beat, tick 960 is at 1 second.
+  const notes = [0, 960].map(
+    (tick) => ({ tick, isRest: false, notes: ['c/5'] }) as Note,
+  );
+
+  async function playing(speed = 1) {
+    const { engine, player } = await setup({
+      renderData: [
+        measureData(
+          0,
+          1920,
+          notes.map(({ tick }) => rendered(tick, staveNote(['c/5']))),
+          notes,
+        ),
+      ],
+      mapping: { snare: ['midi:38'] },
+    });
+
+    Object.assign(player, { playbackSpeed: speed });
+    engine.playFromTick(0);
+
+    return { engine, player };
+  }
+
+  function hitAt(player: MockPlayer, frameTime: number, hitTime = frameTime) {
+    player.currentTime = frameTime;
+    flushFrame();
+    player.currentTime = hitTime;
+    emitInput('midi:38');
+  }
+
+  function snareOffset(engine: Engine) {
+    return engine.timing.getSummary().elements[0]?.offsetMs;
+  }
+
+  it('reports late hits as positive and early ones as negative', async () => {
+    const late = await playing();
+
+    hitAt(late.player, 1.03);
+    expect(snareOffset(late.engine)).toBeCloseTo(30);
+
+    MockAudioPlayer.instances.length = 0;
+    inputListeners.clear();
+
+    const early = await playing();
+
+    hitAt(early.player, 0.96);
+    expect(snareOffset(early.engine)).toBeCloseTo(-40);
+  });
+
+  it('measures from the audio clock rather than the last frame', async () => {
+    const { engine, player } = await playing();
+
+    hitAt(player, 1, 1.014);
+
+    expect(snareOffset(engine)).toBeCloseTo(14);
+  });
+
+  it('reports real time when playback is slowed down', async () => {
+    const { engine, player } = await playing(0.5);
+
+    hitAt(player, 1.03);
+
+    expect(snareOffset(engine)).toBeCloseTo(60);
+  });
+
+  it('treats a hit just before the loop restarts as early', async () => {
+    const { engine, player } = await playing();
+
+    engine.setLoopRegion({ startTick: 0, endTick: 1920 });
+    hitAt(player, 1.5);
+    hitAt(player, 1.97);
+
+    expect(snareOffset(engine)).toBeCloseTo(-30);
+  });
+
+  it('starts afresh when playback jumps', async () => {
+    const { engine, player } = await playing();
+
+    hitAt(player, 1.03);
+    engine.playFromTick(0);
+
+    expect(engine.timing.getSummary().hits).toBe(0);
+  });
+});

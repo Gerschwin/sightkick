@@ -278,7 +278,15 @@ export class Transport {
     void this.beginPlayback(tick, startTime, generation);
   }
 
-  private get playbackSpeed(): number {
+  /** Song position read straight from the audio clock, not the last frame. */
+  get livePosition(): number {
+    // While the audio restarts, such as on a speed change, its clock reads zero.
+    return this.audioPlayer?.isInitialised
+      ? this.audioPlayer.currentTime
+      : this.position;
+  }
+
+  get playbackSpeed(): number {
     return this.speedPlayer?.playbackSpeed ?? 1;
   }
 

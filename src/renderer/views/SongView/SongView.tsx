@@ -34,6 +34,7 @@ import { serializeMeasureToDsl } from '../../components/SheetMusic';
 import { AudioVolume } from '../../components/AudioVolume';
 import { GameMode } from '../../types';
 import { Engine } from '../../services/engine';
+import { TimingStrip } from '../../components/TimingStrip';
 import { resolveModePolicy } from '../../modes';
 
 export function SongView() {
@@ -45,6 +46,9 @@ export function SongView() {
     showBarNumbers,
     showTempo,
     showCounts,
+    showTiming,
+    timingCalibrationMs,
+    setTimingCalibrationMs,
     countIn,
     showReference,
     zoom,
@@ -294,6 +298,10 @@ export function SongView() {
     };
   }, []);
 
+  useEffect(() => {
+    engine?.timing.setCalibration(timingCalibrationMs);
+  }, [engine, timingCalibrationMs]);
+
   useEffect(() => () => exportPdfOffRef.current?.(), []);
 
   useEffect(() => {
@@ -486,6 +494,14 @@ export function SongView() {
           isExporting={isExporting}
         />
       </div>
+
+      {engine && gameMode === 'practice' && showTiming && (
+        <TimingStrip
+          timing={engine.timing}
+          calibrationMs={timingCalibrationMs}
+          onCalibrationChange={setTimingCalibrationMs}
+        />
+      )}
 
       <div className="relative grow flex min-h-0">
         <Content className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink">
