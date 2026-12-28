@@ -1,6 +1,6 @@
 import { MAX_HITS_PER_ELEMENT } from './constants';
-import { median } from './helpers';
-import { TimingSummary } from './types';
+import { median, timingPoints } from './helpers';
+import { RunHit, TimingResult, TimingSummary } from './types';
 
 /**
  * Collects how early or late each drum is hit. Medians are used throughout so a
@@ -8,11 +8,14 @@ import { TimingSummary } from './types';
  */
 export class TimingFeedback {
   private offsets = new Map<string, number[]>();
+  private run: RunHit[] = [];
   private calibrationMs = 0;
   private listeners = new Set<() => void>();
   private summary: TimingSummary = this.summarize();
 
-  record(element: string, offsetMs: number): void {
+  record(element: string, offsetMs: number, tick = 0): void {
+    this.run.push({ tick, element, offsetMs });
+
     const previous = this.offsets.get(element) ?? [];
 
     this.offsets.set(
@@ -38,6 +41,48 @@ export class TimingFeedback {
 
     this.offsets.clear();
     this.emit();
+  }
+
+  /**
+   * Playback moved to `tick`: recent hits no longer describe what is being
+   * played, but the run keeps everything before that point, so pausing and
+   * carrying on does not lose it.
+   */
+  rewindTo(tick: number): void {
+    this.run = this.run.filter((hit) => hit.tick < tick);
+    this.clear();
+  }
+
+  getRunResult(): TimingResult | undefined {
+    if (this.run.length === 0) {
+      return undefined;
+    }
+
+    const byElement = new Map<string, number[]>();
+    let points = 0;
+
+    this.run.forEach(({ element, offsetMs }) => {
+      const calibrated = offsetMs - this.calibrationMs;
+
+      points += timingPoints(calibrated);
+
+      const offsets = byElement.get(element);
+
+      if (offsets) {
+        offsets.push(calibrated);
+      } else {
+        byElement.set(element, [calibrated]);
+      }
+    });
+
+    return {
+      score: points / this.run.length,
+      elements: [...byElement].map(([element, offsets]) => ({
+        element,
+        hits: offsets.length,
+        offsetMs: median(offsets),
+      })),
+    };
   }
 
   subscribe = (listener: () => void): (() => void) => {

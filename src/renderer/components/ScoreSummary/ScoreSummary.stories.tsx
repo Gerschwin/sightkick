@@ -38,3 +38,18 @@ export const NoStars: Story = {
 export const FullStars: Story = {
   args: { scoreData: { hitNotes: 96, totalNotes: 100, falseHits: 2 } },
 };
+
+export const WithTiming: Story = {
+  args: {
+    scoreData: { hitNotes: 82, totalNotes: 98, falseHits: 2 },
+    timing: {
+      score: 0.68,
+      elements: [
+        { element: 'hihat', hits: 40, offsetMs: 4 },
+        { element: 'snare', hits: 20, offsetMs: -22 },
+        { element: 'kick', hits: 22, offsetMs: 34 },
+      ],
+    },
+    isTimingCalibrated: true,
+  },
+};

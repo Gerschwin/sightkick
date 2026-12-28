@@ -35,6 +35,7 @@ import { AudioVolume } from '../../components/AudioVolume';
 import { GameMode } from '../../types';
 import { Engine } from '../../services/engine';
 import { TimingStrip } from '../../components/TimingStrip';
+import { TimingResult } from '../../services/timing-feedback';
 import { resolveModePolicy } from '../../modes';
 
 export function SongView() {
@@ -58,6 +59,7 @@ export function SongView() {
   const { noteColors } = useNoteColors();
   const { notification, message } = App.useApp();
   const [scoreData, setScoreData] = useState<ScoreData>();
+  const [timingResult, setTimingResult] = useState<TimingResult>();
   const [isScoreModalOpen, setIsScoreModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const exportPdfOffRef = useRef<(() => void) | undefined>(undefined);
@@ -137,6 +139,7 @@ export function SongView() {
       }
 
       setScoreData(score);
+      setTimingResult(engine?.timing.getRunResult());
       setIsScoreModalOpen(true);
 
       const previousScore = songData?.scoreData?.[difficulty];
@@ -351,6 +354,8 @@ export function SongView() {
         songData={songData}
         difficulty={difficulty}
         scoreData={scoreData}
+        timing={showTiming ? timingResult : undefined}
+        isTimingCalibrated={timingCalibrationMs !== 0}
       />
       <div
         className="flex items-center p-4 gap-5"

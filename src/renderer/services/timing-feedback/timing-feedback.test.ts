@@ -81,4 +81,57 @@ describe('TimingFeedback', () => {
     expect(listener).toHaveBeenCalledTimes(2);
     expect(timing.getSummary().hits).toBe(0);
   });
+
+  describe('run result', () => {
+    it('is empty until something is hit', () => {
+      expect(new TimingFeedback().getRunResult()).toBeUndefined();
+    });
+
+    it('awards points by distance from the beat', () => {
+      const timing = new TimingFeedback();
+
+      [30, -31, 60, -61].forEach((ms) => timing.record('kick', ms));
+
+      expect(timing.getRunResult()?.score).toBeCloseTo(
+        (1 + 0.6 + 0.6 + 0.25) / 4,
+      );
+    });
+
+    it('scores after calibration', () => {
+      const timing = new TimingFeedback();
+
+      timing.record('kick', 70);
+      timing.setCalibration(50);
+
+      expect(timing.getRunResult()).toEqual({
+        score: 1,
+        elements: [{ element: 'kick', hits: 1, offsetMs: 20 }],
+      });
+    });
+
+    it('covers every hit, not only recent ones', () => {
+      const timing = new TimingFeedback();
+
+      for (let i = 0; i < MAX_HITS_PER_ELEMENT * 2; i += 1) {
+        timing.record('kick', 0, i);
+      }
+
+      expect(timing.getRunResult()?.elements[0].hits).toBe(
+        MAX_HITS_PER_ELEMENT * 2,
+      );
+    });
+
+    it('keeps the run up to where playback resumes', () => {
+      const timing = new TimingFeedback();
+
+      [0, 480, 960].forEach((tick) => timing.record('kick', 0, tick));
+      timing.rewindTo(480);
+
+      expect(timing.getRunResult()?.elements[0].hits).toBe(1);
+      expect(timing.getSummary().hits).toBe(0);
+
+      timing.rewindTo(0);
+      expect(timing.getRunResult()).toBeUndefined();
+    });
+  });
 });

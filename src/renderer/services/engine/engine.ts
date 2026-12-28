@@ -59,7 +59,7 @@ export class Engine {
       onError: options.onError,
       onSeek: (tick) => {
         this.judge.rewindTo(tick);
-        this.timing.clear();
+        this.timing.rewindTo(tick);
       },
     });
     this.timeUnsub = this.transport.timeStore.subscribe(this.handleFrame);
@@ -223,7 +223,7 @@ export class Engine {
 
     new Set(prefixes.map(elementOf)).forEach((element) => {
       if (element) {
-        this.timing.record(element, offsetMs);
+        this.timing.record(element, offsetMs, note.tick);
       }
     });
   }

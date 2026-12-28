@@ -239,25 +239,21 @@ export function SongViewSettings({
 
                 <Divider />
 
-                {gameMode === 'practice' && (
-                  <>
-                    <div className="flex items-center justify-between gap-3">
-                      <SettingLabel
-                        label="Show timing"
-                        tooltip="Tell you whether you hit each drum early, late or on time."
-                      />
-                      <Switch
-                        size="small"
-                        data-testid="setting-timing"
-                        aria-label="Show timing"
-                        checked={showTiming}
-                        onChange={setShowTiming}
-                      />
-                    </div>
+                <div className="flex items-center justify-between gap-3">
+                  <SettingLabel
+                    label="Show timing"
+                    tooltip="Tell you whether you hit each drum early, late or on time: live in practice, and as a timing score after you perform."
+                  />
+                  <Switch
+                    size="small"
+                    data-testid="setting-timing"
+                    aria-label="Show timing"
+                    checked={showTiming}
+                    onChange={setShowTiming}
+                  />
+                </div>
 
-                    <Divider />
-                  </>
-                )}
+                <Divider />
 
                 {enableColors && (
                   <>

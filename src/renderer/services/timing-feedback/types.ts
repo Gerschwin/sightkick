@@ -15,3 +15,16 @@ export interface TimingSummary {
   /** Typical offset across every drum, before calibration. */
   rawOffsetMs: number;
 }
+
+export interface RunHit {
+  tick: number;
+  element: string;
+  offsetMs: number;
+}
+
+/** Timing over a whole run of a song, rather than just recent hits. */
+export interface TimingResult {
+  /** Share of the available timing points earned by the notes hit, 0 to 1. */
+  score: number;
+  elements: Pick<ElementTiming, 'element' | 'hits' | 'offsetMs'>[];
+}

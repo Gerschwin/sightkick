@@ -4,7 +4,9 @@ import { elementIcon } from '../../helpers';
 import { MappingElement } from '../../types';
 import themedark from '../../theme';
 import {
+  describeOffset,
   ElementTiming,
+  isOnTime,
   METER_RANGE_MS,
   MIN_HITS_FOR_VERDICT,
   ON_TIME_MS,
@@ -22,21 +24,13 @@ function meterPercent(offsetMs: number): number {
   return 50 + (clamped / METER_RANGE_MS) * 50;
 }
 
-function verdictOf(offsetMs: number): string {
-  if (Math.abs(offsetMs) <= ON_TIME_MS) {
-    return 'on time';
-  }
-
-  return `${Math.round(Math.abs(offsetMs))} ${offsetMs > 0 ? 'late' : 'early'}`;
-}
-
 /**
  * How far a drum sits from the beat. The dot is the typical hit and the thin
  * line the latest one; the shaded middle counts as on time.
  */
 export function TimingMeter({ drum, timing }: TimingMeterProps) {
   const settled = timing !== undefined && timing.hits >= MIN_HITS_FOR_VERDICT;
-  const onTime = settled && Math.abs(timing.offsetMs) <= ON_TIME_MS;
+  const onTime = settled && isOnTime(timing.offsetMs);
 
   return (
     <div
@@ -48,7 +42,7 @@ export function TimingMeter({ drum, timing }: TimingMeterProps) {
         <span>{drum.displayName}</span>
         {settled && (
           <span className="ml-auto text-text-body">
-            {verdictOf(timing.offsetMs)}
+            {describeOffset(timing.offsetMs)}
           </span>
         )}
       </div>

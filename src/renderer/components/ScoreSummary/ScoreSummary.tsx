@@ -7,6 +7,8 @@ import { faRepeat } from '@fortawesome/free-solid-svg-icons';
 import { calculateAccuracy, getStarRating } from '../../scoring';
 import { MODAL_ABOVE_POPOVER_Z_INDEX, modalStyles } from '../../overlayStyles';
 import { Stars } from '../Stars';
+import { TimingResult } from '../../services/timing-feedback';
+import { TimingResultSummary } from './TimingResultSummary';
 
 interface Props {
   isOpen: boolean;
@@ -15,6 +17,8 @@ interface Props {
   songData: Song | undefined;
   difficulty: Difficulty;
   scoreData?: ScoreData;
+  timing?: TimingResult;
+  isTimingCalibrated?: boolean;
 }
 
 export function ScoreSummary({
@@ -24,6 +28,8 @@ export function ScoreSummary({
   songData,
   difficulty,
   scoreData,
+  timing,
+  isTimingCalibrated = false,
 }: Props) {
   const starRating = useMemo(() => {
     if (!scoreData) {
@@ -122,6 +128,12 @@ export function ScoreSummary({
             {scoreData?.falseHits} false hits
           </div>
         </div>
+        {timing && (
+          <TimingResultSummary
+            timing={timing}
+            isCalibrated={isTimingCalibrated}
+          />
+        )}
       </div>
     </Modal>
   );
