@@ -61,6 +61,7 @@ export class TimingFeedback {
           element,
           hits: offsets.length,
           offsetMs: typical - this.calibrationMs,
+          lastOffsetMs: offsets[offsets.length - 1] - this.calibrationMs,
           spreadMs: median(offsets.map((offset) => Math.abs(offset - typical))),
         };
       }),

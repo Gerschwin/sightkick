@@ -3,6 +3,8 @@ export interface ElementTiming {
   hits: number;
   /** Typical distance from the beat in real milliseconds; positive is late. */
   offsetMs: number;
+  /** The latest hit on its own, on the same scale. */
+  lastOffsetMs: number;
   /** Typical distance of a hit from `offsetMs`; lower is steadier. */
   spreadMs: number;
 }

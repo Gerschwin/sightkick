@@ -27,14 +27,38 @@ describe('TimingStrip', () => {
     play(timing, 'hihat', 6);
     play(timing, 'crash', 60, 1);
 
-    expect(screen.getByTestId('timing-kick').textContent).toContain(
-      '32 ms late',
-    );
+    expect(screen.getByTestId('timing-kick').textContent).toContain('32 late');
     expect(screen.getByTestId('timing-snare').textContent).toContain(
-      '21 ms early',
+      '21 early',
     );
     expect(screen.getByTestId('timing-hihat').textContent).toContain('on time');
-    expect(screen.getByTestId('timing-crash').textContent).not.toContain('ms');
+    expect(screen.getByTestId('timing-crash').textContent).not.toContain(
+      'late',
+    );
+  });
+
+  it('places early drums left of center and late ones right', () => {
+    const timing = new TimingFeedback();
+    const left = (element: string) =>
+      parseFloat(screen.getByTestId(`timing-marker-${element}`).style.left);
+
+    render(
+      <TimingStrip
+        timing={timing}
+        calibrationMs={0}
+        onCalibrationChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('timing-kick')).toBeTruthy();
+    expect(screen.queryByTestId('timing-marker-kick')).toBeNull();
+
+    play(timing, 'kick', 30);
+    play(timing, 'snare', -30);
+    play(timing, 'hihat', 500);
+
+    expect(left('kick')).toBe(75);
+    expect(left('snare')).toBe(25);
+    expect(left('hihat')).toBe(100);
   });
 
   it('calibrates to the typical offset once there are enough hits', () => {

@@ -11,8 +11,20 @@ describe('TimingFeedback', () => {
 
     expect(timing.getSummary()).toEqual({
       elements: [
-        { element: 'kick', hits: 3, offsetMs: 30, spreadMs: 10 },
-        { element: 'snare', hits: 1, offsetMs: -10, spreadMs: 0 },
+        {
+          element: 'kick',
+          hits: 3,
+          offsetMs: 30,
+          lastOffsetMs: 40,
+          spreadMs: 10,
+        },
+        {
+          element: 'snare',
+          hits: 1,
+          offsetMs: -10,
+          lastOffsetMs: -10,
+          spreadMs: 0,
+        },
       ],
       hits: 4,
       rawOffsetMs: 25,
