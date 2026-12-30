@@ -346,7 +346,7 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Show drum kit"
-                    tooltip="A kit under the sheet that plays along with sticks for each hand, and rings the drums you hit."
+                    tooltip="A kit that plays along with sticks for each hand, and rings the drums you hit."
                   />
                   <Switch
                     size="small"

@@ -321,6 +321,29 @@ describe('drum kit', () => {
     expect(screen.getByText(/Suggested hands/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['above the scrolling staff', 'Scrolling', 'scrolling-sheet'],
+    ['below the pages', 'Page', 'playhead-cursor'],
+  ])('sits %s', async (_, sheetLayout, sheet) => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      settings: { sheetLayout, showDrumKit: true },
+    });
+
+    await view.loadSong();
+
+    const position = screen
+      .getByTestId(sheet)
+      .compareDocumentPosition(screen.getByTestId('drum-kit'));
+
+    expect(position).toBe(
+      sheetLayout === 'Scrolling'
+        ? Node.DOCUMENT_POSITION_PRECEDING
+        : Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
   it('lights drums as the chart plays them, and rings the ones you hit', async () => {
     animations = installAnimations();
 

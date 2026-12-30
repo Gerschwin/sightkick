@@ -379,6 +379,16 @@ export function SongView() {
     play,
   ]);
 
+  const isScrolling = sheetLayout === 'Scrolling';
+  const drumKit = sticking && (
+    <DrumKit
+      engine={engine}
+      sticking={sticking}
+      delaySeconds={delaySeconds}
+      mapping={inputMapping}
+    />
+  );
+
   return (
     <Layout className="h-full pointer-events-auto">
       <ScoreSummary
@@ -544,41 +554,47 @@ export function SongView() {
 
       <div className="relative grow flex min-h-0">
         <Content className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink">
-          {songData && chart && parsedMidi && (
-            <SheetMusic
-              engine={engine}
-              layout={sheetLayout}
-              playheadPosition={playheadPosition}
-              isLooping={isLooping}
-              renderData={renderData}
-              practiceRange={practiceRange}
-              focusIndex={focusIndex}
-              onPracticeRangeChange={onPracticeRangeChange}
-              gameMode={gameMode}
-              songData={songData}
-              isDev={isDev}
-              zoom={zoom}
-              enableColors={enableColors}
-              // The kit names the drums itself, in the same colours.
-              showReference={showReference && !showDrumKit}
-              vexflowContainerRef={vexflowContainerRef}
-              onSelectMeasure={(measure, event) => {
-                if ((event.ctrlKey || event.metaKey) && chart) {
-                  navigator.clipboard.writeText(
-                    serializeMeasureToDsl(chart, measure),
-                  );
-                  message.success('Measure DSL copied');
+          <div
+            // Centres the kit and the staff together, as one group.
+            className={isScrolling ? 'w-full my-auto' : 'contents'}
+          >
+            {isScrolling && drumKit}
+            {songData && chart && parsedMidi && (
+              <SheetMusic
+                engine={engine}
+                layout={sheetLayout}
+                playheadPosition={playheadPosition}
+                isLooping={isLooping}
+                renderData={renderData}
+                practiceRange={practiceRange}
+                focusIndex={focusIndex}
+                onPracticeRangeChange={onPracticeRangeChange}
+                gameMode={gameMode}
+                songData={songData}
+                isDev={isDev}
+                zoom={zoom}
+                enableColors={enableColors}
+                // The kit names the drums itself, in the same colours.
+                showReference={showReference && !showDrumKit}
+                vexflowContainerRef={vexflowContainerRef}
+                onSelectMeasure={(measure, event) => {
+                  if ((event.ctrlKey || event.metaKey) && chart) {
+                    navigator.clipboard.writeText(
+                      serializeMeasureToDsl(chart, measure),
+                    );
+                    message.success('Measure DSL copied');
 
-                  return;
-                } else if (
-                  (isDev || (policy.allowScrubbing && !isLooping)) &&
-                  chart
-                ) {
-                  playFromTick(measure.startTick);
-                }
-              }}
-            />
-          )}
+                    return;
+                  } else if (
+                    (isDev || (policy.allowScrubbing && !isLooping)) &&
+                    chart
+                  ) {
+                    playFromTick(measure.startTick);
+                  }
+                }}
+              />
+            )}
+          </div>
         </Content>
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/70 z-10 backdrop-blur-xs">
@@ -588,14 +604,7 @@ export function SongView() {
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
 
-      {sticking && (
-        <DrumKit
-          engine={engine}
-          sticking={sticking}
-          delaySeconds={delaySeconds}
-          mapping={inputMapping}
-        />
-      )}
+      {!isScrolling && drumKit}
     </Layout>
   );
 }

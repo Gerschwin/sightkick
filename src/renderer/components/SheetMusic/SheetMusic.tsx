@@ -241,10 +241,7 @@ export function SheetMusic({
   );
 
   return (
-    <div
-      className={isScrolling ? 'w-full my-auto' : 'min-w-max'}
-      style={{ zoom }}
-    >
+    <div className={isScrolling ? 'w-full' : 'min-w-max'} style={{ zoom }}>
       {gameMode === 'practice' && isLooping && practiceRange && (
         <div className="fixed top-35 ml-10 bg-bg rounded-md z-100 px-4 py-3 flex items-center gap-2">
           <div className="text-accent bg-accent-soft-bg p-2 border border-accent-soft-border rounded-md w-10 h-10 flex items-center justify-center">
