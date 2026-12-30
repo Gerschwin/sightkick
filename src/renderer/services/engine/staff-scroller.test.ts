@@ -107,6 +107,23 @@ describe('StaffScroller', () => {
     expect(animation.timing).not.toHaveProperty('endDelay');
   });
 
+  it.each([100, -100])('moves at once when shifted by %s ms', (ms) => {
+    const { scroller } = setup();
+
+    scroller.follow(3);
+    scroller.setRate(1);
+
+    const [animation] = animations.running();
+    const before = Number(animation.currentTime);
+
+    scroller.setOffset(ms / 1000);
+    expect(Number(animation.currentTime) - before).toBeCloseTo(ms);
+
+    // The new position is kept, not corrected away.
+    scroller.follow(3);
+    expect(Number(animation.currentTime) - before).toBeCloseTo(ms);
+  });
+
   it('stays exactly where it was when playback stops', () => {
     const { scroller, position } = setup();
 

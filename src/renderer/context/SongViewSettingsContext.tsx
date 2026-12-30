@@ -21,6 +21,8 @@ interface SongViewSettingsValue {
   setSheetLayout: (l: SheetLayout) => void;
   playheadPosition: PlayheadPosition;
   setPlayheadPosition: (p: PlayheadPosition) => void;
+  staffOffsetMs: number;
+  setStaffOffsetMs: (ms: number) => void;
   playheadStyle: PlayheadStyle;
   setPlayheadStyle: (s: PlayheadStyle) => void;
   enableColors: boolean;
@@ -65,6 +67,10 @@ export function SongViewSettingsProvider({
       'settings.playheadPosition',
       PLAYHEAD_POSITIONS[0],
     );
+  const [staffOffsetMs, setStaffOffsetMs] = usePersisted(
+    'settings.staffOffsetMs',
+    0,
+  );
   const [playheadStyle, setPlayheadStyle] = usePersisted<PlayheadStyle>(
     'settings.playheadStyle',
     PLAYHEAD_STYLES[0],
@@ -124,6 +130,8 @@ export function SongViewSettingsProvider({
     () => ({
       sheetLayout,
       setSheetLayout,
+      staffOffsetMs,
+      setStaffOffsetMs,
       playheadPosition,
       setPlayheadPosition,
       playheadStyle,
@@ -154,6 +162,8 @@ export function SongViewSettingsProvider({
     [
       sheetLayout,
       setSheetLayout,
+      staffOffsetMs,
+      setStaffOffsetMs,
       playheadPosition,
       setPlayheadPosition,
       playheadStyle,

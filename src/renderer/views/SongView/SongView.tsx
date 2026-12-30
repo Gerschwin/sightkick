@@ -44,6 +44,7 @@ export function SongView() {
   const {
     sheetLayout,
     playheadPosition,
+    staffOffsetMs,
     playheadStyle,
     enableColors,
     showBarNumbers,
@@ -317,6 +318,10 @@ export function SongView() {
   useEffect(() => {
     engine?.timing.setCalibration(timingCalibrationMs);
   }, [engine, timingCalibrationMs]);
+
+  useEffect(() => {
+    engine?.setStaffOffset(staffOffsetMs);
+  }, [engine, staffOffsetMs]);
 
   useEffect(() => () => exportPdfOffRef.current?.(), []);
 

@@ -27,7 +27,7 @@ import { Tooltip } from '../Tooltip';
 import { SupportButton } from '../SupportButton/SupportButton';
 import { useApp } from '../../context/AppContext';
 import themedark from '../../theme';
-import { DISCORD_URL } from './constants';
+import { DISCORD_URL, MAX_STAFF_OFFSET_MS } from './constants';
 import { faDiscord } from '@fortawesome/free-brands-svg-icons';
 
 interface Props {
@@ -52,6 +52,8 @@ export function SongViewSettings({
     setSheetLayout,
     playheadPosition,
     setPlayheadPosition,
+    staffOffsetMs,
+    setStaffOffsetMs,
     playheadStyle,
     setPlayheadStyle,
     enableColors,
@@ -142,6 +144,35 @@ export function SongViewSettings({
                 {position}
               </Button>
             ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <SettingLabel
+              label="Staff timing (ms)"
+              tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It only moves the staff, not how your hits are judged."
+            />
+            <InputNumber
+              mode="spinner"
+              size="small"
+              min={-MAX_STAFF_OFFSET_MS}
+              max={MAX_STAFF_OFFSET_MS}
+              step={10}
+              data-testid="setting-staff-offset"
+              aria-label="Staff timing in milliseconds"
+              value={staffOffsetMs}
+              onChange={(newValue) => {
+                if (newValue === null) {
+                  return;
+                }
+
+                setStaffOffsetMs(newValue);
+              }}
+              styles={{
+                input: {
+                  width: '6ch',
+                },
+              }}
+            />
           </div>
         </div>
       )}

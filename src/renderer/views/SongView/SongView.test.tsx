@@ -231,6 +231,30 @@ describe('scrolling layout', () => {
     expect(view.playheadCursor().style.display).not.toBe('none');
   });
 
+  it('shifts the staff by the timing set, while playing', async () => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      settings: { countIn: false, sheetLayout: 'Scrolling' },
+    });
+
+    await view.loadSong();
+    view.clickPlay();
+    await view.advancePlayback(1);
+    view.openSettings();
+
+    const [animation] = animations.running();
+    const before = Number(animation.currentTime);
+    const input = screen.getByLabelText('Staff timing in milliseconds');
+
+    fireEvent.change(input, { target: { value: '-300' } });
+    fireEvent.blur(input);
+
+    // Only the setting can move it back.
+    expect(Number(animation.currentTime)).toBeLessThan(before - 200);
+    expect(window.localStorage.getItem('settings.staffOffsetMs')).toBe('-300');
+  });
+
   it('moves the playhead and the music together between left and middle', async () => {
     const view = setupSongView({ settings: { sheetLayout: 'Scrolling' } });
 

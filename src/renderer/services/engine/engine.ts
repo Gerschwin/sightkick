@@ -175,6 +175,11 @@ export class Engine {
     this.syncPlaybackRate();
   }
 
+  /** Shows the scrolling layout earlier, or later if negative. */
+  setStaffOffset(ms: number): void {
+    this.renderer.setStaffOffset(ms / 1000);
+  }
+
   /** Looks around the scrolling layout while playback is stopped. */
   pan(distance: number): void {
     this.renderer.pan(distance);

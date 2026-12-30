@@ -39,6 +39,7 @@ export class StaffScroller {
   private animation: Animation | undefined;
   private corrector = new DriftCorrector();
   private rate = 0;
+  private offset = 0;
   private time: number | undefined;
   private x = 0;
   private culledAt: number | undefined;
@@ -49,7 +50,23 @@ export class StaffScroller {
 
   /** How far ahead of the audio to draw, in song time. */
   get lead(): number {
-    return this.isActive ? DISPLAY_LEAD_SECONDS * this.rate : 0;
+    return this.isActive ? (DISPLAY_LEAD_SECONDS + this.offset) * this.rate : 0;
+  }
+
+  /** Shows everything this much earlier than usual, or later if negative. */
+  setOffset(seconds: number): void {
+    if (seconds === this.offset) {
+      return;
+    }
+
+    this.offset = seconds;
+
+    // Moves at once, so that the change can be judged by ear.
+    if (this.animation && this.time !== undefined) {
+      this.corrector.reset();
+      this.animation.updatePlaybackRate(this.rate);
+      this.jumpTo(this.animation, this.time + this.lead);
+    }
   }
 
   setTrack(trackEl: HTMLElement | undefined): void {

@@ -78,6 +78,10 @@ export class GameRenderer {
     this.scroller.setRate(rate);
   }
 
+  setStaffOffset(seconds: number): void {
+    this.scroller.setOffset(seconds);
+  }
+
   pan(distance: number): void {
     this.scroller.pan(distance);
   }
@@ -93,7 +97,7 @@ export class GameRenderer {
   render(chartTime: number, tick: number): void {
     const { lead } = this.scroller;
     const shownTick =
-      lead > 0 && this.chart
+      lead !== 0 && this.chart
         ? secondsToTicks(
             chartTime + lead,
             this.chart.resolution,
