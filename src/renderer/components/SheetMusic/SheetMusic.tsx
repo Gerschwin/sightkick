@@ -270,7 +270,7 @@ export function SheetMusic({
         <div
           key="scrolling"
           data-testid="scrolling-sheet"
-          className="w-full bg-paper rounded-[11px] pt-20 pb-10 overflow-clip"
+          className="sheet-scrolling w-full bg-paper rounded-[11px] pt-20 pb-10 overflow-clip"
           onWheel={({ deltaX, deltaY }) =>
             engine?.pan(
               (Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY) / zoom,

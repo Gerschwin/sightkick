@@ -207,3 +207,23 @@
     transform: translateX(-1.5px);
   }
 }
+
+/* On a moving staff, notes that move by themselves look like jerky scrolling. */
+.sheet-scrolling .vf-note-active {
+  animation: none;
+  transform: scale(1.35);
+}
+
+.sheet-scrolling .vf-note-miss {
+  animation: sk-note-miss-still 0.4s ease-out;
+}
+
+@keyframes sk-note-miss-still {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.35;
+  }
+}
