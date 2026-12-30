@@ -1,6 +1,8 @@
 const SAMPLES = 30;
 const TOLERANCE_SECONDS = 0.004;
-const CORRECTION_SECONDS = 0.5;
+// The audio clock can slip by a few buffers at once. Making that up any faster
+// shows as a lurch.
+const CORRECTION_SECONDS = 2;
 
 /**
  * Keeps an animation in step with the audio without visible jumps. The audio

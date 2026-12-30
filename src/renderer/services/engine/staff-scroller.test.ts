@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Stave } from 'vexflow';
 import { Measure, ParsedChart, RenderData } from '../../../chart-parser/types';
-import { StaffScroller } from './staff-scroller';
+import { DISPLAY_LEAD_SECONDS, StaffScroller } from './staff-scroller';
 import { installAnimations } from '../../../__tests__/fake-animation';
 
 const CHART = {
@@ -86,7 +86,10 @@ describe('StaffScroller', () => {
 
     const [animation] = animations.running();
 
-    expect(animation.currentTime).toBeCloseTo(1000);
+    // At half speed, the same delay on screen covers half as much music.
+    expect(animation.currentTime).toBeCloseTo(
+      1000 + DISPLAY_LEAD_SECONDS * 500,
+    );
     expect(animation.playbackRate).toBe(0.5);
     expect(animation.keyframes).toEqual([
       { offset: 0, transform: 'translate3d(0px, 0, 0)' },
@@ -113,7 +116,7 @@ describe('StaffScroller', () => {
     scroller.setRate(0);
 
     expect(animations.running()).toHaveLength(0);
-    expect(position()).toBeCloseTo(750);
+    expect(position()).toBeCloseTo(750 + DISPLAY_LEAD_SECONDS * 500);
   });
 
   it('jumps with the music when a loop restarts', () => {
@@ -123,12 +126,15 @@ describe('StaffScroller', () => {
     scroller.setRate(1);
     scroller.follow(2);
 
-    expect(animations.running()[0].currentTime).toBeCloseTo(2000);
+    expect(animations.running()[0].currentTime).toBeCloseTo(
+      2000 + DISPLAY_LEAD_SECONDS * 1000,
+    );
   });
 
-  it('settles on audio that is a little behind without jumping', () => {
+  it('settles on audio that has slipped without a visible lurch', () => {
     const { scroller } = setup();
-    const lag = 0.03;
+    // Two or three buffers, as when the audio system slips.
+    const slip = 0.05;
 
     scroller.follow(0);
     scroller.setRate(1);
@@ -141,13 +147,15 @@ describe('StaffScroller', () => {
 
       const step = Number(animation.currentTime) - previous;
 
-      expect(step).toBeGreaterThan(14);
-      expect(step).toBeLessThan(18);
+      expect(Math.abs(step - 16)).toBeLessThan(16 * 0.03);
       previous = Number(animation.currentTime);
-      scroller.follow((frame * 16) / 1000 - lag);
+      scroller.follow((frame * 16) / 1000 - slip);
     }
 
-    expect(previous / 1000).toBeCloseTo((399 * 16) / 1000 - lag, 2);
+    expect(previous / 1000).toBeCloseTo(
+      (399 * 16) / 1000 - slip + DISPLAY_LEAD_SECONDS,
+      2,
+    );
   });
 
   it('draws only the measures near the screen', () => {

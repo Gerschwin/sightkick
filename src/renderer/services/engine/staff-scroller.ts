@@ -10,6 +10,14 @@ interface Stop {
 
 const CULL_STEP = 200;
 const MAX_DRIFT_SECONDS = 0.1;
+
+/**
+ * How early to show things so that they meet the beat as it is heard: about two
+ * frames for a picture to reach the screen, and half of the audio clock's 20 ms
+ * step, which is how far behind it reads on average.
+ */
+export const DISPLAY_LEAD_SECONDS = 0.045;
+
 // Keeps the animation alive after its last note, until playback stops. This is
 // part of the animation because browsers won't run one with an `endDelay` apart
 // from the app's own work.
@@ -37,6 +45,11 @@ export class StaffScroller {
 
   get isActive(): boolean {
     return this.trackEl !== undefined && this.stops.length > 0;
+  }
+
+  /** How far ahead of the audio to draw, in song time. */
+  get lead(): number {
+    return this.isActive ? DISPLAY_LEAD_SECONDS * this.rate : 0;
   }
 
   setTrack(trackEl: HTMLElement | undefined): void {
@@ -147,7 +160,7 @@ export class StaffScroller {
       { duration: duration * 1000, fill: 'both' },
     );
     this.animation.playbackRate = this.rate;
-    this.jumpTo(this.animation, this.time);
+    this.jumpTo(this.animation, this.time + this.lead);
   }
 
   private stop(): void {
@@ -160,7 +173,8 @@ export class StaffScroller {
     this.animation = undefined;
   }
 
-  private keepInStep(animation: Animation, time: number): void {
+  private keepInStep(animation: Animation, audioTime: number): void {
+    const time = audioTime + this.lead;
     const shown = this.timeOf(animation);
     const drift = time - shown;
 

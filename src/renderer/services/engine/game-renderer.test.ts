@@ -7,6 +7,8 @@ import {
   RenderedNote,
 } from '../../../chart-parser/types';
 import { GameRenderer } from './game-renderer';
+import { DISPLAY_LEAD_SECONDS } from './staff-scroller';
+import { installAnimations } from '../../../__tests__/fake-animation';
 
 const CHART = {
   resolution: 480,
@@ -318,5 +320,38 @@ describe('GameRenderer', () => {
 
     view.render(0, 480);
     expect(uncolored(n0)).toBe(true);
+  });
+
+  it('lights notes early by as much as the scrolling staff is while playing', () => {
+    const animations = installAnimations();
+    const first = staveNote(['c/5']);
+    const second = staveNote(['d/5']);
+    const element = div();
+    const data = {
+      ...measureData(0, 1920, [rendered(0, first), rendered(960, second)]),
+      strip: {
+        element,
+        anchors: [
+          { tick: 0, x: 0 },
+          { tick: 960, x: 200 },
+        ],
+      },
+    };
+    const view = setup([data]);
+
+    view.setRefs({ cursorEl: undefined, highlightEls: [], trackEl: div() });
+
+    // The second note is at 1 s.
+    const justBefore = 1 - DISPLAY_LEAD_SECONDS / 2;
+
+    view.render(justBefore, Math.round(justBefore * 960));
+    expect(hasClass(second, 'vf-note-active')).toBe(false);
+
+    view.setPlaybackRate(1);
+    view.render(justBefore, Math.round(justBefore * 960));
+    expect(hasClass(second, 'vf-note-active')).toBe(true);
+
+    view.dispose();
+    animations.uninstall();
   });
 });

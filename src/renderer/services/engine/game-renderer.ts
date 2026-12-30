@@ -1,4 +1,5 @@
 import { ParsedChart, RenderData } from '../../../chart-parser/types';
+import { secondsToTicks } from '../../../chart-parser/timing';
 import { PlayheadStyle } from '../../types';
 import { getCursorX, getNoteSvg } from './cursor-geometry';
 import { StaffScroller } from './staff-scroller';
@@ -90,8 +91,18 @@ export class GameRenderer {
   }
 
   render(chartTime: number, tick: number): void {
-    this.syncMeasure(tick);
-    this.syncActiveNote(tick);
+    const { lead } = this.scroller;
+    const shownTick =
+      lead > 0 && this.chart
+        ? secondsToTicks(
+            chartTime + lead,
+            this.chart.resolution,
+            this.chart.tempos,
+          )
+        : tick;
+
+    this.syncMeasure(shownTick);
+    this.syncActiveNote(shownTick);
     this.updateCursor(chartTime);
     this.scroller.follow(chartTime);
   }
