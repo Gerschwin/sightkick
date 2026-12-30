@@ -1,7 +1,7 @@
 import { clamp } from 'es-toolkit';
 import { ParsedChart, RenderData } from '../../../chart-parser/types';
 import { ticksToSeconds } from '../../../chart-parser/timing';
-import { SmoothClock } from './smooth-clock';
+import { DriftCorrector } from './drift-corrector';
 
 interface Stop {
   time: number;
@@ -9,18 +9,31 @@ interface Stop {
 }
 
 const CULL_STEP = 200;
+const MAX_DRIFT_SECONDS = 0.1;
+// Keeps the animation alive after its last note, until playback stops. This is
+// part of the animation because browsers won't run one with an `endDelay` apart
+// from the app's own work.
+const HOLD_SECONDS = 10 * 60;
 
-/** Slides the scrolling layout so that the current note stays at the playhead. */
+function transformAt(x: number): string {
+  return `translate3d(${-x}px, 0, 0)`;
+}
+
+/**
+ * Slides the scrolling layout so that the current note stays at the playhead.
+ * While playing, the movement is one animation of the whole song: the browser
+ * runs it apart from the app's own work, so it stays even when that is busy.
+ */
 export class StaffScroller {
   private trackEl: HTMLElement | undefined;
   private renderData: RenderData[] = [];
   private stops: Stop[] = [];
-  private clock = new SmoothClock();
+  private animation: Animation | undefined;
+  private corrector = new DriftCorrector();
   private rate = 0;
   private time: number | undefined;
   private x = 0;
   private culledAt: number | undefined;
-  private frame: number | undefined;
 
   get isActive(): boolean {
     return this.trackEl !== undefined && this.stops.length > 0;
@@ -46,12 +59,20 @@ export class StaffScroller {
 
   /** How fast song time passes, or 0 while it is stopped. */
   setRate(rate: number): void {
-    if (rate > 0 && this.rate === 0) {
-      this.clock.reset();
+    if (rate === this.rate) {
+      return;
     }
 
     this.rate = rate;
-    this.schedule();
+    this.corrector.reset();
+
+    if (rate === 0) {
+      this.stop();
+    } else if (this.animation) {
+      this.animation.updatePlaybackRate(rate);
+    } else {
+      this.start();
+    }
   }
 
   follow(time: number): void {
@@ -59,10 +80,14 @@ export class StaffScroller {
 
     this.time = time;
 
-    if (this.rate > 0) {
-      this.schedule();
-    } else if (hasMoved) {
-      this.moveTo(this.xAt(time));
+    if (this.rate === 0) {
+      if (hasMoved) {
+        this.moveTo(this.xAt(time));
+      }
+    } else if (this.animation) {
+      this.keepInStep(this.animation, time);
+    } else {
+      this.start();
     }
   }
 
@@ -89,33 +114,84 @@ export class StaffScroller {
 
   dispose(): void {
     this.rate = 0;
-
-    if (this.frame !== undefined) {
-      cancelAnimationFrame(this.frame);
-      this.frame = undefined;
-    }
+    this.animation?.cancel();
+    this.animation = undefined;
   }
 
   private invalidate(): void {
+    this.animation?.cancel();
+    this.animation = undefined;
+    this.corrector.reset();
     this.time = undefined;
     this.culledAt = undefined;
-    this.clock.reset();
   }
 
-  private schedule(): void {
-    if (this.frame !== undefined || this.rate === 0 || !this.isActive) {
+  private start(): void {
+    if (!this.trackEl || !this.isActive || this.time === undefined) {
       return;
     }
 
-    this.frame = requestAnimationFrame((now) => {
-      this.frame = undefined;
+    const { stops } = this;
+    const first = stops[0].time;
+    const last = stops[stops.length - 1];
+    const duration = last.time - first + HOLD_SECONDS;
 
-      if (this.rate > 0 && this.time !== undefined) {
-        this.moveTo(this.xAt(this.clock.update(this.time, now, this.rate)));
-      }
+    this.animation = this.trackEl.animate(
+      [
+        ...stops.map(({ time, x }) => ({
+          offset: (time - first) / duration,
+          transform: transformAt(x),
+        })),
+        { offset: 1, transform: transformAt(last.x) },
+      ],
+      { duration: duration * 1000, fill: 'both' },
+    );
+    this.animation.playbackRate = this.rate;
+    this.jumpTo(this.animation, this.time);
+  }
 
-      this.schedule();
-    });
+  private stop(): void {
+    if (!this.animation) {
+      return;
+    }
+
+    this.moveTo(this.xAt(this.timeOf(this.animation)));
+    this.animation.cancel();
+    this.animation = undefined;
+  }
+
+  private keepInStep(animation: Animation, time: number): void {
+    const shown = this.timeOf(animation);
+    const drift = time - shown;
+
+    // Playback itself has jumped, as at the end of a loop.
+    if (Math.abs(drift) > MAX_DRIFT_SECONDS) {
+      this.corrector.reset();
+      animation.updatePlaybackRate(this.rate);
+      this.jumpTo(animation, time);
+
+      return;
+    }
+
+    const speed = this.corrector.update(drift / this.rate, performance.now());
+
+    if (speed !== undefined) {
+      animation.updatePlaybackRate(this.rate * speed);
+    }
+
+    this.x = this.xAt(shown);
+    this.cull();
+  }
+
+  private timeOf(animation: Animation): number {
+    return this.stops[0].time + Number(animation.currentTime ?? 0) / 1000;
+  }
+
+  private jumpTo(animation: Animation, time: number): void {
+    // Before the first note this is negative, and the staff waits there.
+    animation.currentTime = (time - this.stops[0].time) * 1000;
+    this.x = this.xAt(time);
+    this.cull();
   }
 
   private xAt(time: number): number {
@@ -158,7 +234,7 @@ export class StaffScroller {
     }
 
     this.x = x;
-    this.trackEl.style.transform = `translate3d(${-x}px, 0, 0)`;
+    this.trackEl.style.transform = transformAt(x);
     this.cull();
   }
 

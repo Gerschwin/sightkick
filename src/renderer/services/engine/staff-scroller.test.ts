@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Stave } from 'vexflow';
 import { Measure, ParsedChart, RenderData } from '../../../chart-parser/types';
 import { StaffScroller } from './staff-scroller';
+import { installAnimations } from '../../../__tests__/fake-animation';
 
 const CHART = {
   resolution: 480,
@@ -45,11 +46,15 @@ function setup(count = 20) {
   };
 }
 
+let animations: ReturnType<typeof installAnimations>;
+
 beforeEach(() => {
   vi.useFakeTimers();
+  animations = installAnimations();
 });
 
 afterEach(() => {
+  animations.uninstall();
   vi.useRealTimers();
 });
 
@@ -73,19 +78,76 @@ describe('StaffScroller', () => {
     expect(position()).toBeCloseTo(2000);
   });
 
-  it('keeps moving between updates of the audio clock while playing', async () => {
+  it('hands the movement to an animation of the whole song while playing', () => {
+    const { scroller } = setup(3);
+
+    scroller.follow(1);
+    scroller.setRate(0.5);
+
+    const [animation] = animations.running();
+
+    expect(animation.currentTime).toBeCloseTo(1000);
+    expect(animation.playbackRate).toBe(0.5);
+    expect(animation.keyframes).toEqual([
+      { offset: 0, transform: 'translate3d(0px, 0, 0)' },
+      {
+        offset: expect.closeTo(2 / 604, 10),
+        transform: 'translate3d(-1000px, 0, 0)',
+      },
+      {
+        offset: expect.closeTo(4 / 604, 10),
+        transform: 'translate3d(-2000px, 0, 0)',
+      },
+      { offset: 1, transform: 'translate3d(-2000px, 0, 0)' },
+    ]);
+    // With an end delay, the browser would run it on the busy main thread.
+    expect(animation.timing).not.toHaveProperty('endDelay');
+  });
+
+  it('stays exactly where it was when playback stops', () => {
     const { scroller, position } = setup();
+
+    scroller.follow(1);
+    scroller.setRate(1);
+    vi.advanceTimersByTime(500);
+    scroller.setRate(0);
+
+    expect(animations.running()).toHaveLength(0);
+    expect(position()).toBeCloseTo(750);
+  });
+
+  it('jumps with the music when a loop restarts', () => {
+    const { scroller } = setup();
+
+    scroller.follow(6);
+    scroller.setRate(1);
+    scroller.follow(2);
+
+    expect(animations.running()[0].currentTime).toBeCloseTo(2000);
+  });
+
+  it('settles on audio that is a little behind without jumping', () => {
+    const { scroller } = setup();
+    const lag = 0.03;
 
     scroller.follow(0);
     scroller.setRate(1);
-    await vi.advanceTimersByTimeAsync(20);
 
-    const before = position();
+    const [animation] = animations.running();
+    let previous = Number(animation.currentTime);
 
-    await vi.advanceTimersByTimeAsync(20);
+    for (let frame = 1; frame < 400; frame++) {
+      vi.advanceTimersByTime(16);
 
-    expect(position()).toBeGreaterThan(before);
-    scroller.dispose();
+      const step = Number(animation.currentTime) - previous;
+
+      expect(step).toBeGreaterThan(14);
+      expect(step).toBeLessThan(18);
+      previous = Number(animation.currentTime);
+      scroller.follow((frame * 16) / 1000 - lag);
+    }
+
+    expect(previous / 1000).toBeCloseTo((399 * 16) / 1000 - lag, 2);
   });
 
   it('draws only the measures near the screen', () => {

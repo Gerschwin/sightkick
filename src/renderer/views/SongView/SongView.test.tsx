@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installAnimations } from '../../../__tests__/fake-animation';
 import {
   BEAT_SECONDS,
   COUNT_IN_BEATS,
@@ -15,6 +16,7 @@ import {
   setupSongView,
 } from '../test-support';
 
+let animations: ReturnType<typeof installAnimations> | undefined;
 const MULTI_STEM = {
   audio: [
     { src: 'drums.ogg', name: 'drums' },
@@ -23,6 +25,8 @@ const MULTI_STEM = {
 };
 
 afterEach(() => {
+  animations?.uninstall();
+  animations = undefined;
   vi.unstubAllGlobals();
 });
 
@@ -202,6 +206,8 @@ describe('playhead', () => {
 
 describe('scrolling layout', () => {
   it('keeps the playhead still and moves the music when chosen in settings', async () => {
+    animations = installAnimations();
+
     const view = setupSongView({ settings: { countIn: false } });
 
     await view.loadSong();
@@ -212,16 +218,15 @@ describe('scrolling layout', () => {
     view.clickTestId('layout-Scrolling');
 
     const track = screen.getByTestId('scrolling-track');
-    const start = track.style.transform;
     const playhead = view.playheadCursor().style.transform;
 
     expect(track.querySelectorAll('svg').length).toBeGreaterThan(0);
 
     view.clickPlay();
-    await view.advancePlayback(0.6);
-    await view.advancePlayback(0.6);
+    await view.advancePlayback(1.2);
 
-    expect(track.style.transform).not.toBe(start);
+    expect(animations.running().map(({ target }) => target)).toEqual([track]);
+    expect(animations.running()[0].currentTime).toBeGreaterThan(1000);
     expect(view.playheadCursor().style.transform).toBe(playhead);
     expect(view.playheadCursor().style.display).not.toBe('none');
   });
