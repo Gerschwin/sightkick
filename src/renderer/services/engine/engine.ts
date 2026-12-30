@@ -172,6 +172,16 @@ export class Engine {
   setPlaybackSpeed(speed: number): void {
     this.transport.setPlaybackSpeed(speed);
     this.timing.clear();
+    this.syncPlaybackRate();
+  }
+
+  /** Looks around the scrolling layout while playback is stopped. */
+  pan(distance: number): void {
+    this.renderer.pan(distance);
+  }
+
+  showMeasure(index: number): void {
+    this.renderer.showMeasure(index);
   }
 
   renderFrame(): void {
@@ -195,6 +205,7 @@ export class Engine {
     this.transportUnsub();
     this.inputUnsub();
     this.hitUnsub();
+    this.renderer.dispose();
     this.transport.dispose();
   }
 
@@ -234,7 +245,14 @@ export class Engine {
 
   private handleTransportChange = (): void => {
     this.judge.setEnabled(this.transport.getSnapshot().isPlaying);
+    this.syncPlaybackRate();
   };
+
+  private syncPlaybackRate(): void {
+    this.renderer.setPlaybackRate(
+      this.transport.getSnapshot().isPlaying ? this.transport.playbackSpeed : 0,
+    );
+  }
 
   private handleEnded(): void {
     this.onEndedCb({

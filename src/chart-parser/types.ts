@@ -42,6 +42,19 @@ export interface RenderData {
   measure: Measure;
   renderedNotes: RenderedNote[];
   yOffset: number;
+  strip?: StripSection;
+}
+
+/** One measure of the scrolling layout, where the song is a single long row. */
+export interface StripSection {
+  element: HTMLElement;
+  /** Where the row should be centred at each tick, in order. */
+  anchors: StripAnchor[];
+}
+
+export interface StripAnchor {
+  tick: number;
+  x: number;
 }
 
 export type ParsedChart = ReturnType<typeof parseChartFile>;

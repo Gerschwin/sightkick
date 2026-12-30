@@ -1,11 +1,18 @@
-import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { App } from 'antd';
 import { Difficulty, parseChartFile } from 'scan-chart';
 import { ChartParser } from '../../chart-parser/parser';
 import { renderMusic } from '../../chart-parser/renderer';
 import { ParsedChart, RenderData } from '../../chart-parser/types';
 import { SHEET_MUSIC_COLORS } from '../constants';
-import { StemDirection } from '../types';
+import { SheetLayout, StemDirection } from '../types';
 
 interface UseSheetMusicParams {
   fileData: Buffer | undefined;
@@ -19,6 +26,7 @@ interface UseSheetMusicParams {
   showTempo: boolean;
   stemDirection: StemDirection;
   showCounts: boolean;
+  layout: SheetLayout;
 }
 
 interface UseSheetMusicResult {
@@ -26,6 +34,8 @@ interface UseSheetMusicResult {
   parsedMidi: ChartParser | null;
   renderData: RenderData[];
   vexflowContainerRef: RefObject<HTMLDivElement | null>;
+  /** Hands over the sheet laid out as pages, whichever layout is showing. */
+  withPageLayout: (read: (container: HTMLElement) => void) => void;
 }
 
 export function useSheetMusic({
@@ -40,6 +50,7 @@ export function useSheetMusic({
   showTempo,
   stemDirection,
   showCounts,
+  layout,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
@@ -92,6 +103,7 @@ export function useSheetMusic({
         showTempo,
         stemDirection,
         showCounts,
+        layout,
       ),
     );
   }, [
@@ -101,12 +113,60 @@ export function useSheetMusic({
     showTempo,
     stemDirection,
     showCounts,
+    layout,
   ]);
+
+  const withPageLayout = useCallback(
+    (read: (container: HTMLElement) => void) => {
+      if (!vexflowContainerRef.current || !parsedMidi) {
+        return;
+      }
+
+      if (layout === 'Page') {
+        read(vexflowContainerRef.current);
+
+        return;
+      }
+
+      const container = document.createElement('div');
+
+      // Text can only be measured in the document, so it is drawn out of sight.
+      container.style.position = 'fixed';
+      container.style.visibility = 'hidden';
+      document.body.appendChild(container);
+
+      try {
+        renderMusic(
+          container,
+          parsedMidi,
+          SHEET_MUSIC_COLORS,
+          showBarNumbers,
+          enableColors,
+          showTempo,
+          stemDirection,
+          showCounts,
+        );
+        read(container);
+      } finally {
+        container.remove();
+      }
+    },
+    [
+      parsedMidi,
+      showBarNumbers,
+      enableColors,
+      showTempo,
+      stemDirection,
+      showCounts,
+      layout,
+    ],
+  );
 
   return {
     chart,
     parsedMidi,
     renderData,
     vexflowContainerRef,
+    withPageLayout,
   };
 }

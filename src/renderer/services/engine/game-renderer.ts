@@ -1,6 +1,7 @@
 import { ParsedChart, RenderData } from '../../../chart-parser/types';
 import { PlayheadStyle } from '../../types';
 import { getCursorX, getNoteSvg } from './cursor-geometry';
+import { StaffScroller } from './staff-scroller';
 import {
   ActiveNote,
   GameRendererContext,
@@ -27,6 +28,7 @@ export class GameRenderer {
   private chart: ParsedChart | undefined;
   private renderData: RenderData[] = [];
   private playheadStyle: PlayheadStyle = 'Cursor';
+  private scroller = new StaffScroller();
   private cursorEl: HTMLElement | undefined;
   private cursorShown = false;
   private cursorHeight = -1;
@@ -45,6 +47,7 @@ export class GameRenderer {
 
     this.chart = context.chart;
     this.renderData = context.renderData;
+    this.scroller.setMusic(context.chart, context.renderData);
 
     if (renderDataChanged) {
       this.reset();
@@ -65,13 +68,32 @@ export class GameRenderer {
     this.cursorEl = refs.cursorEl;
     this.highlightEls = refs.highlightEls;
     this.scrollContainer = undefined;
+    this.scroller.setTrack(refs.trackEl);
     this.reset();
+  }
+
+  /** How fast song time passes, or 0 while it is stopped. */
+  setPlaybackRate(rate: number): void {
+    this.scroller.setRate(rate);
+  }
+
+  pan(distance: number): void {
+    this.scroller.pan(distance);
+  }
+
+  showMeasure(index: number): void {
+    this.scroller.panToMeasure(index);
+  }
+
+  dispose(): void {
+    this.scroller.dispose();
   }
 
   render(chartTime: number, tick: number): void {
     this.syncMeasure(tick);
     this.syncActiveNote(tick);
     this.updateCursor(chartTime);
+    this.scroller.follow(chartTime);
   }
 
   paintHit(pos: NotePos, prefixes: string[]): void {
@@ -350,7 +372,10 @@ export class GameRenderer {
       return;
     }
 
-    const x = getCursorX(chartTime, this.chart, measureData);
+    // In the scrolling layout the music moves and the playhead stays put.
+    const x = this.scroller.isActive
+      ? 0
+      : getCursorX(chartTime, this.chart, measureData);
     const y = measureData.yOffset + measureData.stave.getY();
     const height = measureData.stave.getHeight() + 30;
 
@@ -370,7 +395,7 @@ export class GameRenderer {
   private updateScroll(index: number): void {
     const el = this.highlightEls[index];
 
-    if (!el) {
+    if (!el || this.scroller.isActive) {
       return;
     }
 

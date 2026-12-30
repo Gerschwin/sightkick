@@ -9,7 +9,7 @@ import {
 } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilePdf, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
-import { GameMode, PLAYHEAD_STYLES } from '../../types';
+import { GameMode, PLAYHEAD_STYLES, SHEET_LAYOUTS } from '../../types';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
 import {
   DEFAULT_NOTE_COLORS,
@@ -43,6 +43,8 @@ export function SongViewSettings({
   masterVolumeControl,
 }: Props) {
   const {
+    sheetLayout,
+    setSheetLayout,
     playheadStyle,
     setPlayheadStyle,
     enableColors,
@@ -90,6 +92,29 @@ export function SongViewSettings({
           </Button>
         </Tooltip>
       )}
+
+      <Divider />
+
+      <div className="flex flex-col gap-3">
+        <SettingLabel
+          label="Sheet layout"
+          tooltip="Read it like a page, or as one long staff that scrolls past with the current note always in the middle."
+        />
+
+        <div className="flex gap-2">
+          {SHEET_LAYOUTS.map((layout) => (
+            <Button
+              key={layout}
+              data-testid={`layout-${layout}`}
+              className="grow"
+              type={sheetLayout === layout ? 'primary' : 'default'}
+              onClick={() => setSheetLayout(layout)}
+            >
+              {layout}
+            </Button>
+          ))}
+        </div>
+      </div>
 
       <Divider />
 

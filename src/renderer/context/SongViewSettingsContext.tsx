@@ -5,10 +5,18 @@ import {
   useEffect,
   useMemo,
 } from 'react';
-import { PlayheadStyle, PLAYHEAD_STYLES, StemDirection } from '../types';
+import {
+  PlayheadStyle,
+  PLAYHEAD_STYLES,
+  SheetLayout,
+  SHEET_LAYOUTS,
+  StemDirection,
+} from '../types';
 import { usePersisted } from '../hooks/usePersisted';
 
 interface SongViewSettingsValue {
+  sheetLayout: SheetLayout;
+  setSheetLayout: (l: SheetLayout) => void;
   playheadStyle: PlayheadStyle;
   setPlayheadStyle: (s: PlayheadStyle) => void;
   enableColors: boolean;
@@ -44,6 +52,10 @@ export function SongViewSettingsProvider({
 }: {
   children: ReactNode;
 }) {
+  const [sheetLayout, setSheetLayout] = usePersisted<SheetLayout>(
+    'settings.sheetLayout',
+    SHEET_LAYOUTS[0],
+  );
   const [playheadStyle, setPlayheadStyle] = usePersisted<PlayheadStyle>(
     'settings.playheadStyle',
     PLAYHEAD_STYLES[0],
@@ -87,8 +99,16 @@ export function SongViewSettingsProvider({
     }
   }, [playheadStyle, setPlayheadStyle]);
 
+  useEffect(() => {
+    if (!SHEET_LAYOUTS.includes(sheetLayout)) {
+      setSheetLayout(SHEET_LAYOUTS[0]);
+    }
+  }, [sheetLayout, setSheetLayout]);
+
   const value = useMemo(
     () => ({
+      sheetLayout,
+      setSheetLayout,
       playheadStyle,
       setPlayheadStyle,
       enableColors,
@@ -115,6 +135,8 @@ export function SongViewSettingsProvider({
       setAutoPlayPerform,
     }),
     [
+      sheetLayout,
+      setSheetLayout,
       playheadStyle,
       setPlayheadStyle,
       enableColors,

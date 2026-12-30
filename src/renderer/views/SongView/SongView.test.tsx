@@ -200,6 +200,65 @@ describe('playhead', () => {
   });
 });
 
+describe('scrolling layout', () => {
+  it('keeps the playhead still and moves the music when chosen in settings', async () => {
+    const view = setupSongView({ settings: { countIn: false } });
+
+    await view.loadSong();
+
+    expect(screen.queryByTestId('scrolling-track')).toBeNull();
+
+    view.openSettings();
+    view.clickTestId('layout-Scrolling');
+
+    const track = screen.getByTestId('scrolling-track');
+    const start = track.style.transform;
+    const playhead = view.playheadCursor().style.transform;
+
+    expect(track.querySelectorAll('svg').length).toBeGreaterThan(0);
+
+    view.clickPlay();
+    await view.advancePlayback(0.6);
+    await view.advancePlayback(0.6);
+
+    expect(track.style.transform).not.toBe(start);
+    expect(view.playheadCursor().style.transform).toBe(playhead);
+    expect(view.playheadCursor().style.display).not.toBe('none');
+  });
+
+  it('selects measures to loop in practice mode', async () => {
+    const view = setupSongView({
+      route: '/song-1?gameMode=practice',
+      settings: { sheetLayout: 'Scrolling' },
+    });
+
+    await view.loadSong();
+    fireEvent.mouseDown(view.measureHighlights()[0]);
+
+    expect(view.measureHighlights()[0]).toHaveAttribute('data-selected');
+  });
+
+  it('still exports the PDF laid out as pages', async () => {
+    const exported = async (sheetLayout: string) => {
+      const view = setupSongView({ settings: { sheetLayout } });
+
+      await view.loadSong();
+      view.openSettings();
+      view.clickTestId('export-pdf');
+
+      const request = view.ipc.sent.find((s) => s.channel === 'export-pdf');
+      const { html } = request?.args[0] as { html: string };
+
+      view.unmount();
+
+      // Only the visible sheet marks the current note.
+      return html.replace(/(vf-)?auto\d+| vf-note-active/g, '');
+    };
+
+    expect(await exported('Scrolling')).toBe(await exported('Page'));
+  });
+});
+
 describe('sheet appearance', () => {
   it('renders drum-colored noteheads until colors are switched off in settings', async () => {
     const view = setupSongView();

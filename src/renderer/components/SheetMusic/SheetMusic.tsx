@@ -12,7 +12,7 @@ import { Measure, RenderData } from '../../../chart-parser/types';
 import { Engine } from '../../services/engine';
 import { Song } from '../../../types';
 import { Reference } from './Reference';
-import { GameMode, PracticeRange } from '../../types';
+import { GameMode, PracticeRange, SheetLayout } from '../../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { IconButton } from '../IconButton';
@@ -20,6 +20,7 @@ import { getScrollParent } from '../../services/engine/helpers';
 
 export interface SheetMusicProps {
   engine: Engine | undefined;
+  layout?: SheetLayout;
   songData: Song;
   renderData: RenderData[];
   vexflowContainerRef: RefObject<HTMLDivElement | null>;
@@ -37,6 +38,7 @@ export interface SheetMusicProps {
 
 export function SheetMusic({
   engine,
+  layout = 'Page',
   songData,
   renderData,
   vexflowContainerRef,
@@ -51,7 +53,9 @@ export function SheetMusic({
   enableColors,
   zoom,
 }: SheetMusicProps) {
+  const isScrolling = layout === 'Scrolling';
   const cursorRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const highlightsRef = useMemo(
     () => renderData.map(() => createRef<HTMLDivElement>()),
     [renderData],
@@ -99,11 +103,18 @@ export function SheetMusic({
     engine?.setRendererRefs({
       cursorEl: cursorRef.current ?? undefined,
       highlightEls: highlightsRef.map((ref) => ref.current ?? undefined),
+      trackEl: trackRef.current ?? undefined,
     });
   }, [engine, renderData, highlightsRef]);
 
   useEffect(() => {
     if (focusIndex === undefined) {
+      return;
+    }
+
+    if (isScrolling) {
+      engine?.showMeasure(focusIndex);
+
       return;
     }
 
@@ -124,7 +135,7 @@ export function SheetMusic({
     if (outOfView) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [focusIndex, highlightsRef]);
+  }, [focusIndex, highlightsRef, isScrolling, engine]);
 
   const measureHighlights = useMemo(() => {
     const isSelected = (index: number) =>
@@ -199,9 +210,29 @@ export function SheetMusic({
     handleMeasureMouseDown,
     handleMeasureMouseEnter,
   ]);
+  const cursor = (
+    <div
+      ref={cursorRef}
+      data-testid="playhead-cursor"
+      className={cn(
+        'absolute top-0 z-1 pointer-events-none shadow-accent-button will-change-transform',
+        isScrolling ? 'left-1/2' : 'left-0',
+      )}
+      style={{ display: 'none' }}
+    >
+      <div
+        className="absolute w-3 h-3 bg-accent-bright left-1/2 rounded-[3px]"
+        style={{ transform: 'translateX(-50%) rotate(45deg)' }}
+      />
+      <div className="absolute w-0.75 bg-accent-bright h-full rounded-[3px] left-1/2 -translate-x-1/2" />
+    </div>
+  );
 
   return (
-    <div className="min-w-max" style={{ zoom }}>
+    <div
+      className={isScrolling ? 'w-full my-auto' : 'min-w-max'}
+      style={{ zoom }}
+    >
       {gameMode === 'practice' && isLooping && practiceRange && (
         <div className="fixed top-35 ml-10 bg-bg rounded-md z-100 px-4 py-3 flex items-center gap-2">
           <div className="text-accent bg-accent-soft-bg p-2 border border-accent-soft-border rounded-md w-10 h-10 flex items-center justify-center">
@@ -223,34 +254,54 @@ export function SheetMusic({
           />
         </div>
       )}
-      <div className="flex flex-col items-center min-w-max bg-paper rounded-[11px] p-10">
-        <h1 className="my-0 mx-auto text-4xl text-ink font-semibold">
-          {songData.name}
-        </h1>
-        <div className="ml-auto text-[15px] italic font-bold flex flex-col items-end text-ink">
-          <div>Music by {songData.artist}</div>
-          <div>Arranged by {songData.charter}</div>
-        </div>
-        <div className="min-w-max relative z-0">
-          <div
-            ref={vexflowContainerRef}
-            className="min-w-max pointer-events-none **:pointer-events-none"
-          />
-          {measureHighlights}
-          <div
-            ref={cursorRef}
-            data-testid="playhead-cursor"
-            className="absolute top-0 left-0 z-1 pointer-events-none shadow-accent-button will-change-transform"
-            style={{ display: 'none' }}
-          >
+      {isScrolling ? (
+        <div
+          key="scrolling"
+          data-testid="scrolling-sheet"
+          className="w-full bg-paper rounded-[11px] pt-20 pb-10 overflow-clip"
+          onWheel={({ deltaX, deltaY }) =>
+            engine?.pan(
+              (Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY) / zoom,
+            )
+          }
+        >
+          <div className="relative z-0">
             <div
-              className="absolute w-3 h-3 bg-accent-bright left-1/2 rounded-[3px]"
-              style={{ transform: 'translateX(-50%) rotate(45deg)' }}
-            />
-            <div className="absolute w-0.75 bg-accent-bright h-full rounded-[3px] left-1/2 -translate-x-1/2" />
+              ref={trackRef}
+              data-testid="scrolling-track"
+              className="relative left-1/2 w-max will-change-transform"
+            >
+              <div
+                ref={vexflowContainerRef}
+                className="pointer-events-none **:pointer-events-none"
+              />
+              {measureHighlights}
+            </div>
+            {cursor}
           </div>
         </div>
-      </div>
+      ) : (
+        <div
+          key="page"
+          className="flex flex-col items-center min-w-max bg-paper rounded-[11px] p-10"
+        >
+          <h1 className="my-0 mx-auto text-4xl text-ink font-semibold">
+            {songData.name}
+          </h1>
+          <div className="ml-auto text-[15px] italic font-bold flex flex-col items-end text-ink">
+            <div>Music by {songData.artist}</div>
+            <div>Arranged by {songData.charter}</div>
+          </div>
+          <div className="min-w-max relative z-0">
+            <div
+              ref={vexflowContainerRef}
+              className="min-w-max pointer-events-none **:pointer-events-none"
+            />
+            {measureHighlights}
+            {cursor}
+          </div>
+        </div>
+      )}
 
       {enableColors && showReference && (
         <Reference className="fixed bottom-10 left-1/2 -translate-x-1/2" />

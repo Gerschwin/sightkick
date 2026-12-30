@@ -12,6 +12,10 @@ export const PLAYHEAD_STYLES = ['Cursor', 'Measure'] as const;
 
 export type PlayheadStyle = (typeof PLAYHEAD_STYLES)[number];
 
+export const SHEET_LAYOUTS = ['Page', 'Scrolling'] as const;
+
+export type SheetLayout = (typeof SHEET_LAYOUTS)[number];
+
 export type StemDirection = 1 | -1;
 
 export type ControlCategory = 'shared' | 'library' | 'game';

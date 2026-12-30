@@ -51,6 +51,8 @@ export interface GameRendererContext {
 export interface GameRendererRefs {
   cursorEl: HTMLElement | undefined;
   highlightEls: (HTMLElement | undefined)[];
+  /** The row that slides under a fixed playhead in the scrolling layout. */
+  trackEl?: HTMLElement;
 }
 
 export interface NotePos {
