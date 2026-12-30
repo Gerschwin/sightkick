@@ -12,15 +12,26 @@ import { Measure, RenderData } from '../../../chart-parser/types';
 import { Engine } from '../../services/engine';
 import { Song } from '../../../types';
 import { Reference } from './Reference';
-import { GameMode, PracticeRange, SheetLayout } from '../../types';
+import {
+  GameMode,
+  PlayheadPosition,
+  PracticeRange,
+  SheetLayout,
+} from '../../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { IconButton } from '../IconButton';
 import { getScrollParent } from '../../services/engine/helpers';
 
+const PLAYHEAD_LEFT: Record<PlayheadPosition, string> = {
+  Left: '30%',
+  Middle: '50%',
+};
+
 export interface SheetMusicProps {
   engine: Engine | undefined;
   layout?: SheetLayout;
+  playheadPosition?: PlayheadPosition;
   songData: Song;
   renderData: RenderData[];
   vexflowContainerRef: RefObject<HTMLDivElement | null>;
@@ -39,6 +50,7 @@ export interface SheetMusicProps {
 export function SheetMusic({
   engine,
   layout = 'Page',
+  playheadPosition = 'Left',
   songData,
   renderData,
   vexflowContainerRef,
@@ -214,11 +226,11 @@ export function SheetMusic({
     <div
       ref={cursorRef}
       data-testid="playhead-cursor"
-      className={cn(
-        'absolute top-0 z-1 pointer-events-none shadow-accent-button will-change-transform',
-        isScrolling ? 'left-1/2' : 'left-0',
-      )}
-      style={{ display: 'none' }}
+      className="absolute top-0 z-1 pointer-events-none shadow-accent-button will-change-transform"
+      style={{
+        display: 'none',
+        left: isScrolling ? PLAYHEAD_LEFT[playheadPosition] : 0,
+      }}
     >
       <div
         className="absolute w-3 h-3 bg-accent-bright left-1/2 rounded-[3px]"
@@ -269,7 +281,8 @@ export function SheetMusic({
             <div
               ref={trackRef}
               data-testid="scrolling-track"
-              className="relative left-1/2 w-max will-change-transform"
+              className="relative w-max will-change-transform"
+              style={{ left: PLAYHEAD_LEFT[playheadPosition] }}
             >
               <div
                 ref={vexflowContainerRef}

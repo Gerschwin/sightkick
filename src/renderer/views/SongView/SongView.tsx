@@ -43,6 +43,7 @@ export function SongView() {
   const { inputMapping, controlMapping, kitControlIds } = useInput();
   const {
     sheetLayout,
+    playheadPosition,
     playheadStyle,
     enableColors,
     showBarNumbers,
@@ -526,6 +527,7 @@ export function SongView() {
             <SheetMusic
               engine={engine}
               layout={sheetLayout}
+              playheadPosition={playheadPosition}
               isLooping={isLooping}
               renderData={renderData}
               practiceRange={practiceRange}

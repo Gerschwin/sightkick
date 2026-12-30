@@ -28,7 +28,7 @@ describe('SmoothClock', () => {
       settled.slice(1).forEach(({ shown }, i) => {
         const step = shown - settled[i].shown;
 
-        expect(Math.abs(step - expected)).toBeLessThan(expected * 0.1);
+        expect(Math.abs(step - expected)).toBeLessThan(expected * 0.015);
       });
     },
   );
@@ -39,6 +39,24 @@ describe('SmoothClock', () => {
       .forEach(({ exact, shown }) =>
         expect(Math.abs(exact - shown)).toBeLessThan(BUFFER_SECONDS),
       );
+  });
+
+  it('catches up quickly after a stall in the audio', () => {
+    const clock = new SmoothClock();
+    let shown = 0;
+
+    for (let frame = 0; frame < 300; frame++) {
+      const seconds = (frame * FRAME_MS) / 1000;
+
+      // The audio falls 60 ms behind after three seconds.
+      shown = clock.update(
+        frame < 180 ? seconds : seconds - 0.06,
+        frame * FRAME_MS,
+        1,
+      );
+    }
+
+    expect(shown).toBeCloseTo((299 * FRAME_MS) / 1000 - 0.06, 2);
   });
 
   it('jumps straight to a new position after a seek or loop', () => {

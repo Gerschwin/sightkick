@@ -6,6 +6,8 @@ import {
   useMemo,
 } from 'react';
 import {
+  PlayheadPosition,
+  PLAYHEAD_POSITIONS,
   PlayheadStyle,
   PLAYHEAD_STYLES,
   SheetLayout,
@@ -17,6 +19,8 @@ import { usePersisted } from '../hooks/usePersisted';
 interface SongViewSettingsValue {
   sheetLayout: SheetLayout;
   setSheetLayout: (l: SheetLayout) => void;
+  playheadPosition: PlayheadPosition;
+  setPlayheadPosition: (p: PlayheadPosition) => void;
   playheadStyle: PlayheadStyle;
   setPlayheadStyle: (s: PlayheadStyle) => void;
   enableColors: boolean;
@@ -56,6 +60,11 @@ export function SongViewSettingsProvider({
     'settings.sheetLayout',
     SHEET_LAYOUTS[0],
   );
+  const [playheadPosition, setPlayheadPosition] =
+    usePersisted<PlayheadPosition>(
+      'settings.playheadPosition',
+      PLAYHEAD_POSITIONS[0],
+    );
   const [playheadStyle, setPlayheadStyle] = usePersisted<PlayheadStyle>(
     'settings.playheadStyle',
     PLAYHEAD_STYLES[0],
@@ -105,10 +114,18 @@ export function SongViewSettingsProvider({
     }
   }, [sheetLayout, setSheetLayout]);
 
+  useEffect(() => {
+    if (!PLAYHEAD_POSITIONS.includes(playheadPosition)) {
+      setPlayheadPosition(PLAYHEAD_POSITIONS[0]);
+    }
+  }, [playheadPosition, setPlayheadPosition]);
+
   const value = useMemo(
     () => ({
       sheetLayout,
       setSheetLayout,
+      playheadPosition,
+      setPlayheadPosition,
       playheadStyle,
       setPlayheadStyle,
       enableColors,
@@ -137,6 +154,8 @@ export function SongViewSettingsProvider({
     [
       sheetLayout,
       setSheetLayout,
+      playheadPosition,
+      setPlayheadPosition,
       playheadStyle,
       setPlayheadStyle,
       enableColors,

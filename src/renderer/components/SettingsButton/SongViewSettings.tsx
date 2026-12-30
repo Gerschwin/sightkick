@@ -9,7 +9,12 @@ import {
 } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilePdf, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
-import { GameMode, PLAYHEAD_STYLES, SHEET_LAYOUTS } from '../../types';
+import {
+  GameMode,
+  PLAYHEAD_POSITIONS,
+  PLAYHEAD_STYLES,
+  SHEET_LAYOUTS,
+} from '../../types';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
 import {
   DEFAULT_NOTE_COLORS,
@@ -45,6 +50,8 @@ export function SongViewSettings({
   const {
     sheetLayout,
     setSheetLayout,
+    playheadPosition,
+    setPlayheadPosition,
     playheadStyle,
     setPlayheadStyle,
     enableColors,
@@ -98,7 +105,7 @@ export function SongViewSettings({
       <div className="flex flex-col gap-3">
         <SettingLabel
           label="Sheet layout"
-          tooltip="Read it like a page, or as one long staff that scrolls past with the current note always in the middle."
+          tooltip="Read it like a page, or as one long staff that scrolls past a playhead that stays put."
         />
 
         <div className="flex gap-2">
@@ -115,6 +122,29 @@ export function SongViewSettings({
           ))}
         </div>
       </div>
+
+      {sheetLayout === 'Scrolling' && (
+        <div className="flex flex-col gap-3">
+          <SettingLabel
+            label="Playhead position"
+            tooltip="Left shows more of what's coming. Middle shows as much of what you just played."
+          />
+
+          <div className="flex gap-2">
+            {PLAYHEAD_POSITIONS.map((position) => (
+              <Button
+                key={position}
+                data-testid={`playhead-position-${position}`}
+                className="grow"
+                type={playheadPosition === position ? 'primary' : 'default'}
+                onClick={() => setPlayheadPosition(position)}
+              >
+                {position}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Divider />
 

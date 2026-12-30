@@ -10,7 +10,7 @@ interface Stop {
 
 const CULL_STEP = 200;
 
-/** Slides the scrolling layout so that the current note stays in the middle. */
+/** Slides the scrolling layout so that the current note stays at the playhead. */
 export class StaffScroller {
   private trackEl: HTMLElement | undefined;
   private renderData: RenderData[] = [];
@@ -173,8 +173,9 @@ export class StaffScroller {
 
     this.culledAt = this.x;
 
-    // Half the window each way, doubled for the smallest zoom, plus a margin.
-    const reach = window.innerWidth + CULL_STEP * 2;
+    // The playhead can be near one side, and the smallest zoom fits in twice as
+    // much music.
+    const reach = window.innerWidth * 2 + CULL_STEP;
 
     this.renderData.forEach(({ strip, stave }) => {
       if (!strip) {

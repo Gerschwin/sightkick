@@ -16,12 +16,14 @@ export interface StripPlacement {
   xAt: (tick: number) => number;
 }
 
-const MIN_QUARTER_WIDTH = 120;
+// Tighter spacing scrolls slower, which looks smoother, and shows more ahead.
+const MIN_QUARTER_WIDTH = 100;
 const MAX_SONG_QUARTER_WIDTH = 200;
 // Bars busier than this share of the song are widened on their own, so that one
 // fill doesn't stretch everything.
 const TYPICAL_BUSYNESS = 0.9;
-const BARLINE_GAP = 18;
+// Small enough for a bar of sixteenths to fit the narrowest spacing.
+const BARLINE_GAP = 15;
 const NOTE_GAP = 4;
 const SIDE_ACCENT_WIDTH = 14;
 const COUNT_CHARACTER_WIDTH = 7.5;

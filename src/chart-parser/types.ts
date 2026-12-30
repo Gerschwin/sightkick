@@ -48,7 +48,7 @@ export interface RenderData {
 /** One measure of the scrolling layout, where the song is a single long row. */
 export interface StripSection {
   element: HTMLElement;
-  /** Where the row should be centred at each tick, in order. */
+  /** The point on the row that meets the playhead at each tick, in order. */
   anchors: StripAnchor[];
 }
 

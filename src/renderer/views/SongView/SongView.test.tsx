@@ -226,6 +226,24 @@ describe('scrolling layout', () => {
     expect(view.playheadCursor().style.display).not.toBe('none');
   });
 
+  it('moves the playhead and the music together between left and middle', async () => {
+    const view = setupSongView({ settings: { sheetLayout: 'Scrolling' } });
+
+    await view.loadSong();
+
+    const track = screen.getByTestId('scrolling-track');
+
+    expect(view.playheadCursor().style.left).toBe('30%');
+    expect(track.style.left).toBe('30%');
+
+    view.openSettings();
+    view.clickTestId('playhead-position-Middle');
+
+    expect(view.playheadCursor().style.left).toBe('50%');
+    expect(track.style.left).toBe('50%');
+    expect(view.playheadCursor().style.display).not.toBe('none');
+  });
+
   it('selects measures to loop in practice mode', async () => {
     const view = setupSongView({
       route: '/song-1?gameMode=practice',

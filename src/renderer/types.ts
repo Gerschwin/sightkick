@@ -16,6 +16,11 @@ export const SHEET_LAYOUTS = ['Page', 'Scrolling'] as const;
 
 export type SheetLayout = (typeof SHEET_LAYOUTS)[number];
 
+export const PLAYHEAD_POSITIONS = ['Left', 'Middle'] as const;
+
+/** Where the playhead stands in the scrolling layout. */
+export type PlayheadPosition = (typeof PLAYHEAD_POSITIONS)[number];
+
 export type StemDirection = 1 | -1;
 
 export type ControlCategory = 'shared' | 'library' | 'game';
