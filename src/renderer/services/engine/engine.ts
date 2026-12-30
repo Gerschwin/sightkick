@@ -7,6 +7,7 @@ import { playerFactoryForMode } from '../audio-player/factories';
 import { Transport } from './transport';
 import { Judge } from './judge';
 import { GameRenderer } from './game-renderer';
+import { DISPLAY_LEAD_SECONDS } from './staff-scroller';
 import { TimingFeedback } from '../timing-feedback';
 import { elementOf, loopedOffset } from './helpers';
 import {
@@ -21,6 +22,7 @@ import {
 
 export class Engine {
   readonly timing = new TimingFeedback();
+  private staffOffsetSeconds = 0;
   private loopRegion: LoopRegion | undefined;
   private transport: Transport;
   private player: AudioPlayer | undefined;
@@ -177,7 +179,16 @@ export class Engine {
 
   /** Shows the scrolling layout earlier, or later if negative. */
   setStaffOffset(ms: number): void {
-    this.renderer.setStaffOffset(ms / 1000);
+    this.staffOffsetSeconds = ms / 1000;
+    this.renderer.setStaffOffset(this.staffOffsetSeconds);
+  }
+
+  /** How far ahead of the audio to draw things, so that they meet the beat. */
+  get displayLead(): number {
+    return this.transport.getSnapshot().isPlaying
+      ? (DISPLAY_LEAD_SECONDS + this.staffOffsetSeconds) *
+          this.transport.playbackSpeed
+      : 0;
   }
 
   /** Looks around the scrolling layout while playback is stopped. */

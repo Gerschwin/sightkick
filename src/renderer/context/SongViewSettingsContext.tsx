@@ -37,6 +37,8 @@ interface SongViewSettingsValue {
   setShowTiming: (v: boolean) => void;
   timingCalibrationMs: number;
   setTimingCalibrationMs: (ms: number) => void;
+  showDrumKit: boolean;
+  setShowDrumKit: (v: boolean) => void;
   showReference: boolean;
   setShowReference: (v: boolean) => void;
   countIn: boolean;
@@ -93,6 +95,10 @@ export function SongViewSettingsProvider({
     'settings.timingCalibrationMs',
     0,
   );
+  const [showDrumKit, setShowDrumKit] = usePersisted(
+    'settings.showDrumKit',
+    false,
+  );
   const [showReference, setShowReference] = usePersisted(
     'settings.showReference',
     true,
@@ -128,6 +134,8 @@ export function SongViewSettingsProvider({
 
   const value = useMemo(
     () => ({
+      showDrumKit,
+      setShowDrumKit,
       sheetLayout,
       setSheetLayout,
       staffOffsetMs,
@@ -160,6 +168,8 @@ export function SongViewSettingsProvider({
       setAutoPlayPerform,
     }),
     [
+      showDrumKit,
+      setShowDrumKit,
       sheetLayout,
       setSheetLayout,
       staffOffsetMs,

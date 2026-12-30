@@ -66,6 +66,8 @@ export function SongViewSettings({
     setShowCounts,
     showTiming,
     setShowTiming,
+    showDrumKit,
+    setShowDrumKit,
     showReference,
     setShowReference,
     countIn,
@@ -149,7 +151,7 @@ export function SongViewSettings({
           <div className="flex items-center justify-between gap-3">
             <SettingLabel
               label="Staff timing (ms)"
-              tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It only moves the staff, not how your hits are judged."
+              tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It moves the staff and drum kit, not how your hits are judged."
             />
             <InputNumber
               mode="spinner"
@@ -336,6 +338,22 @@ export function SongViewSettings({
                     aria-label="Show timing"
                     checked={showTiming}
                     onChange={setShowTiming}
+                  />
+                </div>
+
+                <Divider />
+
+                <div className="flex items-center justify-between gap-3">
+                  <SettingLabel
+                    label="Show drum kit"
+                    tooltip="A kit under the sheet that plays along with sticks for each hand, and rings the drums you hit."
+                  />
+                  <Switch
+                    size="small"
+                    data-testid="setting-drum-kit"
+                    aria-label="Show drum kit"
+                    checked={showDrumKit}
+                    onChange={setShowDrumKit}
                   />
                 </div>
 

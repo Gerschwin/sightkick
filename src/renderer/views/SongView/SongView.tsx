@@ -27,6 +27,8 @@ import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { useSheetMusic } from '../../hooks/useSheetMusic';
 import { useInputControls } from '../../hooks/useInputControls';
 import { ScoreSummary } from '../../components/ScoreSummary';
+import { DrumKit } from '../../components/DrumKit';
+import { buildSticking, readHandHints } from '../../../chart-parser/sticking';
 import { CountIn } from '../../components/CountIn';
 import { ScoreData } from '../../../types';
 import { buildSheetPdfHtml } from '../../services/pdf-export';
@@ -54,6 +56,7 @@ export function SongView() {
     timingCalibrationMs,
     setTimingCalibrationMs,
     countIn,
+    showDrumKit,
     showReference,
     zoom,
     stemDirection,
@@ -95,6 +98,19 @@ export function SongView() {
     [renderData],
   );
   const delaySeconds = songData?.delaySeconds ?? 0;
+  const sticking = useMemo(
+    () =>
+      showDrumKit && chart && parsedMidi
+        ? buildSticking(
+            parsedMidi.measures,
+            chart,
+            fileData && format === 'mid'
+              ? readHandHints(new Uint8Array(fileData))
+              : [],
+          )
+        : undefined,
+    [showDrumKit, chart, parsedMidi, fileData, format],
+  );
   const minDurationSeconds = useMemo(() => {
     const measureList = parsedMidi?.measures;
     const lastMeasure = chart && measureList?.[measureList.length - 1];
@@ -543,7 +559,8 @@ export function SongView() {
               isDev={isDev}
               zoom={zoom}
               enableColors={enableColors}
-              showReference={showReference}
+              // The kit names the drums itself, in the same colours.
+              showReference={showReference && !showDrumKit}
               vexflowContainerRef={vexflowContainerRef}
               onSelectMeasure={(measure, event) => {
                 if ((event.ctrlKey || event.metaKey) && chart) {
@@ -570,6 +587,15 @@ export function SongView() {
         )}
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
+
+      {sticking && (
+        <DrumKit
+          engine={engine}
+          sticking={sticking}
+          delaySeconds={delaySeconds}
+          mapping={inputMapping}
+        />
+      )}
     </Layout>
   );
 }

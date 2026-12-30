@@ -306,6 +306,45 @@ describe('scrolling layout', () => {
   });
 });
 
+describe('drum kit', () => {
+  it('is off until switched on in settings', async () => {
+    const view = setupSongView();
+
+    await view.loadSong();
+    expect(screen.queryByTestId('drum-kit')).toBeNull();
+
+    view.openSettings();
+    view.openMoreSettings();
+    view.toggleSetting('drum-kit');
+
+    expect(screen.getByTestId('drum-kit')).toBeInTheDocument();
+    expect(screen.getByText(/Suggested hands/)).toBeInTheDocument();
+  });
+
+  it('lights drums as the chart plays them, and rings the ones you hit', async () => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      settings: { countIn: false, showDrumKit: true },
+      keyboard: { kit: { hihat: ['keyboard:KeyH'] } },
+    });
+    const played = () => animations!.running().map(({ target }) => target);
+
+    await view.loadSong();
+    view.clickPlay();
+    await view.advancePlayback(0.1);
+    await view.advancePlayback(0.2);
+    await view.advancePlayback(0.2);
+
+    expect(played()).toContain(screen.getByTestId('kit-note-snare'));
+    expect(played()).not.toContain(screen.getByTestId('kit-hit-hihat'));
+
+    await view.pressKey('KeyH');
+
+    expect(played()).toContain(screen.getByTestId('kit-hit-hihat'));
+  });
+});
+
 describe('sheet appearance', () => {
   it('renders drum-colored noteheads until colors are switched off in settings', async () => {
     const view = setupSongView();
