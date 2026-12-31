@@ -11,17 +11,23 @@ const ROOMY = {
 
 describe('fitZoom', () => {
   it('fills the height of the window', () => {
-    expect(fitZoom(ROOMY).fit).toBeCloseTo(1.5);
+    expect(
+      fitZoom({ ...ROOMY, available: { width: 1800, height: 660 } }).fit,
+    ).toBeCloseTo(1.1);
     expect(
       fitZoom({ ...ROOMY, available: { width: 1800, height: 480 } }).fit,
     ).toBeCloseTo(0.8);
   });
 
-  it('stays small enough to see two bars ahead', () => {
-    const zoom = fitZoom({ ...ROOMY, barWidth: 500 }).fit;
+  it('stops growing before the movement looks jerky', () => {
+    expect(fitZoom(ROOMY).fit).toBe(1.15);
+  });
 
-    expect(zoom).toBeCloseTo(1.26);
-    expect((1800 * 0.7) / zoom).toBeCloseTo(1000);
+  it('stays small enough to see two bars ahead', () => {
+    const zoom = fitZoom({ ...ROOMY, barWidth: 600 }).fit;
+
+    expect(zoom).toBeCloseTo(1.05);
+    expect((1800 * 0.7) / zoom).toBeCloseTo(1200);
   });
 
   it('does not shrink the staff just because its bars are long', () => {
@@ -35,13 +41,10 @@ describe('fitZoom', () => {
   });
 
   it('stays within sensible sizes, and leaves an unmeasured page alone', () => {
-    expect(fitZoom({ ...ROOMY, natural: { width: 0, height: 100 } }).fit).toBe(
-      1.575,
-    );
     expect(
       fitZoom({ ...ROOMY, barWidth: 0, natural: { width: 0, height: 100 } })
         .fit,
-    ).toBe(2);
+    ).toBe(1.15);
     expect(
       fitZoom({ ...ROOMY, available: { width: 1800, height: 100 } }).fit,
     ).toBe(0.5);
@@ -51,13 +54,18 @@ describe('fitZoom', () => {
 
 describe('the most it can be zoomed', () => {
   it('is the fitted size when that already fills the window', () => {
-    const zoom = fitZoom(ROOMY);
+    const zoom = fitZoom({
+      ...ROOMY,
+      available: { width: 1800, height: 660 },
+    });
 
     expect(zoom.max).toBeCloseTo(zoom.fit);
     expect(maxZoomSetting(zoom)).toBe(1);
   });
 
-  it('leaves room to grow when only the bars ahead held it back', () => {
+  it('leaves room to grow when the window did not limit it', () => {
+    expect(maxZoomSetting(fitZoom(ROOMY))).toBe(1.3);
+
     const zoom = fitZoom({ ...ROOMY, barWidth: 2000 });
 
     expect(zoom.fit).toBe(1);

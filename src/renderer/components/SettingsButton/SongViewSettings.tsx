@@ -415,7 +415,7 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Zoom"
-                    tooltip="Sheet music zoom. On the scrolling staff, 1 fits the window, and it stops where things would go off the screen."
+                    tooltip="Sheet music zoom. On the scrolling staff, 1 suits the window. Bigger can look less smooth, and it stops where things would go off the screen."
                   />
                   <InputNumber
                     mode="spinner"

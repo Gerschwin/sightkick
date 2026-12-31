@@ -5,7 +5,9 @@ export const MIN_ZOOM = 0.5;
 
 export const MAX_ZOOM_SETTING = 2;
 
-const MAX_FIT = 2;
+// The bigger the staff, the further it moves with each picture on the screen,
+// and much beyond this it looks jerky at 60 Hz however even the movement is.
+const MAX_FIT = 1.15;
 const MAX_ZOOM = 3;
 const BARS_AHEAD = 2;
 
@@ -32,7 +34,10 @@ export function averageBarWidth(renderData: RenderData[]): number {
 }
 
 export interface FitZoom {
-  /** Fills the window, while keeping the next two bars or so in view. */
+  /**
+   * Fills the window, while keeping the next two bars or so in view and the
+   * movement smooth.
+   */
   fit: number;
   /** As big as everything can be without going off the screen. */
   max: number;
