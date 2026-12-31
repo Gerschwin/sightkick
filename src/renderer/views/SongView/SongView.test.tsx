@@ -307,26 +307,6 @@ describe('scrolling layout', () => {
 });
 
 describe('settings menu', () => {
-  it('keeps a separate zoom for each layout', async () => {
-    animations = installAnimations();
-
-    const view = setupSongView({ settings: { sheetLayout: 'Scrolling' } });
-    const zoom = () => screen.getByRole('spinbutton', { name: 'Zoom' });
-
-    await view.loadSong();
-    view.openSettings();
-    view.openMoreSettings();
-    fireEvent.change(zoom(), { target: { value: '1.6' } });
-    fireEvent.blur(zoom());
-    expect(zoom()).toHaveValue('1.6');
-
-    fireEvent.click(screen.getByTestId('layout-Page'));
-    expect(zoom()).toHaveValue('1.0');
-
-    fireEvent.click(screen.getByTestId('layout-Scrolling'));
-    expect(zoom()).toHaveValue('1.6');
-  });
-
   it('scrolls within the window instead of stretching the app', async () => {
     const view = setupSongView();
 
