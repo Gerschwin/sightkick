@@ -21,6 +21,7 @@ import {
   NOTE_COLOR_CONTROLS,
   useNoteColors,
 } from '../../context/NoteColorsContext';
+import { MAX_ZOOM_SETTING } from '../../hooks/useFitZoom';
 import { popoverStyles } from '../../overlayStyles';
 import { SettingLabel } from './SettingLabel';
 import { Tooltip } from '../Tooltip';
@@ -34,6 +35,7 @@ interface Props {
   onExportPdf?: () => void;
   isExporting?: boolean;
   gameMode?: GameMode;
+  maxZoom?: number;
   volumeSliders?: ReactNode[];
   clickControls?: ReactNode;
   masterVolumeControl?: ReactNode;
@@ -44,6 +46,7 @@ export function SongViewSettings({
   isExporting,
   volumeSliders,
   gameMode,
+  maxZoom = MAX_ZOOM_SETTING,
   clickControls,
   masterVolumeControl,
 }: Props) {
@@ -412,15 +415,15 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Zoom"
-                    tooltip="Sheet music zoom. On the scrolling staff, 1 fits the window."
+                    tooltip="Sheet music zoom. On the scrolling staff, 1 fits the window, and it stops where things would go off the screen."
                   />
                   <InputNumber
                     mode="spinner"
                     size="small"
                     min={0.5}
-                    max={2}
+                    max={maxZoom}
                     step={0.1}
-                    value={zoom}
+                    value={Math.min(zoom, maxZoom)}
                     onChange={(newValue) => {
                       if (newValue === null) {
                         return;

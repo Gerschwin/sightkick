@@ -3,7 +3,10 @@ import { RenderData } from '../../../chart-parser/types';
 
 export const MIN_ZOOM = 0.5;
 
+export const MAX_ZOOM_SETTING = 2;
+
 const MAX_FIT = 2;
+const MAX_ZOOM = 3;
 const BARS_AHEAD = 2;
 
 interface Size {
@@ -28,31 +31,40 @@ export function averageBarWidth(renderData: RenderData[]): number {
     : (anchors[anchors.length - 1].x - anchors[0].x) / renderData.length;
 }
 
-/**
- * The zoom that fills the window, short of hiding what is coming: it only goes
- * above 1 while the next two bars or so stay in view.
- */
+export interface FitZoom {
+  /** Fills the window, while keeping the next two bars or so in view. */
+  fit: number;
+  /** As big as everything can be without going off the screen. */
+  max: number;
+}
+
 export function fitZoom({
   available,
   natural,
   barWidth,
   playhead,
-}: FitZoomParams): number {
+}: FitZoomParams): FitZoom {
   if (natural.height <= 0 || available.height <= 0) {
-    return 1;
+    return { fit: 1, max: MAX_ZOOM };
   }
 
-  const limits = [available.height / natural.height];
+  const max = clamp(
+    Math.min(
+      available.height / natural.height,
+      natural.width > 0 ? available.width / natural.width : Infinity,
+    ),
+    MIN_ZOOM,
+    MAX_ZOOM,
+  );
+  const twoBars =
+    barWidth > 0
+      ? (available.width * (1 - playhead)) / (barWidth * BARS_AHEAD)
+      : Infinity;
 
-  if (natural.width > 0) {
-    limits.push(available.width / natural.width);
-  }
+  return { fit: Math.min(max, MAX_FIT, Math.max(1, twoBars)), max };
+}
 
-  if (barWidth > 0) {
-    limits.push(
-      Math.max(1, (available.width * (1 - playhead)) / (barWidth * BARS_AHEAD)),
-    );
-  }
-
-  return clamp(Math.min(...limits), MIN_ZOOM, MAX_FIT);
+/** The most the zoom setting can add to `fit`, in the setting's steps. */
+export function maxZoomSetting({ fit, max }: FitZoom): number {
+  return clamp(Math.floor((max / fit) * 10) / 10, 1, MAX_ZOOM_SETTING);
 }

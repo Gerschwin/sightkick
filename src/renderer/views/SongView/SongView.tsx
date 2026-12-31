@@ -385,6 +385,7 @@ export function SongView() {
   const isScrolling = sheetLayout === 'Scrolling';
   const {
     zoom: sheetZoom,
+    maxSetting: maxZoom,
     viewportRef,
     contentRef,
     companionsRef,
@@ -551,6 +552,7 @@ export function SongView() {
         )}
         <SettingsButton
           page="song-view"
+          maxZoom={maxZoom}
           volumeSliders={volumeSliders}
           gameMode={gameMode}
           clickControls={

@@ -26,6 +26,7 @@ interface Props {
   masterVolumeControl?: ReactNode;
   page: 'song-list' | 'song-view';
   gameMode?: GameMode;
+  maxZoom?: number;
   scanPercent?: number;
   onExportPdf?: () => void;
   isExporting?: boolean;
@@ -38,6 +39,7 @@ export const SettingsButton = memo(function Settings({
   page,
   scanPercent,
   gameMode,
+  maxZoom,
   onExportPdf,
   isExporting,
 }: Props) {
@@ -80,6 +82,7 @@ export const SettingsButton = memo(function Settings({
                 onExportPdf={onExportPdf}
                 isExporting={isExporting}
                 gameMode={gameMode}
+                maxZoom={maxZoom}
                 masterVolumeControl={masterVolumeControl}
                 volumeSliders={volumeSliders}
                 clickControls={clickControls}

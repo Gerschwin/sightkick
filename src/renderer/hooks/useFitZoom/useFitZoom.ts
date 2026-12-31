@@ -1,6 +1,13 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { clamp } from 'es-toolkit';
 import { RenderData } from '../../../chart-parser/types';
-import { averageBarWidth, fitZoom, MIN_ZOOM } from './fit-zoom';
+import {
+  averageBarWidth,
+  FitZoom,
+  fitZoom,
+  maxZoomSetting,
+  MIN_ZOOM,
+} from './fit-zoom';
 
 interface UseFitZoomParams {
   isEnabled: boolean;
@@ -22,8 +29,10 @@ export function useFitZoom({
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const companionsRef = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(1);
-  const fittedZoom = isEnabled ? Math.max(MIN_ZOOM, fit * zoom) : zoom;
+  const [limits, setLimits] = useState<FitZoom>({ fit: 1, max: Infinity });
+  const fittedZoom = isEnabled
+    ? clamp(limits.fit * zoom, MIN_ZOOM, limits.max)
+    : zoom;
   const appliedZoom = useRef(fittedZoom);
   const measure = useCallback(() => {
     const viewport = viewportRef.current;
@@ -54,8 +63,11 @@ export function useFitZoom({
       playhead,
     });
 
-    setFit((previous) =>
-      Math.abs(next - previous) < MIN_CHANGE ? previous : next,
+    setLimits((previous) =>
+      Math.abs(next.fit - previous.fit) < MIN_CHANGE &&
+      Math.abs(next.max - previous.max) < MIN_CHANGE
+        ? previous
+        : next,
     );
   }, [renderData, playhead]);
 
@@ -84,5 +96,12 @@ export function useFitZoom({
     return () => observer.disconnect();
   }, [isEnabled, measure]);
 
-  return { zoom: fittedZoom, viewportRef, contentRef, companionsRef };
+  return {
+    zoom: fittedZoom,
+    /** The highest useful zoom setting, or undefined if anything goes. */
+    maxSetting: isEnabled ? maxZoomSetting(limits) : undefined,
+    viewportRef,
+    contentRef,
+    companionsRef,
+  };
 }
