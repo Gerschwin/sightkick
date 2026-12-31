@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { minBy } from 'es-toolkit';
 import { Hand, Sticking } from '../../../chart-parser/sticking';
 import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
@@ -9,6 +10,8 @@ import {
   KIT_PIECES,
   KIT_WIDTH,
   KitPiece,
+  pieceIdOf,
+  SECOND_CRASH_ID,
 } from './constants';
 import { nextStrokeIndex, stickPose } from './stick-pose';
 
@@ -81,7 +84,10 @@ export function DrumKit({
   const noteRefs = useRef(new Map<string, SVGElement | null>());
   const hitRefs = useRef(new Map<string, SVGElement | null>());
   const stickRefs = useRef(new Map<Hand, SVGGElement | null>());
-  const { strokes, isGuess } = sticking;
+  const { strokes, isGuess, hasTwoCrashes } = sticking;
+  const pieces = KIT_PIECES.filter(
+    ({ id }) => hasTwoCrashes || id !== SECOND_CRASH_ID,
+  );
   const byHand = useMemo(
     () => ({
       left: strokes.filter(({ hand }) => hand === 'left'),
@@ -126,11 +132,11 @@ export function DrumKit({
             nextStrokeIndex(strokes, shown),
             nextStrokeIndex(strokes, time),
           )
-          .forEach(({ element, isAccent, isGhost }) =>
+          .forEach((stroke) =>
             flash(
-              noteRefs.current.get(element),
-              isGhost ? 0.45 : 1,
-              isAccent ? NOTE_FLASH_MS * 1.6 : NOTE_FLASH_MS,
+              noteRefs.current.get(pieceIdOf(stroke)),
+              stroke.isGhost ? 0.45 : 1,
+              stroke.isAccent ? NOTE_FLASH_MS * 1.6 : NOTE_FLASH_MS,
             ),
           );
       }
@@ -152,11 +158,22 @@ export function DrumKit({
 
         Object.entries(mapping).forEach(([element, controls]) => {
           if (controls?.includes(controlId)) {
-            flash(hitRefs.current.get(element), 1, HIT_FLASH_MS);
+            const time = (engine?.timeStore.get() ?? 0) - delaySeconds;
+            // Either crash pad counts, so ring the one that was called for.
+            const nearest = minBy(
+              strokes.filter((stroke) => stroke.element === element),
+              (stroke) => Math.abs(stroke.time - time),
+            );
+
+            flash(
+              hitRefs.current.get(nearest ? pieceIdOf(nearest) : element),
+              1,
+              HIT_FLASH_MS,
+            );
           }
         });
       }),
-    [mapping],
+    [mapping, engine, strokes, delaySeconds],
   );
 
   return (
@@ -171,14 +188,14 @@ export function DrumKit({
         role="img"
         aria-label="Drum kit playing along"
       >
-        {KIT_PIECES.map((piece) => (
-          <g key={piece.element} data-piece={piece.element}>
+        {pieces.map((piece) => (
+          <g key={piece.id} data-piece={piece.id}>
             <Piece piece={piece} />
             <ellipse
               ref={(el) => {
-                noteRefs.current.set(piece.element, el);
+                noteRefs.current.set(piece.id, el);
               }}
-              data-testid={`kit-note-${piece.element}`}
+              data-testid={`kit-note-${piece.id}`}
               cx={piece.x}
               cy={piece.y}
               rx={piece.rx}
@@ -188,9 +205,9 @@ export function DrumKit({
             />
             <ellipse
               ref={(el) => {
-                hitRefs.current.set(piece.element, el);
+                hitRefs.current.set(piece.id, el);
               }}
-              data-testid={`kit-hit-${piece.element}`}
+              data-testid={`kit-hit-${piece.id}`}
               cx={piece.x}
               cy={piece.y}
               rx={piece.rx + 5}

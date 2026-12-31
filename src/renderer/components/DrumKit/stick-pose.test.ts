@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Stroke } from '../../../chart-parser/sticking';
-import { PIECE_BY_ELEMENT } from './constants';
+import { PIECE_BY_ID } from './constants';
 import { stickPose } from './stick-pose';
 
 function stroke(time: number, element: string): Stroke {
@@ -10,7 +10,7 @@ function stroke(time: number, element: string): Stroke {
 const STROKES = [stroke(1, 'hihat'), stroke(1.25, 'hihat'), stroke(3, 'ride')];
 
 function distance(time: number, element: string): number {
-  const piece = PIECE_BY_ELEMENT.get(element)!;
+  const piece = PIECE_BY_ID.get(element)!;
   const { tip } = stickPose(STROKES, 'right', time);
 
   return Math.hypot(tip.x - piece.x, tip.y - piece.y);

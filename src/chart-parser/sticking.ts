@@ -1,3 +1,4 @@
+import { omit } from 'es-toolkit';
 import { parseMidi } from 'midi-file';
 import { KEY_TO_ELEMENT } from './constants';
 import { ticksToSeconds } from './timing';
@@ -10,6 +11,8 @@ export interface Stroke {
   element: string;
   /** Missing for the kick, and for a third drum when both hands are busy. */
   hand?: Hand;
+  /** Set for the crash on the right, in charts that play two. */
+  isSecondCrash?: boolean;
   isAccent: boolean;
   isGhost: boolean;
 }
@@ -18,12 +21,14 @@ export interface Sticking {
   strokes: Stroke[];
   /** True when the chart doesn't say which hand plays, so it is a guess. */
   isGuess: boolean;
+  hasTwoCrashes: boolean;
 }
 
 interface HandHint {
   tick: number;
   element: string;
   hand: Hand;
+  isSecondCrash?: boolean;
 }
 
 const DRUM_TRACK = 'PART DRUMS';
@@ -52,6 +57,8 @@ const ANIMATIONS: Record<number, [element: string, hand: Hand]> = {
   50: ['tom3', 'left'],
   51: ['tom3', 'right'],
 };
+// The notes themselves only have one crash, but the drummer may use two.
+const SECOND_CRASH = new Set([38, 39, 44, 45]);
 // Drums from the drummer's left to right, to keep guessed hands uncrossed.
 const LEFT_TO_RIGHT = [
   'snare',
@@ -80,13 +87,23 @@ export function readHandHints(file: Uint8Array): HandHint[] {
     return (track ?? []).flatMap((event) => {
       tick += event.deltaTime;
 
-      const animation =
-        event.type === 'noteOn' && event.velocity > 0
-          ? ANIMATIONS[event.noteNumber]
-          : undefined;
+      const noteNumber =
+        event.type === 'noteOn' && event.velocity > 0 ? event.noteNumber : -1;
+      const animation = ANIMATIONS[noteNumber] as
+        | (typeof ANIMATIONS)[number]
+        | undefined;
 
       return animation
-        ? [{ tick, element: animation[0], hand: animation[1] }]
+        ? [
+            {
+              tick,
+              element: animation[0],
+              hand: animation[1],
+              ...(SECOND_CRASH.has(noteNumber) && {
+                isSecondCrash: true,
+              }),
+            },
+          ]
         : [];
     });
   } catch {
@@ -158,6 +175,24 @@ function hintedHands(elements: string[], hints: HandHint[]): Map<string, Hand> {
   return hands;
 }
 
+/** Charts that only ever use one crash don't need to tell them apart. */
+function tellCrashesApart(strokes: Stroke[]): {
+  strokes: Stroke[];
+  hasTwoCrashes: boolean;
+} {
+  const crashes = strokes.filter(({ element }) => element === 'crash');
+  const hasTwoCrashes =
+    crashes.some(({ isSecondCrash }) => isSecondCrash) &&
+    crashes.some(({ isSecondCrash }) => !isSecondCrash);
+
+  return {
+    hasTwoCrashes,
+    strokes: hasTwoCrashes
+      ? strokes
+      : strokes.map((stroke) => omit(stroke, ['isSecondCrash'])),
+  };
+}
+
 export function buildSticking(
   measures: Measure[],
   chart: Pick<ParsedChart, 'resolution' | 'tempos'>,
@@ -216,15 +251,20 @@ export function buildSticking(
 
       const has = (keys: string[] | undefined, element: string) =>
         !!keys?.some((key) => KEY_TO_ELEMENT[key] === element);
+      const crashes = near.filter(({ element }) => element === 'crash');
+      const crash =
+        crashes.find(({ hand }) => hand === hands.get('crash')) ?? crashes[0];
 
       return elements.map((element) => ({
         time,
         element,
         hand: hands.get(element),
+        ...(element === 'crash' &&
+          crash?.isSecondCrash && { isSecondCrash: true }),
         isAccent: has(note.accents, element),
         isGhost: has(note.ghosts, element),
       }));
     });
 
-  return { strokes, isGuess: hints.length === 0 };
+  return { ...tellCrashesApart(strokes), isGuess: hints.length === 0 };
 }

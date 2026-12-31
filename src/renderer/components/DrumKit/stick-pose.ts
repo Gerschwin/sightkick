@@ -1,7 +1,7 @@
 import { clamp } from 'es-toolkit';
 import { Hand, Stroke } from '../../../chart-parser/sticking';
 import { lowerBound } from '../../helpers';
-import { HAND_HOME, PIECE_BY_ELEMENT, REST_TIP } from './constants';
+import { HAND_HOME, PIECE_BY_ID, pieceIdOf, REST_TIP } from './constants';
 
 export interface Point {
   x: number;
@@ -26,7 +26,7 @@ export function nextStrokeIndex(strokes: Stroke[], time: number): number {
 }
 
 function strikePoint(stroke: Stroke | undefined, hand: Hand): Point {
-  const piece = stroke && PIECE_BY_ELEMENT.get(stroke.element);
+  const piece = stroke && PIECE_BY_ID.get(pieceIdOf(stroke));
 
   return piece
     ? { x: piece.x + (hand === 'left' ? -SIDE_STEP : SIDE_STEP), y: piece.y }
