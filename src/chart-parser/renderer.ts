@@ -19,7 +19,7 @@ import {
   Flow,
 } from 'vexflow';
 import { ChartParser } from './parser';
-import { Measure, RenderData } from './types';
+import { Measure, RenderData, RenderedCount } from './types';
 import { KEY_TO_ELEMENT } from './constants';
 import { getMeasureCounts } from './counts';
 import { planStrip } from './strip';
@@ -121,7 +121,7 @@ export function renderMusic(
     rowIndices.forEach((index) => {
       const measure = song.measures[index];
       const measureWidth = widths[index] * scale;
-      const { stave, renderedNotes } = renderMeasure(
+      const { stave, renderedNotes, counts } = renderMeasure(
         context,
         measure,
         index,
@@ -137,7 +137,7 @@ export function renderMusic(
         showCounts,
       );
 
-      renderData[index] = { measure, stave, renderedNotes, yOffset };
+      renderData[index] = { measure, stave, renderedNotes, counts, yOffset };
       x += measureWidth;
     });
   });
@@ -205,7 +205,7 @@ function renderStrip(
       svgEl.style.display = 'block';
     }
 
-    const { stave, renderedNotes } = renderMeasure(
+    const { stave, renderedNotes, counts } = renderMeasure(
       context,
       measure,
       index,
@@ -226,6 +226,7 @@ function renderStrip(
       measure,
       stave,
       renderedNotes,
+      counts,
       yOffset: 0,
       strip: {
         element,
@@ -615,13 +616,12 @@ function drawCounts(
   colors: SheetMusicColors,
   stemDirection: StemDirection,
   xAt = countPositioner(stave, measure, staveNotes),
-) {
+): RenderedCount[] {
   const y =
     stave.getYForLine(stave.getNumLines() - 1) +
     (stemDirection === 1 ? COUNT_GAP_STEMS_UP : COUNT_GAP_STEMS_DOWN);
   const group = context.openGroup('counts') as SVGGElement;
-
-  getMeasureCounts(measure).forEach(({ tick, label, isHit }) => {
+  const counts = getMeasureCounts(measure).map(({ tick, label, isHit }) => {
     const text = document.createElementNS(SVG_NAMESPACE, 'text');
 
     text.textContent = label;
@@ -635,9 +635,13 @@ function drawCounts(
     text.setAttribute('fill', isHit ? colors.note : colors.stave);
     text.setAttribute('stroke', 'none');
     group.appendChild(text);
+
+    return { tick, element: text };
   });
 
   context.closeGroup();
+
+  return counts;
 }
 
 function renderMeasure(
@@ -723,10 +727,17 @@ function renderMeasure(
     stemDirection,
   );
 
-  if (showCounts) {
-    drawCounts(context, stave, measure, staveNotes, colors, stemDirection, xAt);
-  }
-
+  const counts = showCounts
+    ? drawCounts(
+        context,
+        stave,
+        measure,
+        staveNotes,
+        colors,
+        stemDirection,
+        xAt,
+      )
+    : undefined;
   const renderedNotes = staveNotes.map((staveNote, i) => ({
     tick: measure.notes[i].tick,
     note: staveNote,
@@ -734,5 +745,5 @@ function renderMeasure(
     ghosts: measure.notes[i].ghosts,
   }));
 
-  return { stave, renderedNotes };
+  return { stave, renderedNotes, counts };
 }

@@ -42,6 +42,8 @@ export interface RenderData {
   measure: Measure;
   renderedNotes: RenderedNote[];
   yOffset: number;
+  /** Missing when counts are switched off. */
+  counts?: RenderedCount[];
   strip?: StripSection;
 }
 
@@ -58,6 +60,11 @@ export interface StripAnchor {
 }
 
 export type ParsedChart = ReturnType<typeof parseChartFile>;
+
+export interface RenderedCount {
+  tick: number;
+  element: SVGElement;
+}
 
 export interface RenderedNote {
   tick: number;

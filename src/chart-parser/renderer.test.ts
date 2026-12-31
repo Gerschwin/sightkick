@@ -493,6 +493,16 @@ describe('counts', () => {
     });
   });
 
+  it('hands over each count drawn, for lighting up during playback', () => {
+    const { data, texts } = draw(quarters, true);
+
+    expect(data.counts?.map(({ element }) => element)).toEqual(texts);
+    expect(data.counts?.map(({ tick }) => tick)).toEqual(
+      quarters.map(({ tick }) => tick),
+    );
+    expect(draw(quarters).data.counts).toBeUndefined();
+  });
+
   it('mutes the beats nothing is played on and keeps them in order', () => {
     const { texts } = draw(
       [

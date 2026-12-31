@@ -2,6 +2,7 @@ import { ParsedChart, RenderData } from '../../../chart-parser/types';
 import { secondsToTicks } from '../../../chart-parser/timing';
 import { PlayheadStyle } from '../../types';
 import { getCursorX, getNoteSvg } from './cursor-geometry';
+import { CountHighlighter } from './count-highlighter';
 import { StaffScroller } from './staff-scroller';
 import {
   ActiveNote,
@@ -30,6 +31,7 @@ export class GameRenderer {
   private renderData: RenderData[] = [];
   private playheadStyle: PlayheadStyle = 'Cursor';
   private scroller = new StaffScroller();
+  private counts = new CountHighlighter();
   private cursorEl: HTMLElement | undefined;
   private cursorShown = false;
   private cursorHeight = -1;
@@ -51,6 +53,7 @@ export class GameRenderer {
     this.scroller.setMusic(context.chart, context.renderData);
 
     if (renderDataChanged) {
+      this.counts.setMusic(context.renderData);
       this.reset();
     }
   }
@@ -107,6 +110,7 @@ export class GameRenderer {
 
     this.syncMeasure(shownTick);
     this.syncActiveNote(shownTick);
+    this.counts.follow(shownTick);
     this.updateCursor(chartTime);
     this.scroller.follow(chartTime);
   }
@@ -138,6 +142,7 @@ export class GameRenderer {
   }
 
   reset(): void {
+    this.counts.reset();
     this.measureIdx = -1;
     this.activePos = undefined;
     this.coloredPos = undefined;

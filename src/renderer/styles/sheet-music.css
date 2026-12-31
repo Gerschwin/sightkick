@@ -208,6 +208,15 @@
   }
 }
 
+.vf-count-past {
+  fill: #a09890;
+}
+
+.vf-count-active {
+  fill: var(--color-accent-bright);
+  font-weight: bold;
+}
+
 /* On a moving staff, notes that move by themselves look like jerky scrolling. */
 .sheet-scrolling .vf-note-active {
   animation: none;
