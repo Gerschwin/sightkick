@@ -364,7 +364,7 @@ export function SongViewSettings({
                     <div className="flex items-center justify-between gap-3">
                       <SettingLabel
                         label="Show reference"
-                        tooltip="Pop a little cheat sheet at the bottom showing which color is which drum."
+                        tooltip="Pop a little cheat sheet at the bottom showing which color is which drum. Hidden while the drum kit is on, since that names them too."
                       />
                       <Switch
                         size="small"
@@ -410,7 +410,10 @@ export function SongViewSettings({
                 <Divider />
 
                 <div className="flex items-center justify-between gap-3">
-                  <SettingLabel label="Zoom" tooltip="Sheet music zoom" />
+                  <SettingLabel
+                    label="Zoom"
+                    tooltip="Sheet music zoom. On the scrolling staff, 1 fits the window."
+                  />
                   <InputNumber
                     mode="spinner"
                     size="small"

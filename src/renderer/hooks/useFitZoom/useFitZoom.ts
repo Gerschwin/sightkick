@@ -1,0 +1,88 @@
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { RenderData } from '../../../chart-parser/types';
+import { averageBarWidth, fitZoom, MIN_ZOOM } from './fit-zoom';
+
+interface UseFitZoomParams {
+  isEnabled: boolean;
+  /** The user's own zoom, on top of the one that fits. */
+  zoom: number;
+  renderData: RenderData[];
+  playhead: number;
+}
+
+const MIN_CHANGE = 0.005;
+
+/** Sizes `contentRef` to fill `viewportRef`, following it as it is resized. */
+export function useFitZoom({
+  isEnabled,
+  zoom,
+  renderData,
+  playhead,
+}: UseFitZoomParams) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const companionsRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  const fittedZoom = isEnabled ? Math.max(MIN_ZOOM, fit * zoom) : zoom;
+  const appliedZoom = useRef(fittedZoom);
+  const measure = useCallback(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+
+    if (!viewport || !content) {
+      return;
+    }
+
+    const style = getComputedStyle(viewport);
+    const padding = (...sides: string[]) =>
+      sides.reduce((sum, side) => sum + (parseFloat(side) || 0), 0);
+    const next = fitZoom({
+      available: {
+        width:
+          viewport.clientWidth - padding(style.paddingLeft, style.paddingRight),
+        height:
+          viewport.clientHeight -
+          padding(style.paddingTop, style.paddingBottom),
+      },
+      natural: {
+        width:
+          (companionsRef.current?.getBoundingClientRect().width ?? 0) /
+          appliedZoom.current,
+        height: content.getBoundingClientRect().height / appliedZoom.current,
+      },
+      barWidth: averageBarWidth(renderData),
+      playhead,
+    });
+
+    setFit((previous) =>
+      Math.abs(next - previous) < MIN_CHANGE ? previous : next,
+    );
+  }, [renderData, playhead]);
+
+  // On every render, since what is on show can change without a resize.
+  useLayoutEffect(() => {
+    appliedZoom.current = fittedZoom;
+
+    if (isEnabled) {
+      measure();
+    }
+  });
+
+  useLayoutEffect(() => {
+    if (!isEnabled) {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(measure);
+
+    [viewportRef.current, contentRef.current].forEach((el) => {
+      if (el) {
+        observer.observe(el);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, [isEnabled, measure]);
+
+  return { zoom: fittedZoom, viewportRef, contentRef, companionsRef };
+}

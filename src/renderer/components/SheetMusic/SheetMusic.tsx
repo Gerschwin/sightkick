@@ -20,13 +20,9 @@ import {
 } from '../../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { PLAYHEAD_LEFT } from './constants';
 import { IconButton } from '../IconButton';
 import { getScrollParent } from '../../services/engine/helpers';
-
-const PLAYHEAD_LEFT: Record<PlayheadPosition, string> = {
-  Left: '30%',
-  Middle: '50%',
-};
 
 export interface SheetMusicProps {
   engine: Engine | undefined;
@@ -66,6 +62,7 @@ export function SheetMusic({
   zoom,
 }: SheetMusicProps) {
   const isScrolling = layout === 'Scrolling';
+  const playheadLeft = `${PLAYHEAD_LEFT[playheadPosition] * 100}%`;
   const cursorRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const highlightsRef = useMemo(
@@ -229,7 +226,7 @@ export function SheetMusic({
       className="absolute top-0 z-1 pointer-events-none shadow-accent-button will-change-transform"
       style={{
         display: 'none',
-        left: isScrolling ? PLAYHEAD_LEFT[playheadPosition] : 0,
+        left: isScrolling ? playheadLeft : 0,
       }}
     >
       <div
@@ -279,7 +276,7 @@ export function SheetMusic({
               ref={trackRef}
               data-testid="scrolling-track"
               className="relative w-max will-change-transform"
-              style={{ left: PLAYHEAD_LEFT[playheadPosition] }}
+              style={{ left: playheadLeft }}
             >
               <div
                 ref={vexflowContainerRef}
@@ -313,7 +310,7 @@ export function SheetMusic({
         </div>
       )}
 
-      {enableColors && showReference && (
+      {!isScrolling && enableColors && showReference && (
         <Reference className="fixed bottom-10 left-1/2 -translate-x-1/2" />
       )}
     </div>

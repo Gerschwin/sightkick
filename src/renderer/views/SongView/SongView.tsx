@@ -4,6 +4,9 @@ import { Content } from 'antd/es/layout/layout';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Playback } from '../../components/Playback';
 import { SettingsButton } from '../../components/SettingsButton';
+import { useFitZoom } from '../../hooks/useFitZoom';
+import { PLAYHEAD_LEFT } from '../../components/SheetMusic/constants';
+import { Reference } from '../../components/SheetMusic/Reference';
 import { SheetMusic } from '../../components/SheetMusic';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -380,9 +383,26 @@ export function SongView() {
   ]);
 
   const isScrolling = sheetLayout === 'Scrolling';
+  const {
+    zoom: sheetZoom,
+    viewportRef,
+    contentRef,
+    companionsRef,
+  } = useFitZoom({
+    isEnabled: isScrolling,
+    zoom,
+    renderData,
+    playhead: PLAYHEAD_LEFT[playheadPosition],
+  });
+  // The kit names the drums itself, in the same colours.
+  const isReferenceShown = showReference && !showDrumKit;
   const showDial = engine && gameMode === 'practice' && showTiming;
   const companions = (sticking || showDial) && (
-    <div className="shrink-0 flex items-center justify-center gap-8 py-2">
+    <div
+      ref={companionsRef}
+      className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
+      style={{ zoom: isScrolling ? sheetZoom : undefined }}
+    >
       {sticking && (
         <DrumKit
           engine={engine}
@@ -557,8 +577,12 @@ export function SongView() {
       </div>
 
       <div className="relative grow flex min-h-0">
-        <Content className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink">
+        <Content
+          ref={viewportRef}
+          className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink"
+        >
           <div
+            ref={contentRef}
             // Centres the staff and what goes with it, as one group.
             className={isScrolling ? 'w-full my-auto' : 'contents'}
           >
@@ -576,10 +600,9 @@ export function SongView() {
                 gameMode={gameMode}
                 songData={songData}
                 isDev={isDev}
-                zoom={zoom}
+                zoom={sheetZoom}
                 enableColors={enableColors}
-                // The kit names the drums itself, in the same colours.
-                showReference={showReference && !showDrumKit}
+                showReference={isReferenceShown}
                 vexflowContainerRef={vexflowContainerRef}
                 onSelectMeasure={(measure, event) => {
                   if ((event.ctrlKey || event.metaKey) && chart) {
@@ -608,7 +631,12 @@ export function SongView() {
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
 
-      {!isScrolling && companions}
+      {isScrolling
+        ? enableColors &&
+          isReferenceShown && (
+            <Reference className="shrink-0 self-center mb-6" />
+          )
+        : companions}
     </Layout>
   );
 }

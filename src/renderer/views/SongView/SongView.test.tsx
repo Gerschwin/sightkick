@@ -342,6 +342,25 @@ describe('drum kit', () => {
     expect(screen.getByText(/Suggested hands/)).toBeInTheDocument();
   });
 
+  it.each(['Scrolling', 'Page'])(
+    'stands in for the key in the %s layout',
+    async (sheetLayout) => {
+      animations = installAnimations();
+
+      const view = setupSongView({
+        settings: { sheetLayout, showReference: true, enableColors: true },
+      });
+
+      await view.loadSong();
+      expect(screen.getAllByTestId('reference-legend')).toHaveLength(1);
+
+      view.openSettings();
+      view.openMoreSettings();
+      view.toggleSetting('drum-kit');
+      expect(screen.queryByTestId('reference-legend')).toBeNull();
+    },
+  );
+
   it.each([
     ['above the scrolling staff', 'Scrolling', 'scrolling-sheet'],
     ['below the pages', 'Page', 'playhead-cursor'],

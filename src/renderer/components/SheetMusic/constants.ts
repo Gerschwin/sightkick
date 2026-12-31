@@ -1,3 +1,4 @@
+import { PlayheadPosition } from '../../types';
 import { noteTypes } from 'scan-chart';
 import { Lane } from './types';
 
@@ -18,3 +19,9 @@ export const LANE_BY_TYPE: Record<number, Lane> = {
 };
 
 export const CYMBAL_LANES = new Set<Lane>(['yellow', 'blue', 'green']);
+
+/** Where the playhead sits on the scrolling staff, as a share of its width. */
+export const PLAYHEAD_LEFT: Record<PlayheadPosition, number> = {
+  Left: 0.3,
+  Middle: 0.5,
+};
