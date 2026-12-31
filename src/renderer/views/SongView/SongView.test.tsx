@@ -306,6 +306,22 @@ describe('scrolling layout', () => {
   });
 });
 
+describe('settings menu', () => {
+  it('scrolls within the window instead of stretching the app', async () => {
+    const view = setupSongView();
+
+    await view.loadSong();
+    view.openSettings();
+
+    const menu = screen
+      .getByTestId('layout-Scrolling')
+      .closest<HTMLElement>('.ant-popover-container');
+
+    expect(menu?.style.overflowY).toBe('auto');
+    expect(menu?.style.maxHeight).toContain('100vh');
+  });
+});
+
 describe('timing dial', () => {
   it('shows in practice, unless timing is switched off', async () => {
     const view = setupSongView({ route: '/song-1?gameMode=practice' });

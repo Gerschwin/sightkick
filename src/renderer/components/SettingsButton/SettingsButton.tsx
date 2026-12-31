@@ -9,6 +9,17 @@ import { SongListSettings } from './SongListSettings';
 import { SongViewSettings } from './SongViewSettings';
 import { GameMode } from '../../types';
 
+// The menu scrolls by itself. If it were taller than the window, the whole app
+// would get a scrollbar and shift as the menu opens.
+const menuStyles = {
+  ...popoverStyles,
+  container: {
+    ...popoverStyles.container,
+    maxHeight: 'calc(100vh - 96px)',
+    overflowY: 'auto' as const,
+  },
+};
+
 interface Props {
   volumeSliders?: ReactNode[];
   clickControls?: ReactNode;
@@ -55,7 +66,7 @@ export const SettingsButton = memo(function Settings({
         onOpenChange={popoverOpenChange(setIsOpen)}
         trigger="click"
         placement="bottomRight"
-        styles={popoverStyles}
+        styles={menuStyles}
         content={
           <div className="min-w-90 flex flex-col gap-3">
             {page === 'song-list' ? (
