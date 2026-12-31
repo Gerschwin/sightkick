@@ -43,6 +43,7 @@ interface SongViewSettingsValue {
   setShowReference: (v: boolean) => void;
   countIn: boolean;
   setCountIn: (v: boolean) => void;
+  /** The zoom of the current layout. Each layout keeps its own. */
   zoom: number;
   setZoom: (z: number) => void;
   stemDirection: StemDirection;
@@ -104,7 +105,17 @@ export function SongViewSettingsProvider({
     true,
   );
   const [countIn, setCountIn] = usePersisted('settings.countIn', true);
-  const [zoom, setZoom] = usePersisted<number>('settings.zoom', 1);
+  const [pageZoom, setPageZoom] = usePersisted<number>('settings.zoom', 1);
+  const [scrollingZoom, setScrollingZoom] = usePersisted<number>(
+    'settings.scrollingZoom',
+    1,
+  );
+  // One is relative to the sheet's own size and the other to the window, so a
+  // number that suits one layout is wrong for the other.
+  const [zoom, setZoom] =
+    sheetLayout === 'Scrolling'
+      ? [scrollingZoom, setScrollingZoom]
+      : [pageZoom, setPageZoom];
   const [stemDirection, setStemDirection] = usePersisted<StemDirection>(
     'settings.stemDirection',
     -1,

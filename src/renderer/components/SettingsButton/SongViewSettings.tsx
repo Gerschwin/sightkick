@@ -415,11 +415,12 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Zoom"
-                    tooltip="Sheet music zoom. On the scrolling staff, 1 suits the window. Bigger can look less smooth, and it stops where things would go off the screen."
+                    tooltip="Sheet music zoom, kept separately for each layout. On the scrolling staff, 1 suits the window. Bigger can look less smooth, and it stops where things would go off the screen."
                   />
                   <InputNumber
                     mode="spinner"
                     size="small"
+                    aria-label="Zoom"
                     min={0.5}
                     max={maxZoom}
                     step={0.1}
