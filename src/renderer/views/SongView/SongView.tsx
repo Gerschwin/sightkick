@@ -4,6 +4,7 @@ import { Content } from 'antd/es/layout/layout';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Playback } from '../../components/Playback';
 import { SettingsButton } from '../../components/SettingsButton';
+import { FullScreenButton } from '../../components/FullScreenButton';
 import { useFitZoom } from '../../hooks/useFitZoom';
 import { PLAYHEAD_LEFT } from '../../components/SheetMusic/constants';
 import { Reference } from '../../components/SheetMusic/Reference';
@@ -550,6 +551,7 @@ export function SongView() {
             )}
           </div>
         )}
+        <FullScreenButton />
         <SettingsButton
           page="song-view"
           maxZoom={maxZoom}

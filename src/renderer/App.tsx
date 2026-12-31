@@ -8,11 +8,18 @@ import { AppProvider } from './context/AppContext';
 import { InputProvider } from './context/InputContext';
 import { SongViewSettingsProvider } from './context/SongViewSettingsContext';
 import { useAppUpdate } from './hooks/useAppUpdate';
+import { useFullScreenShortcut } from './hooks/useFullScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NoteColorsProvider } from './context/NoteColorsContext';
 
 function UpdateNotifier() {
   useAppUpdate();
+
+  return undefined;
+}
+
+function Shortcuts() {
+  useFullScreenShortcut();
 
   return undefined;
 }
@@ -23,6 +30,7 @@ export default function App() {
       <ConfigProvider theme={antdTheme}>
         <AntdApp>
           <UpdateNotifier />
+          <Shortcuts />
           <AppProvider>
             <InputProvider>
               <SongViewSettingsProvider>
