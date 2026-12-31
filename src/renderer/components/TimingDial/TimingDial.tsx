@@ -1,20 +1,15 @@
 import { useSyncExternalStore } from 'react';
-import { Button } from 'antd';
 import { clamp } from 'es-toolkit';
 import {
   isOnTime,
   MIN_HITS_FOR_VERDICT,
-  MIN_HITS_TO_CALIBRATE,
   ON_TIME_MS,
   TimingFeedback,
 } from '../../services/timing-feedback';
 import themedark from '../../theme';
-import { Tooltip } from '../Tooltip';
 
 interface TimingDialProps {
   timing: TimingFeedback;
-  calibrationMs: number;
-  onCalibrationChange: (ms: number) => void;
 }
 
 /** Offset at either end of the dial; anything beyond sits at the end. */
@@ -52,12 +47,8 @@ function verdict(offsetMs: number): string {
 }
 
 /** How the player sits against the beat overall, over their latest hits. */
-export function TimingDial({
-  timing,
-  calibrationMs,
-  onCalibrationChange,
-}: TimingDialProps) {
-  const { hits, offsetMs, rawOffsetMs } = useSyncExternalStore(
+export function TimingDial({ timing }: TimingDialProps) {
+  const { hits, offsetMs } = useSyncExternalStore(
     timing.subscribe,
     timing.getSummary,
   );
@@ -116,36 +107,6 @@ export function TimingDial({
         className="text-base font-semibold text-text-body"
       >
         {settled ? verdict(offsetMs) : 'Play along'}
-      </div>
-
-      <div className="flex gap-2">
-        <Tooltip
-          title="Kit and computer delay can make every hit read as dragging. Play an easy beat as steadily as you can, then calibrate to treat your average as on time."
-          placement="bottom"
-        >
-          <Button
-            size="small"
-            data-testid="timing-calibrate"
-            disabled={hits < MIN_HITS_TO_CALIBRATE}
-            onClick={() => onCalibrationChange(Math.round(rawOffsetMs))}
-          >
-            Calibrate
-          </Button>
-        </Tooltip>
-        {calibrationMs !== 0 && (
-          <Tooltip
-            title={`Remove the ${calibrationMs} ms calibration`}
-            placement="bottom"
-          >
-            <Button
-              size="small"
-              data-testid="timing-clear-calibration"
-              onClick={() => onCalibrationChange(0)}
-            >
-              Reset
-            </Button>
-          </Tooltip>
-        )}
       </div>
     </div>
   );

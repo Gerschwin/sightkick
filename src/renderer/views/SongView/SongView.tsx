@@ -58,7 +58,6 @@ export function SongView() {
     showCounts,
     showTiming,
     timingCalibrationMs,
-    setTimingCalibrationMs,
     countIn,
     showDrumKit,
     showReference,
@@ -415,13 +414,7 @@ export function SongView() {
           mapping={inputMapping}
         />
       )}
-      {showDial && (
-        <TimingDial
-          timing={engine.timing}
-          calibrationMs={timingCalibrationMs}
-          onCalibrationChange={setTimingCalibrationMs}
-        />
-      )}
+      {showDial && <TimingDial timing={engine.timing} />}
     </div>
   );
 
@@ -557,6 +550,7 @@ export function SongView() {
         <SettingsButton
           page="song-view"
           maxZoom={maxZoom}
+          timing={gameMode === 'practice' ? engine?.timing : undefined}
           volumeSliders={volumeSliders}
           gameMode={gameMode}
           clickControls={

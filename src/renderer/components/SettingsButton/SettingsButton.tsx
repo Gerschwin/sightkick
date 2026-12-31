@@ -7,6 +7,7 @@ import { popoverOpenChange, popoverStyles } from '../../overlayStyles';
 import { InputConfig, useInputConfig } from '../InputConfig';
 import { SongListSettings } from './SongListSettings';
 import { SongViewSettings } from './SongViewSettings';
+import { TimingFeedback } from '../../services/timing-feedback';
 import { GameMode } from '../../types';
 
 // The menu scrolls by itself. If it were taller than the window, the whole app
@@ -27,6 +28,7 @@ interface Props {
   page: 'song-list' | 'song-view';
   gameMode?: GameMode;
   maxZoom?: number;
+  timing?: TimingFeedback;
   scanPercent?: number;
   onExportPdf?: () => void;
   isExporting?: boolean;
@@ -40,6 +42,7 @@ export const SettingsButton = memo(function Settings({
   scanPercent,
   gameMode,
   maxZoom,
+  timing,
   onExportPdf,
   isExporting,
 }: Props) {
@@ -83,6 +86,7 @@ export const SettingsButton = memo(function Settings({
                 isExporting={isExporting}
                 gameMode={gameMode}
                 maxZoom={maxZoom}
+                timing={timing}
                 masterVolumeControl={masterVolumeControl}
                 volumeSliders={volumeSliders}
                 clickControls={clickControls}

@@ -1,22 +1,14 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { TimingFeedback } from '../../services/timing-feedback';
 import { TimingDial } from './TimingDial';
 
 function setup() {
   const timing = new TimingFeedback();
-  const onCalibrationChange = vi.fn();
 
-  render(
-    <TimingDial
-      timing={timing}
-      calibrationMs={0}
-      onCalibrationChange={onCalibrationChange}
-    />,
-  );
+  render(<TimingDial timing={timing} />);
 
   return {
-    onCalibrationChange,
     play: (element: string, ms: number, hits = 12) =>
       act(() => {
         for (let i = 0; i < hits; i += 1) {
@@ -73,17 +65,5 @@ describe('TimingDial', () => {
     play('hihat', 40, 4);
 
     expect(verdict()).toBe('Dragging 30 ms');
-  });
-
-  it('calibrates to the typical offset once there are enough hits', () => {
-    const { play, onCalibrationChange } = setup();
-    const button = screen.getByTestId<HTMLButtonElement>('timing-calibrate');
-
-    play('kick', 40, 8);
-    expect(button.disabled).toBe(true);
-
-    play('snare', 40, 8);
-    fireEvent.click(button);
-    expect(onCalibrationChange).toHaveBeenCalledWith(40);
   });
 });

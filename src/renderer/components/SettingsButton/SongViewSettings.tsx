@@ -23,12 +23,14 @@ import {
 } from '../../context/NoteColorsContext';
 import { MAX_ZOOM_SETTING } from '../../hooks/useFitZoom';
 import { popoverStyles } from '../../overlayStyles';
+import { TimingFeedback } from '../../services/timing-feedback';
+import { CalibrationSettings } from './CalibrationSettings';
 import { SettingLabel } from './SettingLabel';
 import { Tooltip } from '../Tooltip';
 import { SupportButton } from '../SupportButton/SupportButton';
 import { useApp } from '../../context/AppContext';
 import themedark from '../../theme';
-import { DISCORD_URL, MAX_STAFF_OFFSET_MS } from './constants';
+import { DISCORD_URL } from './constants';
 import { faDiscord } from '@fortawesome/free-brands-svg-icons';
 
 interface Props {
@@ -36,6 +38,7 @@ interface Props {
   isExporting?: boolean;
   gameMode?: GameMode;
   maxZoom?: number;
+  timing?: TimingFeedback;
   volumeSliders?: ReactNode[];
   clickControls?: ReactNode;
   masterVolumeControl?: ReactNode;
@@ -47,6 +50,7 @@ export function SongViewSettings({
   volumeSliders,
   gameMode,
   maxZoom = MAX_ZOOM_SETTING,
+  timing,
   clickControls,
   masterVolumeControl,
 }: Props) {
@@ -55,8 +59,6 @@ export function SongViewSettings({
     setSheetLayout,
     playheadPosition,
     setPlayheadPosition,
-    staffOffsetMs,
-    setStaffOffsetMs,
     playheadStyle,
     setPlayheadStyle,
     enableColors,
@@ -150,37 +152,10 @@ export function SongViewSettings({
               </Button>
             ))}
           </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <SettingLabel
-              label="Staff timing (ms)"
-              tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It moves the staff and drum kit, not how your hits are judged."
-            />
-            <InputNumber
-              mode="spinner"
-              size="small"
-              min={-MAX_STAFF_OFFSET_MS}
-              max={MAX_STAFF_OFFSET_MS}
-              step={10}
-              data-testid="setting-staff-offset"
-              aria-label="Staff timing in milliseconds"
-              value={staffOffsetMs}
-              onChange={(newValue) => {
-                if (newValue === null) {
-                  return;
-                }
-
-                setStaffOffsetMs(newValue);
-              }}
-              styles={{
-                input: {
-                  width: '6ch',
-                },
-              }}
-            />
-          </div>
         </div>
       )}
+
+      <CalibrationSettings timing={timing} />
 
       <Divider />
 

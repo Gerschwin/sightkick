@@ -49,7 +49,8 @@ export function TimingResultSummary({ timing, isCalibrated }: Props) {
 
       {!isCalibrated && (
         <div className="text-text-dim text-[13px]">
-          Not calibrated, so this may read late. Calibrate in practice mode.
+          Not calibrated, so this may read late. Calibrate in practice, from the
+          settings menu.
         </div>
       )}
     </div>
