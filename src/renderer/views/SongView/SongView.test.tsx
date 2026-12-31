@@ -344,8 +344,20 @@ describe('timing dial', () => {
 });
 
 describe('drum kit', () => {
+  it('leaves performing to the staff, with the key if it is on', async () => {
+    const view = setupSongView({
+      route: '/song-1?gameMode=perform',
+      settings: { showDrumKit: true, showReference: true, enableColors: true },
+    });
+
+    await view.loadSong();
+
+    expect(screen.queryByTestId('drum-kit')).toBeNull();
+    expect(screen.getByTestId('reference-legend')).toBeInTheDocument();
+  });
+
   it('is off until switched on in settings', async () => {
-    const view = setupSongView();
+    const view = setupSongView({ route: '/song-1?gameMode=practice' });
 
     await view.loadSong();
     expect(screen.queryByTestId('drum-kit')).toBeNull();
@@ -364,6 +376,7 @@ describe('drum kit', () => {
       animations = installAnimations();
 
       const view = setupSongView({
+        route: '/song-1?gameMode=practice',
         settings: { sheetLayout, showReference: true, enableColors: true },
       });
 
@@ -384,6 +397,7 @@ describe('drum kit', () => {
     animations = installAnimations();
 
     const view = setupSongView({
+      route: '/song-1?gameMode=practice',
       settings: { sheetLayout, showDrumKit: true },
     });
 
@@ -404,6 +418,7 @@ describe('drum kit', () => {
     animations = installAnimations();
 
     const view = setupSongView({
+      route: '/song-1?gameMode=practice',
       settings: { countIn: false, showDrumKit: true },
       keyboard: { kit: { hihat: ['keyboard:KeyH'] } },
     });
@@ -411,6 +426,11 @@ describe('drum kit', () => {
 
     await view.loadSong();
     view.clickPlay();
+    await waitFor(() => {
+      expect(view.startedSources().length).toBeGreaterThan(0);
+    });
+    // Practice starts its sound a tenth of a second after play is pressed.
+    await view.advancePlayback(0.1);
     await view.advancePlayback(0.1);
     await view.advancePlayback(0.2);
     await view.advancePlayback(0.2);

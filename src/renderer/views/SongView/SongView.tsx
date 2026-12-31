@@ -102,9 +102,11 @@ export function SongView() {
     [renderData],
   );
   const delaySeconds = songData?.delaySeconds ?? 0;
+  // Performing is a test of reading the staff, which the kit would give away.
+  const hasDrumKit = showDrumKit && gameMode === 'practice';
   const sticking = useMemo(
     () =>
-      showDrumKit && chart && parsedMidi
+      hasDrumKit && chart && parsedMidi
         ? buildSticking(
             parsedMidi.measures,
             chart,
@@ -113,7 +115,7 @@ export function SongView() {
               : [],
           )
         : undefined,
-    [showDrumKit, chart, parsedMidi, fileData, format],
+    [hasDrumKit, chart, parsedMidi, fileData, format],
   );
   const minDurationSeconds = useMemo(() => {
     const measureList = parsedMidi?.measures;
@@ -397,7 +399,7 @@ export function SongView() {
     playhead: PLAYHEAD_LEFT[playheadPosition],
   });
   // The kit names the drums itself, in the same colours.
-  const isReferenceShown = showReference && !showDrumKit;
+  const isReferenceShown = showReference && !hasDrumKit;
   const showDial = engine && gameMode === 'practice' && showTiming;
   const companions = (sticking || showDial) && (
     <div
