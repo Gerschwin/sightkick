@@ -1,32 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_HITS_PER_ELEMENT } from './constants';
+import { DIAL_HITS, MAX_RECENT_HITS } from './constants';
 import { TimingFeedback } from './timing-feedback';
 
 describe('TimingFeedback', () => {
-  it('reports the typical offset and spread of each drum', () => {
+  it('reports the typical offset across every drum', () => {
     const timing = new TimingFeedback();
 
     [20, 30, 40].forEach((ms) => timing.record('kick', ms));
     timing.record('snare', -10);
 
     expect(timing.getSummary()).toEqual({
-      elements: [
-        {
-          element: 'kick',
-          hits: 3,
-          offsetMs: 30,
-          lastOffsetMs: 40,
-          spreadMs: 10,
-        },
-        {
-          element: 'snare',
-          hits: 1,
-          offsetMs: -10,
-          lastOffsetMs: -10,
-          spreadMs: 0,
-        },
-      ],
       hits: 4,
+      offsetMs: 25,
       rawOffsetMs: 25,
     });
   });
@@ -36,33 +21,34 @@ describe('TimingFeedback', () => {
 
     [5, 5, 5, 5, 95].forEach((ms) => timing.record('kick', ms));
 
-    expect(timing.getSummary().elements[0].offsetMs).toBe(5);
+    expect(timing.getSummary().offsetMs).toBe(5);
   });
 
-  it('forgets old hits so it follows recent playing', () => {
+  it('follows the latest hits, while calibration looks further back', () => {
     const timing = new TimingFeedback();
 
-    for (let i = 0; i < MAX_HITS_PER_ELEMENT; i += 1) {
+    for (let i = 0; i < MAX_RECENT_HITS; i += 1) {
       timing.record('kick', 80);
     }
 
-    for (let i = 0; i < MAX_HITS_PER_ELEMENT; i += 1) {
-      timing.record('kick', 0);
+    for (let i = 0; i < DIAL_HITS; i += 1) {
+      timing.record('snare', 0);
     }
 
-    expect(timing.getSummary().elements[0]).toMatchObject({
-      hits: MAX_HITS_PER_ELEMENT,
+    expect(timing.getSummary()).toEqual({
+      hits: MAX_RECENT_HITS,
       offsetMs: 0,
+      rawOffsetMs: 80,
     });
   });
 
-  it('shifts each drum by the calibration but keeps the raw offset', () => {
+  it('shifts by the calibration but keeps the raw offset', () => {
     const timing = new TimingFeedback();
 
     timing.record('kick', 50);
     timing.setCalibration(20);
 
-    expect(timing.getSummary().elements[0].offsetMs).toBe(30);
+    expect(timing.getSummary().offsetMs).toBe(30);
     expect(timing.getSummary().rawOffsetMs).toBe(50);
   });
 
@@ -112,13 +98,11 @@ describe('TimingFeedback', () => {
     it('covers every hit, not only recent ones', () => {
       const timing = new TimingFeedback();
 
-      for (let i = 0; i < MAX_HITS_PER_ELEMENT * 2; i += 1) {
+      for (let i = 0; i < MAX_RECENT_HITS * 2; i += 1) {
         timing.record('kick', 0, i);
       }
 
-      expect(timing.getRunResult()?.elements[0].hits).toBe(
-        MAX_HITS_PER_ELEMENT * 2,
-      );
+      expect(timing.getRunResult()?.elements[0].hits).toBe(MAX_RECENT_HITS * 2);
     });
 
     it('keeps the run up to where playback resumes', () => {

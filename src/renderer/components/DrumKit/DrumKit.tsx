@@ -162,7 +162,7 @@ export function DrumKit({
   return (
     <div
       data-testid="drum-kit"
-      className="shrink-0 flex flex-col items-center py-2 font-ui"
+      className="shrink-0 flex flex-col items-center font-ui"
     >
       <svg
         viewBox={`0 0 ${KIT_WIDTH} ${KIT_HEIGHT}`}

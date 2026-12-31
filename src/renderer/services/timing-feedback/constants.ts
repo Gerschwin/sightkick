@@ -1,14 +1,14 @@
-/** Only recent hits count, so the readout follows you as you improve. */
-export const MAX_HITS_PER_ELEMENT = 32;
+/** Only the latest hits move the dial, so that it follows you as you play. */
+export const DIAL_HITS = 12;
+
+/** Calibration looks further back, for a steadier average. */
+export const MAX_RECENT_HITS = 32;
 
 export const MIN_HITS_FOR_VERDICT = 4;
 
 export const MIN_HITS_TO_CALIBRATE = 16;
 
 export const ON_TIME_MS = 15;
-
-/** Offset at either end of a timing meter; anything beyond sits at the end. */
-export const METER_RANGE_MS = 60;
 
 /** How much a hit earns by its distance from the beat, closest first. */
 export const TIMING_BANDS = [

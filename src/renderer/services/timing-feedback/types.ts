@@ -3,16 +3,14 @@ export interface ElementTiming {
   hits: number;
   /** Typical distance from the beat in real milliseconds; positive is late. */
   offsetMs: number;
-  /** The latest hit on its own, on the same scale. */
-  lastOffsetMs: number;
-  /** Typical distance of a hit from `offsetMs`; lower is steadier. */
-  spreadMs: number;
 }
 
+/** How the latest hits sit against the beat, across the whole kit. */
 export interface TimingSummary {
-  elements: ElementTiming[];
   hits: number;
-  /** Typical offset across every drum, before calibration. */
+  /** Typical distance from the beat in real milliseconds; positive is late. */
+  offsetMs: number;
+  /** The same over more hits, and before calibration. */
   rawOffsetMs: number;
 }
 
@@ -26,5 +24,5 @@ export interface RunHit {
 export interface TimingResult {
   /** Share of the available timing points earned by the notes hit, 0 to 1. */
   score: number;
-  elements: Pick<ElementTiming, 'element' | 'hits' | 'offsetMs'>[];
+  elements: ElementTiming[];
 }

@@ -306,6 +306,27 @@ describe('scrolling layout', () => {
   });
 });
 
+describe('timing dial', () => {
+  it('shows in practice, unless timing is switched off', async () => {
+    const view = setupSongView({ route: '/song-1?gameMode=practice' });
+
+    await view.loadSong();
+    expect(screen.getByTestId('timing-dial')).toBeInTheDocument();
+
+    view.openSettings();
+    view.openMoreSettings();
+    view.toggleSetting('timing');
+    expect(screen.queryByTestId('timing-dial')).toBeNull();
+  });
+
+  it('stays out of the way when performing', async () => {
+    const view = setupSongView({ route: '/song-1?gameMode=perform' });
+
+    await view.loadSong();
+    expect(screen.queryByTestId('timing-dial')).toBeNull();
+  });
+});
+
 describe('drum kit', () => {
   it('is off until switched on in settings', async () => {
     const view = setupSongView();

@@ -36,7 +36,7 @@ import { serializeMeasureToDsl } from '../../components/SheetMusic';
 import { AudioVolume } from '../../components/AudioVolume';
 import { GameMode } from '../../types';
 import { Engine } from '../../services/engine';
-import { TimingStrip } from '../../components/TimingStrip';
+import { TimingDial } from '../../components/TimingDial';
 import { TimingResult } from '../../services/timing-feedback';
 import { resolveModePolicy } from '../../modes';
 
@@ -380,13 +380,25 @@ export function SongView() {
   ]);
 
   const isScrolling = sheetLayout === 'Scrolling';
-  const drumKit = sticking && (
-    <DrumKit
-      engine={engine}
-      sticking={sticking}
-      delaySeconds={delaySeconds}
-      mapping={inputMapping}
-    />
+  const showDial = engine && gameMode === 'practice' && showTiming;
+  const companions = (sticking || showDial) && (
+    <div className="shrink-0 flex items-center justify-center gap-8 py-2">
+      {sticking && (
+        <DrumKit
+          engine={engine}
+          sticking={sticking}
+          delaySeconds={delaySeconds}
+          mapping={inputMapping}
+        />
+      )}
+      {showDial && (
+        <TimingDial
+          timing={engine.timing}
+          calibrationMs={timingCalibrationMs}
+          onCalibrationChange={setTimingCalibrationMs}
+        />
+      )}
+    </div>
   );
 
   return (
@@ -544,21 +556,13 @@ export function SongView() {
         />
       </div>
 
-      {engine && gameMode === 'practice' && showTiming && (
-        <TimingStrip
-          timing={engine.timing}
-          calibrationMs={timingCalibrationMs}
-          onCalibrationChange={setTimingCalibrationMs}
-        />
-      )}
-
       <div className="relative grow flex min-h-0">
         <Content className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink">
           <div
-            // Centres the kit and the staff together, as one group.
+            // Centres the staff and what goes with it, as one group.
             className={isScrolling ? 'w-full my-auto' : 'contents'}
           >
-            {isScrolling && drumKit}
+            {isScrolling && companions}
             {songData && chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
@@ -604,7 +608,7 @@ export function SongView() {
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
 
-      {!isScrolling && drumKit}
+      {!isScrolling && companions}
     </Layout>
   );
 }

@@ -637,7 +637,7 @@ describe('Engine timing feedback', () => {
   }
 
   function snareOffset(engine: Engine) {
-    return engine.timing.getSummary().elements[0]?.offsetMs;
+    return engine.timing.getSummary().offsetMs;
   }
 
   it('reports late hits as positive and early ones as negative', async () => {

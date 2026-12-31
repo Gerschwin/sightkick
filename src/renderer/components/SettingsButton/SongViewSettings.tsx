@@ -330,7 +330,7 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Show timing"
-                    tooltip="Tell you whether you hit each drum early, late or on time: live in practice, and as a timing score after you perform."
+                    tooltip="A dial in practice that shows whether you are rushing, dragging or on time, and a timing score after you perform."
                   />
                   <Switch
                     size="small"
