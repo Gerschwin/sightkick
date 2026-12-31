@@ -1,3 +1,4 @@
+import { InputMapping } from '../../../types';
 import { Hand, Stroke } from '../../../chart-parser/sticking';
 
 export interface KitPiece {
@@ -120,6 +121,23 @@ export const SECOND_CRASH_ID = 'crash2';
 export const PIECE_BY_ID = new Map(
   KIT_PIECES.map((piece) => [piece.id, piece]),
 );
+
+/** The crash that a pad stands for, if there is only one to tell. */
+export function crashIdOfPad(
+  element: string,
+  mapping: InputMapping,
+  hasTwoCrashes: boolean,
+): string | undefined {
+  if (!hasTwoCrashes) {
+    return 'crash';
+  }
+
+  if (element === SECOND_CRASH_ID) {
+    return SECOND_CRASH_ID;
+  }
+
+  return mapping.crash2?.length ? 'crash' : undefined;
+}
 
 export function pieceIdOf(stroke: Stroke): string {
   return stroke.isSecondCrash ? SECOND_CRASH_ID : stroke.element;

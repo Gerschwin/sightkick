@@ -10,7 +10,7 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { MappingElement } from '../../types';
-import { GROUPED_CONTROL_ELEMENTS, KIT_ELEMENTS } from '../../constants';
+import { GROUPED_CONTROL_ELEMENTS, PAD_ELEMENTS } from '../../constants';
 import { Tooltip } from '../Tooltip';
 
 interface Props {
@@ -177,7 +177,7 @@ export function InputConfig({
                       If a pad sends different signals for different spots, add
                       each one so every hit counts.
                     </div>
-                    {[...KIT_ELEMENTS.values()].map(renderElement)}
+                    {PAD_ELEMENTS.map(renderElement)}
                   </div>
                 ),
               },

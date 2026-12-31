@@ -172,6 +172,8 @@ export interface InputMapping {
   hihat?: string[];
   ride?: string[];
   crash?: string[];
+  /** A second crash pad. The notes only have one crash, so either plays it. */
+  crash2?: string[];
   kick?: string[];
   snare?: string[];
   tom1?: string[];

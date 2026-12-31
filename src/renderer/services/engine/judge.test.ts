@@ -94,6 +94,24 @@ describe('Judge', () => {
     expect(engine.falseHitCount).toBe(0);
   });
 
+  it.each(['midi:49', 'midi:57'])(
+    'counts a crash from either crash pad (%s)',
+    (pad) => {
+      const { engine } = setup(
+        {
+          measures: [measure([note(['a/5/x2'], 480)])],
+          mapping: { crash: ['midi:49'], crash2: ['midi:57'] },
+        },
+        { tick: 480 },
+      );
+
+      engine.handleInput(hit(pad));
+
+      expect(engine.hitCount).toBe(1);
+      expect(engine.falseHitCount).toBe(0);
+    },
+  );
+
   it('ignores input with zero value', () => {
     const { engine } = setup(
       { measures: [measure([note(['c/5'], 480)])] },

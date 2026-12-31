@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Stroke } from '../../../chart-parser/sticking';
+import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
 import { Engine } from '../../services/engine';
 import { DrumKit } from './DrumKit';
@@ -14,7 +15,12 @@ const crash = (time: number, isSecondCrash?: boolean): Stroke => ({
   isSecondCrash,
 });
 
-function setup(strokes: Stroke[], hasTwoCrashes: boolean, time: number) {
+function setup(
+  strokes: Stroke[],
+  hasTwoCrashes: boolean,
+  time: number,
+  mapping: InputMapping = { crash: ['midi:49'] },
+) {
   const flashed: (string | undefined)[] = [];
 
   Element.prototype.animate = function animate(this: HTMLElement) {
@@ -40,7 +46,7 @@ function setup(strokes: Stroke[], hasTwoCrashes: boolean, time: number) {
       }
       sticking={{ strokes, hasTwoCrashes, isGuess: false }}
       delaySeconds={0}
-      mapping={{ crash: ['midi:49'] }}
+      mapping={mapping}
     />,
   );
   act(() => hit());
@@ -65,5 +71,20 @@ describe('DrumKit crashes', () => {
     expect(setup(strokes, true, 1.9)).toEqual(['kit-hit-crash2']);
     expect(screen.getByTestId('kit-note-crash')).toBeInTheDocument();
     expect(screen.getByTestId('kit-note-crash2')).toBeInTheDocument();
+  });
+
+  it('rings the crash that was hit once each has its own pad', () => {
+    const strokes = [crash(1), crash(2, true)];
+    const own = { crash: ['midi:49'], crash2: ['midi:57'] };
+    const swapped = { crash: ['midi:57'], crash2: ['midi:49'] };
+
+    expect(setup(strokes, true, 2, own)).toEqual(['kit-hit-crash']);
+    expect(setup(strokes, true, 1, swapped)).toEqual(['kit-hit-crash2']);
+  });
+
+  it('rings the only crash from the second pad, in charts with one', () => {
+    expect(setup([crash(1)], false, 1, { crash2: ['midi:49'] })).toEqual([
+      'kit-hit-crash',
+    ]);
   });
 });

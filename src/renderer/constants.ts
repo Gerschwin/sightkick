@@ -91,6 +91,17 @@ export const KIT_ELEMENTS = new Map<InputElement, MappingElement>(
   ]),
 );
 
+/** What pads can be assigned to: the kit, plus a second crash. */
+export const PAD_ELEMENTS: MappingElement[] = KIT_ELEMENT_LIST.flatMap(
+  (element) =>
+    element.value === 'crash'
+      ? [
+          element,
+          { ...element, value: 'crash2', displayName: 'Crash 2 (optional)' },
+        ]
+      : [element],
+);
+
 export const CONTROL_ELEMENTS: MappingElement[] = [
   {
     value: 'up',

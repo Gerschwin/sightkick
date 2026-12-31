@@ -5,6 +5,7 @@ import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
 import { Engine } from '../../services/engine';
 import {
+  crashIdOfPad,
   HAND_HOME,
   KIT_HEIGHT,
   KIT_PIECES,
@@ -149,32 +150,37 @@ export function DrumKit({
     return engine?.timeStore.subscribe(draw);
   }, [engine, strokes, byHand, delaySeconds]);
 
-  useEffect(
-    () =>
-      inputBus.subscribe(({ controlId, value }) => {
-        if (value === 0) {
-          return;
+  useEffect(() => {
+    const pieceHit = (element: string) => {
+      if (element !== 'crash' && element !== SECOND_CRASH_ID) {
+        return element;
+      }
+
+      const time = (engine?.timeStore.get() ?? 0) - delaySeconds;
+      const nearest = minBy(
+        strokes.filter((stroke) => stroke.element === 'crash'),
+        (stroke) => Math.abs(stroke.time - time),
+      );
+
+      // With every crash pad on one name, go by which was called for.
+      return (
+        crashIdOfPad(element, mapping, hasTwoCrashes) ??
+        (nearest ? pieceIdOf(nearest) : 'crash')
+      );
+    };
+
+    return inputBus.subscribe(({ controlId, value }) => {
+      if (value === 0) {
+        return;
+      }
+
+      Object.entries(mapping).forEach(([element, controls]) => {
+        if (controls?.includes(controlId)) {
+          flash(hitRefs.current.get(pieceHit(element)), 1, HIT_FLASH_MS);
         }
-
-        Object.entries(mapping).forEach(([element, controls]) => {
-          if (controls?.includes(controlId)) {
-            const time = (engine?.timeStore.get() ?? 0) - delaySeconds;
-            // Either crash pad counts, so ring the one that was called for.
-            const nearest = minBy(
-              strokes.filter((stroke) => stroke.element === element),
-              (stroke) => Math.abs(stroke.time - time),
-            );
-
-            flash(
-              hitRefs.current.get(nearest ? pieceIdOf(nearest) : element),
-              1,
-              HIT_FLASH_MS,
-            );
-          }
-        });
-      }),
-    [mapping, engine, strokes, delaySeconds],
-  );
+      });
+    });
+  }, [mapping, engine, strokes, hasTwoCrashes, delaySeconds]);
 
   return (
     <div

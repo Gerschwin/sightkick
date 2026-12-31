@@ -9,7 +9,7 @@ import { InputMapping } from '../../types';
 import { usePersisted } from '../hooks/usePersisted';
 import themedark, { darken } from '../theme';
 
-export type NoteColorKey = keyof InputMapping;
+export type NoteColorKey = Exclude<keyof InputMapping, 'crash2'>;
 
 export type NoteColors = Record<NoteColorKey, string>;
 
