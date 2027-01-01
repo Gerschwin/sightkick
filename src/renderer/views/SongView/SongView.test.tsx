@@ -1,4 +1,5 @@
 import {
+  cleanup,
   act,
   fireEvent,
   screen,
@@ -654,6 +655,58 @@ describe('drumming and scoring', () => {
         scoreData: { expert: { hitNotes: 1, totalNotes: 8, falseHits: 0 } },
       },
     ]);
+  });
+
+  it('shows the score so far after each bar, and ends on the final one', async () => {
+    const view = setupSongView({
+      settings: { countIn: false },
+      keyboard: { kit: { snare: ['keyboard:KeyJ'] } },
+    });
+    const accuracy = () => screen.getByTestId('live-accuracy').textContent;
+    const stars = () =>
+      screen.getByTestId('live-score').querySelectorAll('[data-filled]').length;
+
+    await view.loadSong();
+    expect([accuracy(), stars()]).toEqual(['–', 0]);
+
+    // Two of the four notes in the first of two bars, which takes two seconds.
+    view.clickPlay();
+    await view.pressKey('KeyJ');
+    await view.advancePlayback(0.5);
+    await view.pressKey('KeyJ');
+    await view.advancePlayback(1.55);
+    expect([accuracy(), stars()]).toEqual(['–', 0]);
+
+    await view.advancePlayback(0.1);
+    expect([accuracy(), stars()]).toEqual(['50%', 1]);
+
+    await view.finishSong();
+    expect([accuracy(), stars()]).toEqual(['25%', 1]);
+    expect(screen.getByTestId('score-modal')).toHaveTextContent('25% accuracy');
+
+    fireEvent.click(screen.getByTestId('score-retry'));
+    await view.advancePlayback(0.2);
+    expect([accuracy(), stars()]).toEqual(['–', 0]);
+  });
+
+  it('leaves the score out of practice, and out of performing if turned off', async () => {
+    const practice = setupSongView({ route: '/song-1?gameMode=practice' });
+
+    await practice.loadSong();
+    expect(screen.queryByTestId('live-score')).toBeNull();
+    practice.openSettings();
+    practice.openMoreSettings();
+    expect(screen.queryByTestId('setting-live-score')).toBeNull();
+    cleanup();
+
+    const perform = setupSongView();
+
+    await perform.loadSong();
+    expect(screen.getByTestId('live-score')).toBeInTheDocument();
+    perform.openSettings();
+    perform.openMoreSettings();
+    fireEvent.click(screen.getByTestId('setting-live-score'));
+    expect(screen.queryByTestId('live-score')).toBeNull();
   });
 
   it('counts a hit on the wrong drum against the score', async () => {

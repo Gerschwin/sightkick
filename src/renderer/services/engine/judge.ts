@@ -182,6 +182,26 @@ export class Judge {
     };
   }
 
+  /** The score for the notes before a tick, or for them all. */
+  scoreBefore(tick = Infinity): Required<ScoreData> {
+    const score = {
+      hitNotes: 0,
+      totalNotes: 0,
+      falseHits: this.falseHitCount,
+    };
+
+    for (const entry of this.noteIndex) {
+      if (entry.tick >= tick) {
+        break;
+      }
+
+      score.hitNotes += this.hits.get(entry.tick)?.size ?? 0;
+      score.totalNotes += entry.note.notes.length;
+    }
+
+    return score;
+  }
+
   isHit(tick: number, prefix: string): boolean {
     return this.hits.get(tick)?.has(prefix) ?? false;
   }

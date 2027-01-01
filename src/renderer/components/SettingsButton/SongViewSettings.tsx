@@ -88,6 +88,8 @@ export function SongViewSettings({
     setStemDirection,
     autoPlayPerform,
     setAutoPlayPerform,
+    showLiveScore,
+    setShowLiveScore,
   } = useSongViewSettings();
   const { noteColors, setNoteColor, resetNoteColors } = useNoteColors();
   const { isDev } = useApp();
@@ -323,6 +325,26 @@ export function SongViewSettings({
                     onChange={setShowTiming}
                   />
                 </div>
+
+                {gameMode !== 'practice' && (
+                  <>
+                    <Divider />
+
+                    <div className="flex items-center justify-between gap-3">
+                      <SettingLabel
+                        label="Show live score"
+                        tooltip="The stars you have earned so far and your accuracy, at the top while you perform. Changes once a bar."
+                      />
+                      <Switch
+                        size="small"
+                        data-testid="setting-live-score"
+                        aria-label="Show live score"
+                        checked={showLiveScore}
+                        onChange={setShowLiveScore}
+                      />
+                    </div>
+                  </>
+                )}
 
                 {hasHitStrength && (
                   <>

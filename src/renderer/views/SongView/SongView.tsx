@@ -40,6 +40,7 @@ import { serializeMeasureToDsl } from '../../components/SheetMusic';
 import { AudioVolume } from '../../components/AudioVolume';
 import { GameMode, isScrollingLayout } from '../../types';
 import { Engine } from '../../services/engine';
+import { LiveScore } from '../../components/LiveScore';
 import { TimingDial } from '../../components/TimingDial';
 import { TimingResult } from '../../services/timing-feedback';
 import { resolveModePolicy } from '../../modes';
@@ -69,6 +70,7 @@ export function SongView() {
     zoom,
     stemDirection,
     autoPlayPerform,
+    showLiveScore,
   } = useSongViewSettings();
   const { noteColors } = useNoteColors();
   const { notification, message } = App.useApp();
@@ -524,6 +526,7 @@ export function SongView() {
         <Button
           icon={<FontAwesomeIcon icon={faArrowLeft} />}
           data-testid="back-button"
+          className="shrink-0"
           onClick={() => {
             cancel();
             pause();
@@ -542,6 +545,7 @@ export function SongView() {
           loading={audioLoading}
           disabled={hasFailed}
           data-testid="play-toggle"
+          className="shrink-0"
           ref={playButtonRef}
           onClick={() => {
             if (isCounting) {
@@ -563,12 +567,14 @@ export function SongView() {
           style={{ width: 50, height: 50 }}
         />
 
-        <div>
-          <div className="text-text-body font-ui text-[18px]">
+        <div className="min-w-0 max-w-2/5">
+          <div className="truncate text-text-body font-ui text-[18px]">
             {part?.name ?? songData?.name}
           </div>
-          <div className="text-text-faint flex items-center gap-1">
-            <div>{part ? songData?.name : songData?.artist}</div>
+          <div className="text-text-faint flex items-center gap-1 whitespace-nowrap">
+            <div className="truncate">
+              {part ? songData?.name : songData?.artist}
+            </div>
             <div>·</div>
             <div className="capitalize">{difficulty}</div>
             {part && (
@@ -595,6 +601,9 @@ export function SongView() {
             seekSeconds((value / 100) * duration);
           }}
         />
+        {engine && policy.scoring && showLiveScore && (
+          <LiveScore score={engine.score} />
+        )}
         {!part && (policy.speedControl || policy.looping) && (
           <div className="flex items-center gap-2">
             {policy.speedControl && (

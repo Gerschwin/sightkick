@@ -9,8 +9,11 @@ import { Judge } from './judge';
 import { GameRenderer } from './game-renderer';
 import { DISPLAY_LEAD_SECONDS } from './staff-scroller';
 import { HitStrength } from '../hit-strength';
+import { LiveScore } from '../live-score';
 import { TimingFeedback } from '../timing-feedback';
+import { HIT_TOLERANCE_SECONDS } from './constants';
 import { elementOf, loopedOffset } from './helpers';
+import { lowerBound } from '../../helpers';
 import {
   EngineContext,
   EngineOptions,
@@ -25,6 +28,7 @@ import {
 export class Engine {
   readonly timing = new TimingFeedback();
   readonly strength = new HitStrength();
+  readonly score = new LiveScore();
   private hasSteadyHitWindow: boolean;
   private staffOffsetSeconds = 0;
   private loopRegion: LoopRegion | undefined;
@@ -75,6 +79,7 @@ export class Engine {
         this.judge.rewindTo(tick);
         this.timing.rewindTo(tick);
         this.strength.rewind();
+        this.score.refresh();
       },
       onClockHeld: () => {
         // A scrolling staff moves by itself.
@@ -130,6 +135,7 @@ export class Engine {
   setContext(context: EngineContext): void {
     this.chart = context.chart;
     this.measures = context.measures;
+    this.score.refresh();
     this.delaySeconds = context.delaySeconds;
     this.mapping = context.mapping;
     this.renderer.setContext({
@@ -263,6 +269,26 @@ export class Engine {
     this.judge.setTick(tick);
     this.frameSpeed = this.transport.playbackSpeed;
     this.renderer.render(chartTime, tick);
+    this.updateScore(chartTime, this.chart);
+  }
+
+  private updateScore(chartTime: number, chart: ParsedChart): void {
+    // The last notes of a bar can still be hit just after it.
+    const settledTick = secondsToTicks(
+      chartTime - HIT_TOLERANCE_SECONDS,
+      chart.resolution,
+      chart.tempos,
+    );
+    const bar =
+      lowerBound(
+        this.measures.length,
+        (index) => this.measures[index].startTick > settledTick,
+      ) - 1;
+
+    this.score.enterBar(bar, () => ({
+      song: this.judge.scoreBefore(),
+      played: this.judge.scoreBefore(this.measures[bar]?.startTick ?? 0),
+    }));
   }
 
   dispose(): void {
@@ -329,6 +355,9 @@ export class Engine {
   }
 
   private handleEnded(): void {
+    const score = this.judge.scoreBefore();
+
+    this.score.set({ song: score, played: score });
     this.onEndedCb({
       hitNotes: this.judge.hitCount,
       falseHits: this.judge.falseHitCount,
