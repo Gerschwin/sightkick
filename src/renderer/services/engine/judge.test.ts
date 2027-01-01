@@ -659,6 +659,51 @@ describe('Judge', () => {
       ).toEqual([2, 0]);
     });
 
+    it('tell how hard each stroke was, and whether that was right', () => {
+      const { engine } = setup({
+        measures: [
+          measure(
+            [
+              note(SNARE, 0, { accents: SNARE }),
+              note(SNARE, 480, { ghosts: SNARE }),
+              note(SNARE, 960),
+              note(SNARE, 1440, flam),
+            ],
+            { startTick: 0, endTick: 1920 },
+          ),
+        ],
+      });
+      const strikes: unknown[] = [];
+
+      engine.onStrike(({ noteIdx }, { value, counts, isExtra }) =>
+        strikes.push([noteIdx, value, counts, isExtra]),
+      );
+      (
+        [
+          [0, 60],
+          [10, 110],
+          [480, 100],
+          [960, 80],
+          [970, 20],
+          [1420, 30],
+          [1440, 90],
+        ] as const
+      ).forEach(([tick, value]) => {
+        engine.setTick(tick);
+        engine.handleInput(hit('midi:38', value));
+      });
+
+      expect(strikes).toEqual([
+        [0, 60, false, false],
+        [0, 110, true, false],
+        [1, 100, false, false],
+        // The second hit on the third note was a slip.
+        [2, 80, true, false],
+        [3, 30, true, false],
+        [3, 90, true, true],
+      ]);
+    });
+
     it('have no more than they should', () => {
       expect(play([note(SNARE, 480, flam)], [[440], [460], [480]])).toEqual([
         1, 1,

@@ -38,7 +38,7 @@ export function useExerciseMusic(
       amend: (measures) => completeMeasures(measures, strokes),
     };
 
-    return { fileData: exerciseChart(written, strokes), extras };
+    return { fileData: exerciseChart(written, strokes), extras, strokes };
   }, [written, isScrolling]);
   const createPlayer = useCallback<AudioPlayerFactory>(
     (_tracks, onEnded) => {

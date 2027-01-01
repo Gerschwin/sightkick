@@ -42,6 +42,7 @@ interface Props {
   timing?: TimingFeedback;
   volumeSliders?: ReactNode[];
   clickControls?: ReactNode;
+  hasHitStrength?: boolean;
   masterVolumeControl?: ReactNode;
 }
 
@@ -53,6 +54,7 @@ export function SongViewSettings({
   maxZoom = MAX_ZOOM_SETTING,
   timing,
   clickControls,
+  hasHitStrength,
   masterVolumeControl,
 }: Props) {
   const {
@@ -72,6 +74,8 @@ export function SongViewSettings({
     setShowCounts,
     showTiming,
     setShowTiming,
+    showHitStrength,
+    setShowHitStrength,
     showDrumKit,
     setShowDrumKit,
     showReference,
@@ -319,6 +323,26 @@ export function SongViewSettings({
                     onChange={setShowTiming}
                   />
                 </div>
+
+                {hasHitStrength && (
+                  <>
+                    <Divider />
+
+                    <div className="flex items-center justify-between gap-3">
+                      <SettingLabel
+                        label="Show hit strength"
+                        tooltip="A bar under each note that is taller the harder you hit it. Accents have to reach the solid line, and ghost notes stay under the dotted one. A hollow bar didn't. When you stop, it says how even your hands were."
+                      />
+                      <Switch
+                        size="small"
+                        data-testid="setting-hit-strength"
+                        aria-label="Show hit strength"
+                        checked={showHitStrength}
+                        onChange={setShowHitStrength}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <Divider />
 

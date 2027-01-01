@@ -61,6 +61,15 @@ export interface RenderData {
   /** Missing when counts are switched off. */
   counts?: RenderedCount[];
   strip?: StripSection;
+  /** Room for how hard each note was hit, if it was asked for. */
+  strengthRow?: StrengthRow;
+}
+
+export interface StrengthRow {
+  /** The middle of each of the measure's notes, in order. */
+  xs: number[];
+  /** Where the bars stand, from the top of the row of music. */
+  bottom: number;
 }
 
 /** A measure drawn as a staff. */

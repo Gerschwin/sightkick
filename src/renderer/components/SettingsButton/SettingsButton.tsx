@@ -24,6 +24,8 @@ const menuStyles = {
 interface Props {
   volumeSliders?: ReactNode[];
   clickControls?: ReactNode;
+  /** Whether there is a switch for it, as only exercises show it. */
+  hasHitStrength?: boolean;
   masterVolumeControl?: ReactNode;
   page: 'song-list' | 'song-view';
   gameMode?: GameMode;
@@ -37,6 +39,7 @@ interface Props {
 export const SettingsButton = memo(function Settings({
   volumeSliders,
   clickControls,
+  hasHitStrength,
   masterVolumeControl,
   page,
   scanPercent,
@@ -90,6 +93,7 @@ export const SettingsButton = memo(function Settings({
                 masterVolumeControl={masterVolumeControl}
                 volumeSliders={volumeSliders}
                 clickControls={clickControls}
+                hasHitStrength={hasHitStrength}
               />
             )}
           </div>

@@ -5,6 +5,7 @@ import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import {
   JudgeContext,
   JudgeHitHandler,
+  JudgeStrikeHandler,
   LoopRegion,
   NoteEntry,
   NotePos,
@@ -33,6 +34,8 @@ export class Judge {
   /** How many extra hits each flam or drag has had for its quiet strokes. */
   private graceHits = new Map<number, number>();
   private hitListeners = new Set<JudgeHitHandler>();
+  private strikeListeners = new Set<JudgeStrikeHandler>();
+  private roundListeners = new Set<() => void>();
   private passListeners = new Set<(score: Required<ScoreData>) => void>();
   /** Counted apart, as the ticks can't tell one time round from the next. */
   private passFalseHits = 0;
@@ -89,6 +92,7 @@ export class Judge {
       // All of them, even if the picture was late and it is past the first.
       this.rewindTo(Math.min(effectiveTick, this.loopRegion.startTick));
       this.currentTick = effectiveTick;
+      this.roundListeners.forEach((listener) => listener());
 
       return;
     }
@@ -157,6 +161,24 @@ export class Judge {
 
     return () => {
       this.hitListeners.delete(listener);
+    };
+  }
+
+  /** Called with how hard a note was hit, even if that was wrong for it. */
+  onStrike(listener: JudgeStrikeHandler): () => void {
+    this.strikeListeners.add(listener);
+
+    return () => {
+      this.strikeListeners.delete(listener);
+    };
+  }
+
+  /** Called each time the loop comes round, whole or not. */
+  onRound(listener: () => void): () => void {
+    this.roundListeners.add(listener);
+
+    return () => {
+      this.roundListeners.delete(listener);
     };
   }
 
@@ -427,14 +449,26 @@ export class Judge {
 
       return true;
     };
-    const newPrefixes = hit.notes
+    const matching = hit.notes
       .map(keyPrefix)
-      .filter(
-        (p) =>
-          expectedPrefixes.has(p) &&
-          !this.isHit(hit.tick, p) &&
-          passesVelocity(p),
+      .filter((p) => expectedPrefixes.has(p));
+    const unhit = matching.filter((p) => !this.isHit(hit.tick, p));
+    const newPrefixes = unhit.filter(passesVelocity);
+    const isExtra = unhit.length === 0;
+
+    // Another hit on the same note is a slip, unless it is part of a flam.
+    if (!isExtra || hit.graceNotes?.length) {
+      const prefixes = isExtra ? matching : unhit;
+
+      this.strikeListeners.forEach((listener) =>
+        listener(pos, {
+          prefixes,
+          value,
+          counts: prefixes.every(passesVelocity),
+          isExtra,
+        }),
       );
+    }
 
     if (newPrefixes.length === 0) {
       this.maybeRecordFalseHit(tick, toleranceTicks, expectedPrefixes);

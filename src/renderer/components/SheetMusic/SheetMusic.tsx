@@ -51,6 +51,8 @@ export interface SheetMusicProps {
   enableColors: boolean;
   showReference: boolean;
   zoom: number;
+  /** Drawn with the notes, and moves with them. */
+  overlay?: ReactNode;
 }
 
 export function SheetMusic({
@@ -73,6 +75,7 @@ export function SheetMusic({
   showReference,
   enableColors,
   zoom,
+  overlay,
 }: SheetMusicProps) {
   const isScrolling = isScrollingLayout(layout);
   const isGrid = layout === 'Grid';
@@ -317,6 +320,7 @@ export function SheetMusic({
                 className="pointer-events-none **:pointer-events-none"
               />
               {measureHighlights}
+              {overlay}
               {isStill && cursor}
             </div>
             {!isStill && cursor}
@@ -350,6 +354,7 @@ export function SheetMusic({
               className="min-w-max pointer-events-none **:pointer-events-none"
             />
             {measureHighlights}
+            {overlay}
             {cursor}
           </div>
         </div>

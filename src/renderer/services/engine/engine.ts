@@ -8,6 +8,7 @@ import { Transport } from './transport';
 import { Judge } from './judge';
 import { GameRenderer } from './game-renderer';
 import { DISPLAY_LEAD_SECONDS } from './staff-scroller';
+import { HitStrength } from '../hit-strength';
 import { TimingFeedback } from '../timing-feedback';
 import { elementOf, loopedOffset } from './helpers';
 import {
@@ -23,6 +24,7 @@ import {
 
 export class Engine {
   readonly timing = new TimingFeedback();
+  readonly strength = new HitStrength();
   private hasSteadyHitWindow: boolean;
   private staffOffsetSeconds = 0;
   private loopRegion: LoopRegion | undefined;
@@ -42,6 +44,8 @@ export class Engine {
   private inputUnsub: () => void;
   private hitUnsub: () => void;
   private passUnsub: () => void;
+  private strikeUnsub: () => void;
+  private roundUnsub: () => void;
   private loopListeners = new Set<(score: LoopScore) => void>();
   /** As of the last frame, when a loop that just ended was still going. */
   private frameSpeed = 1;
@@ -71,6 +75,7 @@ export class Engine {
       onSeek: (tick) => {
         this.judge.rewindTo(tick);
         this.timing.rewindTo(tick);
+        this.strength.rewind();
       },
       onClockHeld: () => {
         // A scrolling staff moves by itself.
@@ -88,6 +93,16 @@ export class Engine {
       this.recordTiming(pos, prefixes);
       this.renderer.paintHit(pos, prefixes);
     });
+    this.strikeUnsub = this.judge.onStrike((pos, { prefixes, ...strike }) => {
+      const tick = this.measures[pos.measureIdx]?.notes[pos.noteIdx]?.tick;
+
+      new Set(prefixes.map(elementOf)).forEach((element) => {
+        if (element && tick !== undefined) {
+          this.strength.record({ tick, element, ...strike });
+        }
+      });
+    });
+    this.roundUnsub = this.judge.onRound(() => this.strength.startRound());
     this.passUnsub = this.judge.onPass((score) =>
       this.loopListeners.forEach((listener) =>
         listener({ ...score, speed: this.frameSpeed }),
@@ -261,6 +276,8 @@ export class Engine {
     this.inputUnsub();
     this.hitUnsub();
     this.passUnsub();
+    this.strikeUnsub();
+    this.roundUnsub();
     this.loopListeners.clear();
     this.renderer.dispose();
     this.transport.dispose();

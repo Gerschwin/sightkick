@@ -39,6 +39,18 @@ export interface EngineSettings {
 
 export type JudgeHitHandler = (pos: NotePos, prefixes: string[]) => void;
 
+export type JudgeStrikeHandler = (
+  pos: NotePos,
+  strike: {
+    prefixes: string[];
+    value: number;
+    /** False if it was too soft for an accent, or too hard for a ghost. */
+    counts: boolean;
+    /** Whether the note had been hit already. */
+    isExtra: boolean;
+  },
+) => void;
+
 /** How one time round the loop went. */
 export interface LoopScore extends ScoreData {
   hitNotes: number;

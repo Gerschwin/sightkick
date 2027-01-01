@@ -36,6 +36,8 @@ interface SongViewSettingsValue {
   setShowCounts: (v: boolean) => void;
   showTiming: boolean;
   setShowTiming: (v: boolean) => void;
+  showHitStrength: boolean;
+  setShowHitStrength: (v: boolean) => void;
   timingCalibrationMs: number;
   setTimingCalibrationMs: (ms: number) => void;
   showDrumKit: boolean;
@@ -93,6 +95,10 @@ export function SongViewSettingsProvider({
     false,
   );
   const [showTiming, setShowTiming] = usePersisted('settings.showTiming', true);
+  const [showHitStrength, setShowHitStrength] = usePersisted(
+    'settings.showHitStrength',
+    true,
+  );
   const [timingCalibrationMs, setTimingCalibrationMs] = usePersisted(
     'settings.timingCalibrationMs',
     0,
@@ -166,6 +172,8 @@ export function SongViewSettingsProvider({
       setShowCounts,
       showTiming,
       setShowTiming,
+      showHitStrength,
+      setShowHitStrength,
       timingCalibrationMs,
       setTimingCalibrationMs,
       showReference,
@@ -200,6 +208,8 @@ export function SongViewSettingsProvider({
       setShowCounts,
       showTiming,
       setShowTiming,
+      showHitStrength,
+      setShowHitStrength,
       timingCalibrationMs,
       setTimingCalibrationMs,
       showReference,

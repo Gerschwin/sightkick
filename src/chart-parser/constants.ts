@@ -9,3 +9,9 @@ export const KEY_TO_ELEMENT: Record<string, string> = {
   'd/5': 'tom2',
   'a/4': 'tom3',
 };
+
+/** As tall as a bar for how hard a note was hit can be. */
+export const STRENGTH_BAR_HEIGHT = 32;
+
+/** Room for those bars, between the notes and what is written under them. */
+export const STRENGTH_ROW_HEIGHT = 40;

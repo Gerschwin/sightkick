@@ -48,6 +48,8 @@ interface UseSheetMusicParams {
   extras?: SheetMusicExtras;
   /** Draws only this many bars from the start. */
   barCount?: number;
+  /** Leaves room for how hard each note was hit. */
+  hasStrengthRow?: boolean;
 }
 
 interface UseSheetMusicResult {
@@ -76,6 +78,7 @@ export function useSheetMusic({
   needsSticking,
   extras,
   barCount,
+  hasStrengthRow = false,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
@@ -158,6 +161,7 @@ export function useSheetMusic({
         renderGrid(vexflowContainerRef.current, measures, {
           enableColors,
           showCounts,
+          hasStrengthRow,
           handAt: (tick, element) =>
             hands.get(
               `${ticksToSeconds(
@@ -184,6 +188,7 @@ export function useSheetMusic({
         showCounts,
         layout,
         extras?.handLabels,
+        hasStrengthRow,
       ),
     );
   }, [
@@ -198,6 +203,7 @@ export function useSheetMusic({
     layout,
     extras,
     barCount,
+    hasStrengthRow,
   ]);
 
   const withPageLayout = useCallback(

@@ -263,6 +263,36 @@ describe('practising exercises', () => {
     expect(screen.getByText('Looping Section')).toBeInTheDocument();
   });
 
+  it('shows how hard each note was hit, with a switch for it', async () => {
+    localStorage.setItem(
+      'settings.selectedDevice',
+      JSON.stringify({ id: 'keyboard', name: 'K', sourceId: 'keyboard' }),
+    );
+    localStorage.setItem(
+      'settings.inputMappings',
+      JSON.stringify({ keyboard: { snare: ['keyboard:KeyS'] } }),
+    );
+    await openExercise('single-paradiddle');
+
+    const bars = () => screen.getAllByTestId('strength-bar');
+
+    expect(bars()).toHaveLength(32);
+    expect(bars()[0]).not.toHaveAttribute('data-value');
+
+    await act(async () => click('play-toggle'));
+    await playFor(0.2);
+    await act(async () => {
+      fireEvent.keyDown(window, { code: 'KeyS' });
+    });
+    expect(bars().filter((bar) => bar.dataset.value === '127')).toHaveLength(1);
+
+    await act(async () => click('settings-trigger'));
+    await act(async () => click('more-settings'));
+    await act(async () => click('setting-hit-strength'));
+    expect(screen.queryByTestId('hit-strength')).toBeNull();
+    expect(localStorage.getItem('settings.showHitStrength')).toBe('false');
+  });
+
   describe('of rudiments', () => {
     const mastery = () =>
       screen

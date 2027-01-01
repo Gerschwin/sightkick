@@ -17,6 +17,7 @@ import {
 } from 'react-router-dom';
 import { Hand } from '../../../chart-parser/sticking';
 import {
+  BAR_TICKS,
   Exercise,
   findExercise,
   lockedBehind,
@@ -29,6 +30,7 @@ import { ClickControls } from '../../components/ClickControls';
 import { CountIn } from '../../components/CountIn';
 import { DrumKit } from '../../components/DrumKit';
 import { FullScreenButton } from '../../components/FullScreenButton';
+import { HandComparison, HitStrengthBars } from '../../components/HitStrength';
 import { SettingsButton } from '../../components/SettingsButton';
 import { SheetMusic } from '../../components/SheetMusic';
 import {
@@ -120,6 +122,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     enableColors,
     showCounts,
     showTiming,
+    showHitStrength,
     timingCalibrationMs,
     countIn,
     showDrumKit,
@@ -158,7 +161,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     () => bpmRef.current / exercise.bpm,
     [bpmRef, exercise],
   );
-  const { fileData, extras, createPlayer } = useExerciseMusic(
+  const { fileData, extras, strokes, createPlayer } = useExerciseMusic(
     exercise,
     written,
     isScrolling,
@@ -182,6 +185,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
       needsSticking: hasDrumKit,
       extras,
       barCount: isStill ? barCount : undefined,
+      hasStrengthRow: showHitStrength,
     });
   const measures = useMemo(
     () => renderData.map(({ measure }) => measure),
@@ -334,6 +338,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     masterVolume,
   ]);
 
+  // The same notes would be down to the other hand.
+  useEffect(() => engine?.strength.clear(), [engine, startingHand]);
+
   const stillWidth = useMemo(() => {
     const last = renderData[renderData.length - 1];
 
@@ -358,6 +365,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     stillWidth,
   });
   const shownKit = hasDrumKit ? sticking : undefined;
+  const strength = showHitStrength ? engine?.strength : undefined;
   const shownTiming = showTiming ? engine?.timing : undefined;
   const companions = isScrolling && (shownKit || shownTiming) && (
     <div
@@ -464,6 +472,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           maxZoom={maxZoom}
           timing={engine?.timing}
           gameMode="practice"
+          hasHitStrength
           clickControls={
             <ClickControls
               volume={clickVolume}
@@ -551,6 +560,16 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
                 songData={exercise}
                 isDev={false}
                 zoom={sheetZoom}
+                overlay={
+                  strength && (
+                    <HitStrengthBars
+                      strength={strength}
+                      renderData={renderData}
+                      enableColors={enableColors}
+                      loopTicks={barCount * BAR_TICKS}
+                    />
+                  )
+                }
                 enableColors={enableColors}
                 showReference={showReference && !shownKit}
                 vexflowContainerRef={vexflowContainerRef}
@@ -561,6 +580,13 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
         </Layout.Content>
         {!isScrolling && shownTiming && (
           <TimingDial timing={shownTiming} isCompact />
+        )}
+        {strength && !isPlaying && !isCounting && (
+          <HandComparison
+            strength={strength}
+            strokes={strokes}
+            isBesideDial={isScrolling}
+          />
         )}
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>

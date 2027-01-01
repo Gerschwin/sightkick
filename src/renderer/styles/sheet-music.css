@@ -341,3 +341,13 @@
     opacity: 0;
   }
 }
+
+.hit-strength {
+  --strength-plain: var(--color-ink);
+  --strength-limit: var(--color-ink);
+}
+
+.sheet-grid .hit-strength {
+  --strength-plain: var(--color-text-body);
+  --strength-limit: white;
+}

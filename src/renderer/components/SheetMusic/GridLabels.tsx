@@ -3,6 +3,7 @@ import {
   GRID_ROW_HEIGHT,
   gridRows,
 } from '../../../chart-parser/grid';
+import { STRENGTH_ROW_HEIGHT } from '../../../chart-parser/constants';
 import { RenderData } from '../../../chart-parser/types';
 import { KIT_ELEMENTS } from '../../constants';
 import { InputElement } from '../../../types';
@@ -24,6 +25,7 @@ export function GridLabels({ renderData, enableColors }: GridLabelsProps) {
         background:
           'linear-gradient(to right, var(--color-surface) 75%, transparent)',
         paddingTop: renderData[0]?.counts ? GRID_COUNT_HEIGHT : 0,
+        paddingBottom: renderData[0]?.strengthRow ? STRENGTH_ROW_HEIGHT : 0,
       }}
     >
       {rows.map((row) => {

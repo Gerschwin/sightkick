@@ -20,7 +20,7 @@ import {
 } from 'vexflow';
 import { ChartParser } from './parser';
 import { Measure, RenderedCount, StaffRenderData } from './types';
-import { KEY_TO_ELEMENT } from './constants';
+import { KEY_TO_ELEMENT, STRENGTH_ROW_HEIGHT } from './constants';
 import { getMeasureCounts } from './counts';
 import { planStrip } from './strip';
 import { SheetLayout, StemDirection } from '../renderer/types';
@@ -61,6 +61,7 @@ export function renderMusic(
   showCounts: boolean = false,
   layout: SheetLayout = 'Page',
   handLabels?: Map<number, string>,
+  hasStrengthRow: boolean = false,
 ): StaffRenderData[] {
   if (!container) {
     return [];
@@ -71,7 +72,8 @@ export function renderMusic(
   const lineHeight =
     (showBarNumbers || (stemDirection === 1 && showTempo) ? 180 : 130) +
     (showCounts ? COUNT_ROW_HEIGHT : 0) +
-    (handLabels ? HAND_ROW_HEIGHT : 0);
+    (handLabels ? HAND_ROW_HEIGHT : 0) +
+    (hasStrengthRow ? STRENGTH_ROW_HEIGHT : 0);
 
   if (layout === 'Scrolling') {
     return renderStrip(
@@ -85,6 +87,7 @@ export function renderMusic(
       stemDirection,
       showCounts,
       handLabels,
+      hasStrengthRow,
     );
   }
 
@@ -125,7 +128,7 @@ export function renderMusic(
     rowIndices.forEach((index) => {
       const measure = song.measures[index];
       const measureWidth = widths[index] * scale;
-      const { stave, renderedNotes, counts } = renderMeasure(
+      const { stave, renderedNotes, counts, strengthRow } = renderMeasure(
         context,
         measure,
         index,
@@ -140,9 +143,17 @@ export function renderMusic(
         stemDirection,
         showCounts,
         handLabels,
+        hasStrengthRow,
       );
 
-      renderData[index] = { measure, stave, renderedNotes, counts, yOffset };
+      renderData[index] = {
+        measure,
+        stave,
+        renderedNotes,
+        counts,
+        strengthRow,
+        yOffset,
+      };
       x += measureWidth;
     });
   });
@@ -162,6 +173,7 @@ function renderStrip(
   stemDirection: StemDirection,
   showCounts: boolean,
   handLabels: Map<number, string> | undefined,
+  hasStrengthRow: boolean,
 ): StaffRenderData[] {
   const sections = planStrip(
     song.measures.map((measure) => {
@@ -211,7 +223,7 @@ function renderStrip(
       svgEl.style.display = 'block';
     }
 
-    const { stave, renderedNotes, counts } = renderMeasure(
+    const { stave, renderedNotes, counts, strengthRow } = renderMeasure(
       context,
       measure,
       index,
@@ -226,6 +238,7 @@ function renderStrip(
       stemDirection,
       showCounts,
       handLabels,
+      hasStrengthRow,
       xAt,
     );
 
@@ -234,6 +247,7 @@ function renderStrip(
       stave,
       renderedNotes,
       counts,
+      strengthRow,
       yOffset: 0,
       strip: {
         element,
@@ -645,6 +659,9 @@ function drawLabel(
   return text;
 }
 
+const centreOf = (note: StaveNote) =>
+  (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
+
 /** Which hand plays each note, for exercises that are about the hands. */
 function drawHands(
   context: RenderContext,
@@ -654,17 +671,22 @@ function drawHands(
   colors: SheetMusicColors,
   stemDirection: StemDirection,
   handLabels: Map<number, string>,
+  gap: number,
 ) {
-  const y = labelRowY(stave, stemDirection);
+  const y = labelRowY(stave, stemDirection) + gap;
   const group = context.openGroup('hands') as SVGGElement;
 
   measure.notes.forEach(({ tick, isRest }, index) => {
     const label = isRest ? undefined : handLabels.get(tick);
 
     if (label) {
-      const note = staveNotes[index];
-      const centre = (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
-      const text = drawLabel(label, centre, y, true, colors.note);
+      const text = drawLabel(
+        label,
+        centreOf(staveNotes[index]),
+        y,
+        true,
+        colors.note,
+      );
 
       // Tells a small L, for a grace note, from a capital I.
       text.setAttribute('font-family', 'monospace');
@@ -722,6 +744,7 @@ function renderMeasure(
   stemDirection: StemDirection,
   showCounts: boolean,
   handLabels: Map<number, string> | undefined,
+  hasStrengthRow: boolean,
   xAt?: (tick: number) => number,
 ) {
   const stave = new Stave(xOffset, yOffset, width);
@@ -791,6 +814,8 @@ function renderMeasure(
     stemDirection,
   );
 
+  const strengthGap = hasStrengthRow ? STRENGTH_ROW_HEIGHT : 0;
+
   if (handLabels) {
     drawHands(
       context,
@@ -800,6 +825,7 @@ function renderMeasure(
       colors,
       stemDirection,
       handLabels,
+      strengthGap,
     );
   }
 
@@ -811,7 +837,7 @@ function renderMeasure(
         staveNotes,
         colors,
         stemDirection,
-        handLabels ? HAND_ROW_HEIGHT : 0,
+        strengthGap + (handLabels ? HAND_ROW_HEIGHT : 0),
         xAt,
       )
     : undefined;
@@ -821,6 +847,13 @@ function renderMeasure(
     accents: measure.notes[i].accents,
     ghosts: measure.notes[i].ghosts,
   }));
+  const strengthRow = hasStrengthRow
+    ? {
+        xs: staveNotes.map(centreOf),
+        // Clear of the top of the letters that would be on this line.
+        bottom: labelRowY(stave, stemDirection) + strengthGap - COUNT_FONT_SIZE,
+      }
+    : undefined;
 
-  return { stave, renderedNotes, counts };
+  return { stave, renderedNotes, counts, strengthRow };
 }

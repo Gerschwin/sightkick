@@ -1,4 +1,4 @@
-import { KEY_TO_ELEMENT } from './constants';
+import { KEY_TO_ELEMENT, STRENGTH_ROW_HEIGHT } from './constants';
 import { Hand } from './sticking';
 import { quarterTicks } from './strip';
 import { Measure, Note, RenderData, RenderedCount } from './types';
@@ -236,11 +236,20 @@ export function renderGrid(
     enableColors,
     showCounts,
     handAt,
-  }: { enableColors: boolean; showCounts: boolean; handAt: HandAt },
+    hasStrengthRow = false,
+  }: {
+    enableColors: boolean;
+    showCounts: boolean;
+    handAt: HandAt;
+    hasStrengthRow?: boolean;
+  },
 ): RenderData[] {
   const rows = gridRows(measures);
   const top = showCounts ? GRID_COUNT_HEIGHT : 0;
-  const height = top + rows.length * GRID_ROW_HEIGHT;
+  const height =
+    top +
+    rows.length * GRID_ROW_HEIGHT +
+    (hasStrengthRow ? STRENGTH_ROW_HEIGHT : 0);
   let left = 0;
 
   container.replaceChildren();
@@ -319,13 +328,15 @@ export function renderGrid(
             return { tick, element: text };
           })
       : undefined;
-    const renderedNotes = notes.map((note) => {
-      const cell = cells.reduce((nearest, candidate) =>
+    const cellOf = (note: Note) =>
+      cells.reduce((nearest, candidate) =>
         Math.abs(candidate.tick - note.tick) <
         Math.abs(nearest.tick - note.tick)
           ? candidate
           : nearest,
       );
+    const renderedNotes = notes.map((note) => {
+      const cell = cellOf(note);
       const has = (keys: string[] | undefined, drum: string) =>
         !!keys?.some((key) => KEY_TO_ELEMENT[key] === drum);
       const boxes = new Map(
@@ -369,6 +380,15 @@ export function renderGrid(
       measure,
       renderedNotes,
       counts,
+      strengthRow: hasStrengthRow
+        ? {
+            xs: notes.map(
+              (note) =>
+                xAt(note.tick) + (cellOf(note).ticks * tickWidth - BOX_GAP) / 2,
+            ),
+            bottom: height - BOX_GAP,
+          }
+        : undefined,
       yOffset: 0,
       stave: {
         getX: () => start,
