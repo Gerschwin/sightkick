@@ -15,6 +15,8 @@ interface UseFitZoomParams {
   zoom: number;
   renderData: RenderData[];
   playhead: number;
+  /** The width of a sheet that stays put, all of which has to fit. */
+  stillWidth?: number;
 }
 
 const MIN_CHANGE = 0.005;
@@ -25,6 +27,7 @@ export function useFitZoom({
   zoom,
   renderData,
   playhead,
+  stillWidth,
 }: UseFitZoomParams) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -61,6 +64,7 @@ export function useFitZoom({
       },
       barWidth: averageBarWidth(renderData),
       playhead,
+      stillWidth,
     });
 
     setLimits((previous) =>
@@ -69,7 +73,7 @@ export function useFitZoom({
         ? previous
         : next,
     );
-  }, [renderData, playhead]);
+  }, [renderData, playhead, stillWidth]);
 
   // On every render, since what is on show can change without a resize.
   useLayoutEffect(() => {

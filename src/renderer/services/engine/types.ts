@@ -117,4 +117,6 @@ export interface TransportOptions {
   onEnded: () => void;
   onError: () => void;
   onSeek?: (tick: number) => void;
+  /** Each picture for which the audio clock hasn't moved since the last. */
+  onClockHeld?: () => void;
 }

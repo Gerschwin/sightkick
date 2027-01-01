@@ -52,7 +52,7 @@ const ACCENT_SCALE_RIGHT = Flow.NOTATION_FONT_SCALE * 0.8;
 
 export function renderMusic(
   container: HTMLDivElement | undefined,
-  song: ChartParser,
+  song: Pick<ChartParser, 'measures'>,
   colors: SheetMusicColors,
   showBarNumbers: boolean = true,
   enableColors: boolean = false,
@@ -153,7 +153,7 @@ export function renderMusic(
 /** The whole song on one row, with every beat given the same width. */
 function renderStrip(
   container: HTMLDivElement,
-  song: ChartParser,
+  song: Pick<ChartParser, 'measures'>,
   lineHeight: number,
   colors: SheetMusicColors,
   showBarNumbers: boolean,

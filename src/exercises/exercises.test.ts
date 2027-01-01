@@ -9,6 +9,7 @@ import {
   exerciseHandHints,
   exerciseHandLabels,
   exerciseStrokes,
+  swapHands,
 } from './chart';
 import { EXERCISES, findExercise } from './exercises';
 import { EXERCISE_DRUMS, Exercise } from './types';
@@ -99,6 +100,15 @@ describe('exercises', () => {
     expect(labels('basic-rock', 8)).toBe('');
     // Only the fill itself, and not the groove before it.
     expect(labels('snare-beat-four', 8)).toBe('R L R L');
+  });
+
+  it('swaps hands, and only the hands', () => {
+    const flam = exercise('flam-accent');
+    const swapped = swapHands(flam);
+
+    expect(swapped.bars[0].hands).toBe('LRL RLR LRL RLR');
+    expect(swapHands(swapped)).toEqual(flam);
+    expect(swapHands(exercise('basic-rock'))).toEqual(exercise('basic-rock'));
   });
 
   it('gives the very first note its grace note too', () => {

@@ -46,6 +46,8 @@ interface UseSheetMusicParams {
   needsSticking: boolean;
   /** What a chart file can't say, for music that comes with more. */
   extras?: SheetMusicExtras;
+  /** Draws only this many bars from the start. */
+  barCount?: number;
 }
 
 interface UseSheetMusicResult {
@@ -73,6 +75,7 @@ export function useSheetMusic({
   layout,
   needsSticking,
   extras,
+  barCount,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
@@ -135,6 +138,8 @@ export function useSheetMusic({
       return;
     }
 
+    const measures = parsedMidi.measures.slice(0, barCount);
+
     if (gridSticking && chart) {
       const hands = new Map(
         gridSticking.strokes.map(({ time, element, hand }) => [
@@ -144,7 +149,7 @@ export function useSheetMusic({
       );
 
       setRenderData(
-        renderGrid(vexflowContainerRef.current, parsedMidi.measures, {
+        renderGrid(vexflowContainerRef.current, measures, {
           enableColors,
           showCounts,
           handAt: (tick, element) =>
@@ -164,7 +169,7 @@ export function useSheetMusic({
     setRenderData(
       renderMusic(
         vexflowContainerRef.current,
-        parsedMidi,
+        { measures },
         SHEET_MUSIC_COLORS,
         showBarNumbers,
         enableColors,
@@ -186,6 +191,7 @@ export function useSheetMusic({
     showCounts,
     layout,
     extras,
+    barCount,
   ]);
 
   const withPageLayout = useCallback(

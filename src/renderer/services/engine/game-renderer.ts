@@ -1,14 +1,16 @@
 import { ParsedChart, RenderData } from '../../../chart-parser/types';
-import { secondsToTicks } from '../../../chart-parser/timing';
+import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import { PlayheadStyle } from '../../types';
 import { getCursorX, getNoteSvg } from './cursor-geometry';
 import { CountHighlighter } from './count-highlighter';
+import { SmoothClock } from './smooth-clock';
 import { StaffScroller } from './staff-scroller';
 import {
   ActiveNote,
   GameRendererContext,
   GameRendererRefs,
   IsHit,
+  LoopRegion,
   NotePos,
 } from './types';
 import {
@@ -26,6 +28,9 @@ import {
   samePos,
 } from './helpers';
 
+// Keeps the start of a loop from landing just before its first note.
+const ROUNDING_SECONDS = 1e-6;
+
 export class GameRenderer {
   private chart: ParsedChart | undefined;
   private renderData: RenderData[] = [];
@@ -42,6 +47,9 @@ export class GameRenderer {
   private coloredPos: NotePos | undefined;
   private activeEls: SVGElement[] = [];
   private filledEls = new Set<SVGElement>();
+  private loopRegion: LoopRegion | undefined;
+  private clock = new SmoothClock();
+  private rate = 0;
 
   constructor(private isHit: IsHit) {}
 
@@ -76,8 +84,17 @@ export class GameRenderer {
     this.reset();
   }
 
+  setLoopRegion(region: LoopRegion | undefined): void {
+    this.loopRegion = region;
+  }
+
   /** How fast song time passes, or 0 while it is stopped. */
   setPlaybackRate(rate: number): void {
+    if (rate !== this.rate) {
+      this.rate = rate;
+      this.clock.reset();
+    }
+
     this.scroller.setRate(rate);
   }
 
@@ -93,25 +110,26 @@ export class GameRenderer {
     this.scroller.panToMeasure(index);
   }
 
+  get hasMovingCursor(): boolean {
+    return !this.scroller.isActive;
+  }
+
   dispose(): void {
     this.scroller.dispose();
   }
 
   render(chartTime: number, tick: number): void {
     const { lead } = this.scroller;
+    const shownTime = this.shownTime(chartTime, lead);
     const shownTick =
-      lead !== 0 && this.chart
-        ? secondsToTicks(
-            chartTime + lead,
-            this.chart.resolution,
-            this.chart.tempos,
-          )
+      shownTime !== chartTime && this.chart
+        ? secondsToTicks(shownTime, this.chart.resolution, this.chart.tempos)
         : tick;
 
     this.syncMeasure(shownTick);
     this.syncActiveNote(shownTick);
     this.counts.follow(shownTick);
-    this.updateCursor(chartTime);
+    this.updateCursor(shownTime);
     this.scroller.follow(chartTime);
   }
 
@@ -155,6 +173,36 @@ export class GameRenderer {
       el.classList.remove(HIT_CLASS, MISSED_CLASS),
     );
     this.filledEls.clear();
+  }
+
+  /**
+   * What to show at `chartTime`. A scrolling staff moves by itself, and runs on
+   * past the end of a loop. A cursor has to go back instead, and early if it is
+   * ahead of the sound.
+   */
+  private shownTime(chartTime: number, lead: number): number {
+    const { chart, loopRegion, rate } = this;
+
+    if (!chart || this.scroller.isActive || rate === 0) {
+      return chartTime + lead;
+    }
+
+    const [start, end] = loopRegion
+      ? [loopRegion.startTick, loopRegion.endTick].map((tick) =>
+          ticksToSeconds(tick, chart.resolution, chart.tempos),
+        )
+      : [0, Infinity];
+    const loopSeconds = loopRegion ? end - start : 0;
+    const time =
+      this.clock.update(chartTime, rate, performance.now(), loopSeconds) + lead;
+
+    if (chartTime < end && time >= end) {
+      return start + time - end;
+    }
+
+    return chartTime >= start - ROUNDING_SECONDS
+      ? Math.max(start + ROUNDING_SECONDS, time)
+      : time;
   }
 
   private syncMeasure(tick: number): void {
@@ -395,6 +443,8 @@ export class GameRenderer {
     // In the scrolling layout the music moves and the playhead stays put.
     const x = this.scroller.isActive
       ? 0
+      : this.scroller.isStill
+      ? this.scroller.xAt(chartTime)
       : getCursorX(chartTime, this.chart, measureData);
     const y = measureData.yOffset + measureData.stave.getY();
     const height = measureData.stave.getHeight() + 30;
@@ -415,7 +465,7 @@ export class GameRenderer {
   private updateScroll(index: number): void {
     const el = this.highlightEls[index];
 
-    if (!el || this.scroller.isActive) {
+    if (!el || this.scroller.isActive || this.scroller.isStill) {
       return;
     }
 

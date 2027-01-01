@@ -47,6 +47,17 @@ function handFor(
   return CYMBALS.includes(drum) ? 'right' : 'left';
 }
 
+/** The same exercise with each hand playing what the other did. */
+export function swapHands(exercise: Exercise): Exercise {
+  return {
+    ...exercise,
+    bars: exercise.bars.map((bar) => ({
+      ...bar,
+      hands: bar.hands?.replace(/[RL]/g, (hand) => (hand === 'R' ? 'L' : 'R')),
+    })),
+  };
+}
+
 function barStrokes(bar: ExerciseBar, startTick: number): ExerciseStroke[] {
   const hands = characters(bar.hands ?? '');
 

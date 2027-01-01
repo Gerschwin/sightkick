@@ -20,6 +20,12 @@ export const LANE_BY_TYPE: Record<number, Lane> = {
 
 export const CYMBAL_LANES = new Set<Lane>(['yellow', 'blue', 'green']);
 
+/** Room beside the music on a row that stays put. */
+export const STILL_MARGIN = 40;
+
+/** The same on the grid, where the drums are named on the left. */
+export const STILL_GRID_MARGIN = 110;
+
 /** Where the playhead sits on the scrolling staff, as a share of its width. */
 export const PLAYHEAD_LEFT: Record<PlayheadPosition, number> = {
   Left: 0.3,

@@ -36,6 +36,7 @@ export class Transport {
   private onEndedCb: () => void;
   private onErrorCb: () => void;
   private onSeekCb: (tick: number) => void;
+  private onClockHeld: (() => void) | undefined;
   private chart: ParsedChart | undefined;
   private measures: Measure[] = [];
   private delaySeconds = 0;
@@ -74,6 +75,7 @@ export class Transport {
     this.onEndedCb = options.onEnded;
     this.onErrorCb = options.onError;
     this.onSeekCb = options.onSeek ?? (() => {});
+    this.onClockHeld = options.onClockHeld;
     this.snapshot = this.buildSnapshot();
 
     if (options.trackData.length > 0) {
@@ -549,7 +551,14 @@ export class Transport {
         (this.state === 'playing' || this.state === 'ended') &&
         this.audioPlayer?.isInitialised
       ) {
+        const before = this.timeStore.get();
+
         this.updatePlaybackPosition();
+
+        if (this.state === 'playing' && this.timeStore.get() === before) {
+          this.onClockHeld?.();
+        }
+
         // The player may speed up by itself as the loop comes round.
         this.emit();
       }

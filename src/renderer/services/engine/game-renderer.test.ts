@@ -322,6 +322,46 @@ describe('GameRenderer', () => {
     expect(uncolored(n0)).toBe(true);
   });
 
+  it('goes back early on a row that stays put, to meet the beat', () => {
+    const cursorEl = div();
+    const notes = [0, 960].map(() => staveNote(['c/5']));
+    const bar = measureData(0, 1920, [
+      rendered(0, notes[0]),
+      rendered(960, notes[1]),
+    ]);
+    const view = setup([
+      {
+        ...bar,
+        strip: {
+          element: div(),
+          anchors: [
+            { tick: 0, x: 100 },
+            { tick: 1920, x: 500 },
+          ],
+        },
+      },
+    ]);
+    const cursorX = () =>
+      Number(/translate3d\((-?[\d.]+)px/.exec(cursorEl.style.transform)?.[1]);
+
+    view.setRefs({ cursorEl, highlightEls: [] });
+    view.setLoopRegion({ startTick: 0, endTick: 1920 });
+    view.render(1, 960);
+    expect(cursorX()).toBeCloseTo(300);
+
+    // At 120 bpm the bar takes two seconds.
+    view.setPlaybackRate(1);
+    view.render(1.9, 1824);
+    expect(cursorX()).toBeCloseTo(480 + 200 * DISPLAY_LEAD_SECONDS, 0);
+    expect(hasClass(notes[1], 'vf-note-active')).toBe(true);
+
+    view.setPlaybackRate(0);
+    view.setPlaybackRate(1);
+    view.render(1.98, 1901);
+    expect(cursorX()).toBeCloseTo(100 + 200 * (DISPLAY_LEAD_SECONDS - 0.02), 0);
+    expect(hasClass(notes[0], 'vf-note-active')).toBe(true);
+  });
+
   it('lights notes early by as much as the scrolling staff is while playing', () => {
     const animations = installAnimations();
     const first = staveNote(['c/5']);

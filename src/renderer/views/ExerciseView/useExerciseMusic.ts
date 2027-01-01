@@ -13,19 +13,24 @@ import { SheetMusicExtras } from '../../hooks/useSheetMusic';
 import { AudioPlayerFactory } from '../../services/audio-player';
 import { ExercisePlayer } from '../../services/exercise-player';
 
-/** Bars drawn past the end, so that a scrolling staff shows the way round. */
+/** Bars past the end, for the kit and a scrolling staff to show the way round. */
 const BARS_AHEAD = 2;
 
-/** The exercise as the sheet music and the engine want it. */
+/**
+ * The exercise as the sheet music and the engine want it. `written` is the one
+ * to read, which only differs in its hands: they make no difference to the
+ * sound, so changing them doesn't stop the music.
+ */
 export function useExerciseMusic(
   exercise: Exercise,
+  written: Exercise,
   isScrolling: boolean,
   initialSpeed: () => number,
 ) {
   const sheet = useMemo(() => {
     const bars = [
-      ...exercise.bars,
-      ...(isScrolling ? exercise.bars.slice(0, BARS_AHEAD) : []),
+      ...written.bars,
+      ...(isScrolling ? written.bars.slice(0, BARS_AHEAD) : []),
     ];
     const strokes = exerciseStrokes(bars);
     const handLabels = exerciseHandLabels(bars, strokes);
@@ -35,8 +40,8 @@ export function useExerciseMusic(
       amend: (measures) => addGraceNotes(measures, strokes),
     };
 
-    return { fileData: exerciseChart(exercise, strokes), extras };
-  }, [exercise, isScrolling]);
+    return { fileData: exerciseChart(written, strokes), extras };
+  }, [written, isScrolling]);
   const createPlayer = useCallback<AudioPlayerFactory>(
     (_tracks, onEnded) => {
       const secondsPerTick = 60 / exercise.bpm / RESOLUTION;

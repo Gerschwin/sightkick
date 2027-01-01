@@ -48,9 +48,16 @@ export class StaffScroller {
     return this.trackEl !== undefined && this.stops.length > 0;
   }
 
+  /** Whether the music is on one row that stays put, with no track to move. */
+  get isStill(): boolean {
+    return this.trackEl === undefined && this.stops.length > 0;
+  }
+
   /** How far ahead of the audio to draw, in song time. */
   get lead(): number {
-    return this.isActive ? (DISPLAY_LEAD_SECONDS + this.offset) * this.rate : 0;
+    return this.stops.length > 0
+      ? (DISPLAY_LEAD_SECONDS + this.offset) * this.rate
+      : 0;
   }
 
   /** Shows everything this much earlier than usual, or later if negative. */
@@ -225,7 +232,7 @@ export class StaffScroller {
     this.cull();
   }
 
-  private xAt(time: number): number {
+  xAt(time: number): number {
     const { stops } = this;
 
     if (stops.length === 0) {

@@ -10,12 +10,18 @@ export const MIN_BPM = 30;
 
 export const MAX_BPM = 260;
 
+const ROUND_BARS = 4;
 const DEFAULT_TARGET_RISE = 40;
 
 export interface SpeedBuilder {
   isOn: boolean;
   stepBpm: number;
   rounds: number;
+}
+
+/** How many times an exercise is played in a round, as some are shorter. */
+export function playsPerRound({ bars }: Exercise): number {
+  return Math.max(1, Math.round(ROUND_BARS / bars.length));
 }
 
 /** The speed of an exercise, chosen by hand and raised by the speed builder. */
@@ -35,7 +41,7 @@ export function useExerciseSpeed(exercise: Exercise) {
       isOn
         ? {
             step: stepBpm / exercise.bpm,
-            rounds,
+            rounds: rounds * playsPerRound(exercise),
             max: targetBpm / exercise.bpm,
           }
         : undefined,

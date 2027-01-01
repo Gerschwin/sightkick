@@ -40,6 +40,18 @@ describe('fitZoom', () => {
     ).toBeCloseTo(0.8);
   });
 
+  it('fits the whole of a sheet that stays put', () => {
+    expect(fitZoom({ ...ROOMY, stillWidth: 1500 }).fit).toBeCloseTo(1.2);
+    expect(fitZoom({ ...ROOMY, stillWidth: 2400 }).fit).toBeCloseTo(0.75);
+    expect(
+      fitZoom({
+        ...ROOMY,
+        natural: { width: 0, height: 300 },
+        stillWidth: 500,
+      }).fit,
+    ).toBe(1.6);
+  });
+
   it('stays within sensible sizes, and leaves an unmeasured page alone', () => {
     expect(
       fitZoom({ ...ROOMY, barWidth: 0, natural: { width: 0, height: 100 } })

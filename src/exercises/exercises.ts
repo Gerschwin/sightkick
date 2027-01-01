@@ -23,34 +23,35 @@ const fill = (bar: ExerciseBar): ExerciseBar[] => [
   ROCK,
   bar,
 ];
+// Two bars each, so that all of one can stay in view while it goes round.
 const RUDIMENTS: Omit<Exercise, 'group'>[] = [
   {
     id: 'single-stroke-roll',
     name: 'Single stroke roll',
     description: 'Hands take turns. Keep both sounding the same.',
     bpm: 80,
-    bars: times(4, snare('xxxx xxxx xxxx xxxx', 'RLRL RLRL RLRL RLRL')),
+    bars: times(2, snare('xxxx xxxx xxxx xxxx', 'RLRL RLRL RLRL RLRL')),
   },
   {
     id: 'double-stroke-roll',
     name: 'Double stroke roll',
     description: 'Two with each hand. The second is the one that gets lost.',
     bpm: 70,
-    bars: times(4, snare('xxxx xxxx xxxx xxxx', 'RRLL RRLL RRLL RRLL')),
+    bars: times(2, snare('xxxx xxxx xxxx xxxx', 'RRLL RRLL RRLL RRLL')),
   },
   {
     id: 'triple-stroke-roll',
     name: 'Triple stroke roll',
     description: 'Three with each hand, as triplets.',
     bpm: 70,
-    bars: times(4, snare('xxx xxx xxx xxx', 'RRR LLL RRR LLL')),
+    bars: times(2, snare('xxx xxx xxx xxx', 'RRR LLL RRR LLL')),
   },
   {
     id: 'single-paradiddle',
     name: 'Single paradiddle',
     description: 'Two singles and a double, so the leading hand swaps.',
     bpm: 75,
-    bars: times(4, snare('Xxxx Xxxx Xxxx Xxxx', 'RLRR LRLL RLRR LRLL')),
+    bars: times(2, snare('Xxxx Xxxx Xxxx Xxxx', 'RLRR LRLL RLRR LRLL')),
   },
   {
     id: 'double-paradiddle',
@@ -58,25 +59,19 @@ const RUDIMENTS: Omit<Exercise, 'group'>[] = [
     description: 'Four singles and a double, six to a beat.',
     bpm: 50,
     bars: times(
-      4,
+      2,
       snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'RLRLRR LRLRLL RLRLRR LRLRLL'),
     ),
   },
   {
     id: 'paradiddle-diddle',
     name: 'Paradiddle-diddle',
-    description: 'Always leads with the same hand. Two bars each way.',
+    description: 'Always leads with the same hand, so practise it both ways.',
     bpm: 50,
-    bars: [
-      ...times(
-        2,
-        snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'RLRRLL RLRRLL RLRRLL RLRRLL'),
-      ),
-      ...times(
-        2,
-        snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'LRLLRR LRLLRR LRLLRR LRLLRR'),
-      ),
-    ],
+    bars: times(
+      2,
+      snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'RLRRLL RLRRLL RLRRLL RLRRLL'),
+    ),
   },
   {
     id: 'five-stroke-roll',
@@ -84,7 +79,7 @@ const RUDIMENTS: Omit<Exercise, 'group'>[] = [
     description: 'Two quick doubles into an accent.',
     bpm: 50,
     bars: times(
-      4,
+      2,
       snare(
         'xxxxX--- xxxxX--- xxxxX--- xxxxX---',
         'RRLLR--- LLRRL--- RRLLR--- LLRRL---',
@@ -97,7 +92,7 @@ const RUDIMENTS: Omit<Exercise, 'group'>[] = [
     description: 'Three quick doubles into an accent on the next beat.',
     bpm: 60,
     bars: times(
-      2,
+      1,
       snare('xxxxxx X----- xxxxxx X-----', 'RRLLRR L----- RRLLRR L-----'),
       snare('xxxxxx X----- xxxxxx X-----', 'LLRRLL R----- LLRRLL R-----'),
     ),
@@ -107,21 +102,21 @@ const RUDIMENTS: Omit<Exercise, 'group'>[] = [
     name: 'Flam',
     description: 'A soft stroke just before the main one, swapping hands.',
     bpm: 70,
-    bars: times(4, snare('ffff', 'RLRL')),
+    bars: times(2, snare('ffff', 'RLRL')),
   },
   {
     id: 'flam-accent',
     name: 'Flam accent',
     description: 'A flam to start each triplet, leading with each hand.',
     bpm: 65,
-    bars: times(4, snare('Fxx Fxx Fxx Fxx', 'RLR LRL RLR LRL')),
+    bars: times(2, snare('Fxx Fxx Fxx Fxx', 'RLR LRL RLR LRL')),
   },
   {
     id: 'single-drag-tap',
     name: 'Single drag tap',
     description: 'Two soft strokes into a tap, then an accent.',
     bpm: 65,
-    bars: times(4, snare('dXdX dXdX', 'RLLR RLLR')),
+    bars: times(2, snare('dXdX dXdX', 'RLLR RLLR')),
   },
 ];
 const GROOVES: Omit<Exercise, 'group'>[] = [

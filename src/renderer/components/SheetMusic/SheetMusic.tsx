@@ -22,13 +22,15 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { GridLabels } from './GridLabels';
-import { PLAYHEAD_LEFT } from './constants';
+import { PLAYHEAD_LEFT, STILL_GRID_MARGIN, STILL_MARGIN } from './constants';
 import { IconButton } from '../IconButton';
 import { getScrollParent } from '../../services/engine/helpers';
 
 export interface SheetMusicProps {
   engine: Engine | undefined;
   layout?: SheetLayout;
+  /** Keeps a scrolling layout where it is, and moves the playhead instead. */
+  isStill?: boolean;
   /** Says so beneath the grid, where the hands are only suggested. */
   areHandsGuessed?: boolean;
   playheadPosition?: PlayheadPosition;
@@ -50,6 +52,7 @@ export interface SheetMusicProps {
 export function SheetMusic({
   engine,
   layout = 'Page',
+  isStill = false,
   areHandsGuessed,
   playheadPosition = 'Left',
   songData,
@@ -232,7 +235,7 @@ export function SheetMusic({
       className="absolute top-0 z-1 pointer-events-none shadow-accent-button will-change-transform"
       style={{
         display: 'none',
-        left: isScrolling ? playheadLeft : 0,
+        left: isScrolling && !isStill ? playheadLeft : 0,
       }}
     >
       <div
@@ -280,20 +283,34 @@ export function SheetMusic({
             )
           }
         >
-          <div className="relative z-0">
+          <div
+            className={cn('relative z-0', isStill && 'w-max mx-auto')}
+            style={
+              isStill
+                ? {
+                    paddingLeft: isGrid ? STILL_GRID_MARGIN : STILL_MARGIN,
+                    paddingRight: STILL_MARGIN,
+                  }
+                : undefined
+            }
+          >
             <div
-              ref={trackRef}
+              ref={isStill ? undefined : trackRef}
               data-testid="scrolling-track"
-              className="relative w-max will-change-transform"
-              style={{ left: playheadLeft }}
+              className={cn(
+                'relative w-max',
+                !isStill && 'will-change-transform',
+              )}
+              style={{ left: isStill ? 0 : playheadLeft }}
             >
               <div
                 ref={vexflowContainerRef}
                 className="pointer-events-none **:pointer-events-none"
               />
               {measureHighlights}
+              {isStill && cursor}
             </div>
-            {cursor}
+            {!isStill && cursor}
             {isGrid && (
               <GridLabels renderData={renderData} enableColors={enableColors} />
             )}

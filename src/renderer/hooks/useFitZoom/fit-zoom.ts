@@ -8,6 +8,8 @@ export const MAX_ZOOM_SETTING = 2;
 // The bigger the staff, the further it moves with each picture on the screen,
 // and much beyond this it looks jerky at 60 Hz however even the movement is.
 const MAX_FIT = 1.15;
+// A staff that stays put can't look jerky, but shouldn't be huge either.
+const MAX_STILL_FIT = 1.6;
 const MAX_ZOOM = 3;
 const BARS_AHEAD = 2;
 
@@ -23,6 +25,8 @@ interface FitZoomParams {
   barWidth: number;
   /** Where the playhead sits, from 0 at the left to 1 at the right. */
   playhead: number;
+  /** The width of a sheet that stays put, all of which has to fit. */
+  stillWidth?: number;
 }
 
 export function averageBarWidth(renderData: RenderData[]): number {
@@ -48,6 +52,7 @@ export function fitZoom({
   natural,
   barWidth,
   playhead,
+  stillWidth,
 }: FitZoomParams): FitZoom {
   if (natural.height <= 0 || available.height <= 0) {
     return { fit: 1, max: MAX_ZOOM };
@@ -57,10 +62,16 @@ export function fitZoom({
     Math.min(
       available.height / natural.height,
       natural.width > 0 ? available.width / natural.width : Infinity,
+      stillWidth ? available.width / stillWidth : Infinity,
     ),
     MIN_ZOOM,
     MAX_ZOOM,
   );
+
+  if (stillWidth) {
+    return { fit: Math.min(max, MAX_STILL_FIT), max };
+  }
+
   const twoBars =
     barWidth > 0
       ? (available.width * (1 - playhead)) / (barWidth * BARS_AHEAD)

@@ -7,7 +7,8 @@ import {
   faPlay,
 } from '@fortawesome/free-solid-svg-icons';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Exercise, findExercise } from '../../../exercises';
+import { Hand } from '../../../chart-parser/sticking';
+import { Exercise, findExercise, swapHands } from '../../../exercises';
 import { AudioVolume } from '../../components/AudioVolume';
 import { ClickControls } from '../../components/ClickControls';
 import { CountIn } from '../../components/CountIn';
@@ -15,23 +16,34 @@ import { DrumKit } from '../../components/DrumKit';
 import { FullScreenButton } from '../../components/FullScreenButton';
 import { SettingsButton } from '../../components/SettingsButton';
 import { SheetMusic } from '../../components/SheetMusic';
-import { PLAYHEAD_LEFT } from '../../components/SheetMusic/constants';
+import {
+  PLAYHEAD_LEFT,
+  STILL_GRID_MARGIN,
+  STILL_MARGIN,
+} from '../../components/SheetMusic/constants';
 import { TimingDial } from '../../components/TimingDial';
 import { useInput } from '../../context/InputContext';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
 import { useEngine } from '../../hooks/useEngine';
-import { useExerciseSpeed, useFollowSpeed } from '../../hooks/useExerciseSpeed';
+import {
+  playsPerRound,
+  useExerciseSpeed,
+  useFollowSpeed,
+} from '../../hooks/useExerciseSpeed';
 import { useFitZoom } from '../../hooks/useFitZoom';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useMuteToggle } from '../../hooks/useMuteToggle';
 import { usePersisted } from '../../hooks/usePersisted';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
+import { usePracticeTimer } from '../../hooks/usePracticeTimer';
 import { useSheetMusic } from '../../hooks/useSheetMusic';
 import { MODE_POLICIES } from '../../modes';
 import { TrackConfig } from '../../services/audio-player';
 import { DRUM_SOUNDS_TRACK } from '../../services/exercise-player';
 import { isScrollingLayout, PracticeRange } from '../../types';
 import { SpeedControls } from './SpeedControls';
+import { StartingHand } from './StartingHand';
+import { TimerControls } from './TimerControls';
 import { useExerciseMusic } from './useExerciseMusic';
 
 // The player makes its own sound, but the engine waits for something to play.
@@ -70,6 +82,19 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     stemDirection,
   } = useSongViewSettings();
   const isScrolling = isScrollingLayout(sheetLayout);
+  const isRudiment = exercise.group === 'Rudiments';
+  // A rudiment is the same over and over, so there is nothing to scroll to.
+  const isStill = isScrolling && isRudiment;
+  const [startingHand, setStartingHand] = usePersisted<Hand>(
+    'exercises.startingHand',
+    'right',
+  );
+  const written = useMemo(
+    () =>
+      isRudiment && startingHand === 'left' ? swapHands(exercise) : exercise,
+    [exercise, isRudiment, startingHand],
+  );
+  const barCount = exercise.bars.length;
   const speed = useExerciseSpeed(exercise);
   const { bpmRef } = speed;
   const initialSpeed = useCallback(
@@ -78,6 +103,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   );
   const { fileData, extras, createPlayer } = useExerciseMusic(
     exercise,
+    written,
     isScrolling,
     initialSpeed,
   );
@@ -98,6 +124,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
       layout: sheetLayout,
       needsSticking: showDrumKit && isScrolling,
       extras,
+      barCount: isStill ? barCount : undefined,
     });
   const measures = useMemo(
     () => renderData.map(({ measure }) => measure),
@@ -112,7 +139,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     countInBeat,
     countInBeatMs,
     playbackSpeed,
-    round,
+    round: plays,
     play,
     pause,
     cancel,
@@ -135,6 +162,8 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     mapping: inputMapping,
     onEnded: ignore,
   });
+  const round = Math.floor(plays / playsPerRound(exercise));
+  const timer = usePracticeTimer(isPlaying, pause);
   const changeBpm = useFollowSpeed({
     exercise,
     speed,
@@ -143,7 +172,6 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     playbackSpeed,
     round,
   });
-  const barCount = exercise.bars.length;
   // Without the bars drawn only to show what comes round next.
   const ownBars = useMemo(
     () => renderData.slice(0, barCount),
@@ -239,6 +267,16 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     masterVolume,
   ]);
 
+  const stillWidth = useMemo(() => {
+    const last = renderData[renderData.length - 1];
+
+    return isStill && last
+      ? last.stave.getX() +
+          last.stave.getWidth() +
+          (sheetLayout === 'Grid' ? STILL_GRID_MARGIN : STILL_MARGIN) +
+          STILL_MARGIN
+      : undefined;
+  }, [isStill, renderData, sheetLayout]);
   const {
     zoom: sheetZoom,
     maxSetting: maxZoom,
@@ -250,6 +288,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     zoom,
     renderData,
     playhead: PLAYHEAD_LEFT[playheadPosition],
+    stillWidth,
   });
   // A page is for reading ahead, which takes the room a kit would.
   const shownKit = showDrumKit && isScrolling ? sticking : undefined;
@@ -354,7 +393,16 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
         round={round}
         hasDrumSounds={hasDrumSounds}
         onDrumSoundsChange={setHasDrumSounds}
-      />
+      >
+        {isRudiment && (
+          <StartingHand hand={startingHand} onChange={setStartingHand} />
+        )}
+        <TimerControls
+          settings={timer.settings}
+          onChange={timer.setSettings}
+          secondsLeft={timer.secondsLeft}
+        />
+      </SpeedControls>
 
       <div className="relative grow flex min-h-0">
         <Layout.Content
@@ -370,6 +418,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
               <SheetMusic
                 engine={engine}
                 layout={sheetLayout}
+                isStill={isStill}
                 playheadPosition={playheadPosition}
                 isLooping={isLooping}
                 renderData={renderData}

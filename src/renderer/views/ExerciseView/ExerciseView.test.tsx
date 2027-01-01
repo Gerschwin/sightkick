@@ -61,6 +61,7 @@ describe('practising exercises', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -69,7 +70,7 @@ describe('practising exercises', () => {
 
     expect(screen.getAllByText('Single paradiddle')).not.toHaveLength(0);
     expect(bpm().value).toBe('75');
-    expect(screen.getAllByTestId('measure-overlay')).toHaveLength(4);
+    expect(screen.getAllByTestId('measure-overlay')).toHaveLength(2);
     expect(document.querySelector('.vf-hands')?.textContent).toBe(
       'RLRRLRLLRLRRLRLL',
     );
@@ -130,6 +131,100 @@ describe('practising exercises', () => {
     );
     // The choice stands, for starting again next time.
     expect(records()['four-on-the-floor'].bpm).toBe(240);
+  });
+
+  it.each(['Scrolling', 'Grid'])(
+    'keeps a rudiment in place in the %s layout, with nothing past the end',
+    async (layout) => {
+      localStorage.setItem('settings.sheetLayout', `"${layout}"`);
+      await openExercise('single-paradiddle');
+      expect(screen.getAllByTestId('measure-overlay')).toHaveLength(2);
+
+      const track = screen.getByTestId('scrolling-track');
+      const cursor = screen.getByTestId('playhead-cursor');
+      const cursorX = () =>
+        Number(/translate3d\((-?[\d.]+)px/.exec(cursor.style.transform)?.[1]);
+
+      typeInto('exercise-bpm', '120');
+      await act(async () => click('play-toggle'));
+
+      // Two bars at 120 take four seconds.
+      const seen: number[] = [];
+
+      for (let i = 0; i < 60; i++) {
+        await playFor(0.1);
+        seen.push(cursorX());
+      }
+
+      expect(track.style.transform).toBe('');
+
+      const turns = seen.flatMap((x, i) =>
+        i > 0 && x < seen[i - 1] ? [i] : [],
+      );
+      const perStep = seen[11] - seen[10];
+      const width = seen[turns[0] - 1] - seen[turns[0]];
+
+      expect(turns).toHaveLength(1);
+      // It gets to within a step of the end before it goes back to the start.
+      expect(width).toBeGreaterThan(perStep * 38);
+    },
+  );
+
+  it('swaps the hands to start with the left, without stopping', async () => {
+    await openExercise('single-paradiddle');
+    await act(async () => click('play-toggle'));
+    await playFor(0.3);
+    await act(async () => click('starting-hand-left'));
+
+    expect(document.querySelector('.vf-hands')?.textContent).toBe(
+      'LRLLRLRRLRLLRLRR',
+    );
+    expect(screen.getByTestId('play-toggle')).toHaveAccessibleName('Pause');
+
+    click('back-button');
+    await act(async () => click('exercise-flam'));
+    expect(document.querySelector('.vf-hands')?.textContent).toBe('rLlRrLlR');
+    click('back-button');
+    await act(async () => click('exercise-basic-rock'));
+    expect(screen.queryByTestId('starting-hand-left')).toBeNull();
+  });
+
+  it('counts a short exercise twice for a round', async () => {
+    localStorage.setItem(
+      'exercises.speedBuilder',
+      JSON.stringify({ isOn: true, stepBpm: 10, rounds: 1 }),
+    );
+    await openExercise('single-stroke-roll');
+    typeInto('exercise-bpm', '240');
+    typeInto('speed-builder-target', '260');
+    await act(async () => click('play-toggle'));
+    await playFor(3);
+    expect(bpm().value).toBe('240');
+    await playFor(1.3);
+    expect(bpm().value).toBe('250');
+  });
+
+  it('stops when the timer runs out', async () => {
+    let now = 0;
+
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    localStorage.setItem(
+      'exercises.timer',
+      JSON.stringify({ isOn: true, minutes: 1 }),
+    );
+    await openExercise('basic-rock');
+    expect(screen.getByTestId('timer-left')).toHaveTextContent('1:00 left');
+
+    await act(async () => click('play-toggle'));
+    await playFor(0.3);
+    now += 50_000;
+    await playFor(0.3);
+    expect(screen.getByTestId('timer-left')).toHaveTextContent('0:10 left');
+
+    now += 11_000;
+    await playFor(0.3);
+    expect(screen.getByTestId('timer-left')).toHaveTextContent("Time's up");
+    expect(screen.getByTestId('play-toggle')).toHaveAccessibleName('Play');
   });
 
   it('shows the way round on a scrolling staff, without looping it', async () => {

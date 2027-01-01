@@ -67,6 +67,12 @@ export class Engine {
         this.judge.rewindTo(tick);
         this.timing.rewindTo(tick);
       },
+      onClockHeld: () => {
+        // A scrolling staff moves by itself.
+        if (this.renderer.hasMovingCursor) {
+          this.renderFrame();
+        }
+      },
     });
     this.timeUnsub = this.transport.timeStore.subscribe(this.handleFrame);
     this.transportUnsub = this.transport.subscribe(this.handleTransportChange);
@@ -144,6 +150,7 @@ export class Engine {
   setLoopRegion(region: LoopRegion | undefined): void {
     this.loopRegion = region;
     this.judge.setLoopRegion(region);
+    this.renderer.setLoopRegion(region);
     this.transport.setLoopRegion(region);
   }
 
