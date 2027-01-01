@@ -25,7 +25,8 @@ export type ExerciseDrum = (typeof EXERCISE_DRUMS)[number];
 
 /**
  * A bar as one row of characters per drum, all the same length, so a character
- * is an equal share of the bar. Spaces are only for reading.
+ * is an equal share of the bar, or of its beat if `beats` is there. Spaces are
+ * only for reading.
  *
  * `x` hit, `X` accent, `g` ghost note, `f` flam, `F` accented flam, `d` drag,
  * `D` accented drag, `-` nothing.
@@ -36,6 +37,8 @@ export interface ExerciseBar extends Partial<Record<ExerciseDrum, string>> {
    * played by the right hand and drums by the left.
    */
   hands?: string;
+  /** How many characters each beat has, where they aren't all the same. */
+  beats?: number[];
 }
 
 export interface Exercise {

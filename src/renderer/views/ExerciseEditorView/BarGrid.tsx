@@ -1,16 +1,18 @@
 import { Fragment, RefObject } from 'react';
-import { range } from 'es-toolkit';
 import { Button, Select } from 'antd';
 import {
+  beatsOf,
   countLabel,
   DIVISIONS,
+  evenBeats,
   EXERCISE_DRUMS,
   ExerciseBar,
   ExerciseDrum,
   handAt,
   markAt,
   MARKS,
-  slotsOf,
+  Place,
+  placesOf,
 } from '../../../exercises';
 import { cn } from '../../cn';
 import { KIT_ELEMENTS } from '../../constants';
@@ -31,13 +33,17 @@ interface Props {
   /** Just before the menu opens. */
   onMenu: (cell: Cell) => void;
   onSwapHand: (slot: number) => void;
-  onDivisionChange: (slots: number) => void;
+  onBeatsChange: (beats: number[]) => void;
   onRepeat: () => void;
   onClear: () => void;
   onRemove: () => void;
 }
 
 const LABEL_WIDTH = 76;
+const OPTIONS = DIVISIONS.map(({ slots, name }) => ({
+  value: slots,
+  label: name,
+}));
 const LETTERS: Record<string, string> = { f: 'f', F: 'f', d: 'd', D: 'd' };
 
 export const nameOfDrum = (drum: ExerciseDrum) =>
@@ -69,18 +75,17 @@ export function BarGrid({
   onClick,
   onMenu,
   onSwapHand,
-  onDivisionChange,
+  onBeatsChange,
   onRepeat,
   onClear,
   onRemove,
 }: Props) {
-  const slots = slotsOf(bar);
-  const perBeat = slots / 4;
-  const place = (slot: number) =>
-    `${Math.floor(slot / perBeat) + 1}${
-      slot % perBeat
-        ? ` ${countLabel(slots, slot) || `+${slot % perBeat}`}`
-        : ''
+  const beats = beatsOf(bar);
+  const places = placesOf(bar);
+  const isMixed = new Set(beats).size > 1;
+  const nameOfPlace = (place: Place) =>
+    `${place.beat + 1}${
+      place.part > 0 ? ` ${countLabel(place) || `+${place.part}`}` : ''
     }`;
 
   return (
@@ -95,12 +100,10 @@ export function BarGrid({
           size="small"
           aria-label={`How bar ${index + 1} is split`}
           data-testid={`division-${index}`}
-          value={slots}
-          onChange={onDivisionChange}
-          options={DIVISIONS.map(({ slots: value, name }) => ({
-            value,
-            label: name,
-          }))}
+          value={isMixed ? undefined : beats[0]}
+          placeholder="Mixed"
+          onChange={(slots: number) => onBeatsChange(evenBeats(slots))}
+          options={OPTIONS}
           className="w-36"
         />
         <Button
@@ -128,23 +131,52 @@ export function BarGrid({
         <div
           className="grid"
           style={{
-            gridTemplateColumns: `${LABEL_WIDTH}px repeat(${slots}, minmax(0, 1fr))`,
+            // Beats are as wide as each other, however many boxes they have.
+            gridTemplateColumns: [
+              `${LABEL_WIDTH}px`,
+              ...places.map(({ parts }) => `minmax(0, ${24 / parts}fr)`),
+            ].join(' '),
           }}
         >
           <div />
-          {range(slots).map((slot) => (
+          {beats.map((slots, beat) => (
+            <div
+              key={beat}
+              className="min-w-0 px-0.5 pb-1"
+              style={{ gridColumn: `span ${slots}` }}
+            >
+              <Select
+                size="small"
+                variant="filled"
+                aria-label={`How beat ${beat + 1} of bar ${index + 1} is split`}
+                data-testid={`division-${index}-${beat}`}
+                value={slots}
+                onChange={(value: number) =>
+                  onBeatsChange(
+                    beats.map((item, i) => (i === beat ? value : item)),
+                  )
+                }
+                options={OPTIONS}
+                popupMatchSelectWidth={false}
+                className="w-full"
+              />
+            </div>
+          ))}
+
+          <div />
+          {places.map((place, slot) => (
             <div
               key={slot}
               className={cn(
                 'h-5 text-center text-[11px] overflow-hidden',
-                slot % perBeat === 0
+                place.part === 0
                   ? 'text-text-body font-bold'
                   : 'text-text-faint',
               )}
             >
-              {slots > 16 && labelTooWide(slots, slot)
+              {place.parts > 4 && countLabel(place).length > 1
                 ? '·'
-                : countLabel(slots, slot)}
+                : countLabel(place)}
             </div>
           ))}
 
@@ -156,7 +188,7 @@ export function BarGrid({
               >
                 {nameOfDrum(drum)}
               </div>
-              {range(slots).map((slot) => {
+              {places.map((place, slot) => {
                 const mark = markAt(bar, drum, slot);
                 const name = MARKS.find((item) => item.mark === mark)?.name;
 
@@ -165,16 +197,14 @@ export function BarGrid({
                     key={slot}
                     type="button"
                     data-testid={`cell-${index}-${drum}-${slot}`}
-                    aria-label={`${nameOfDrum(drum)}, ${place(slot)}: ${
+                    aria-label={`${nameOfDrum(drum)}, ${nameOfPlace(place)}: ${
                       name ?? 'nothing'
                     }`}
                     onClick={() => onClick({ drum, slot })}
                     onContextMenu={() => onMenu({ drum, slot })}
                     className={cn(
                       'relative h-7 p-0 cursor-pointer border border-bg rounded-sm hover:bg-white/25',
-                      Math.floor(slot / perBeat) % 2 === 0
-                        ? 'bg-white/10'
-                        : 'bg-white/5',
+                      place.beat % 2 === 0 ? 'bg-white/10' : 'bg-white/5',
                     )}
                   >
                     {mark !== '-' && <Mark drum={drum} mark={mark} />}
@@ -187,7 +217,7 @@ export function BarGrid({
           <div className="h-7 flex items-center text-[13px] text-text-muted">
             Hands
           </div>
-          {range(slots).map((slot) => {
+          {places.map((place, slot) => {
             const hand = handAt(bar, slot);
 
             return hand && hand.letter !== 'both' ? (
@@ -195,7 +225,7 @@ export function BarGrid({
                 key={slot}
                 type="button"
                 data-testid={`hand-${index}-${slot}`}
-                aria-label={`Hand on ${place(slot)}: ${
+                aria-label={`Hand on ${nameOfPlace(place)}: ${
                   hand.letter === 'R' ? 'right' : 'left'
                 }`}
                 onClick={() => onSwapHand(slot)}
@@ -231,6 +261,3 @@ export function BarGrid({
     </section>
   );
 }
-
-const labelTooWide = (slots: number, slot: number) =>
-  countLabel(slots, slot).length > 1;

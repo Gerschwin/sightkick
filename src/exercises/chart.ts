@@ -1,3 +1,4 @@
+import { range } from 'es-toolkit';
 import {
   Hand,
   HandHint,
@@ -36,6 +37,17 @@ const CHART_CODES: Record<
   tom3: { note: 4, accent: 37, ghost: 43 },
 };
 const characters = (row: string) => [...row.replaceAll(' ', '')];
+
+/** When each of a bar's characters comes, from the start of the bar. */
+function slotTicks(bar: ExerciseBar, length: number): number[] {
+  return bar.beats
+    ? bar.beats.flatMap((slots, beat) =>
+        range(slots).map(
+          (slot) => beat * RESOLUTION + (slot * RESOLUTION) / slots,
+        ),
+      )
+    : range(length).map((slot) => (slot * BAR_TICKS) / length);
+}
 
 function handFor(
   drum: ExerciseDrum,
@@ -93,13 +105,15 @@ function barStrokes(bar: ExerciseBar, startTick: number): ExerciseStroke[] {
       .map(({ drum }) => drum);
 
   return rows
-    .flatMap(({ drum, hits }) =>
-      hits.flatMap((hit, index) =>
+    .flatMap(({ drum, hits }) => {
+      const ticks = slotTicks(bar, hits.length);
+
+      return hits.flatMap((hit, index) =>
         hit === '-'
           ? []
           : [
               {
-                tick: startTick + (index * BAR_TICKS) / hits.length,
+                tick: startTick + ticks[index],
                 drum,
                 hand: handFor(drum, hands[index], inHandsAt(index)),
                 isAccent: 'XFD'.includes(hit),
@@ -107,8 +121,8 @@ function barStrokes(bar: ExerciseBar, startTick: number): ExerciseStroke[] {
                 graceNotes: GRACE_NOTES[hit] ?? 0,
               },
             ],
-      ),
-    )
+      );
+    })
     .sort((a, b) => a.tick - b.tick);
 }
 
@@ -262,7 +276,8 @@ export function exerciseHandLabels(
 ): Map<number, string> {
   return new Map(
     strokes.flatMap(({ tick, hand, graceNotes }): [number, string][] => {
-      const { hands } = bars[Math.floor(tick / BAR_TICKS)];
+      const bar = bars[Math.floor(tick / BAR_TICKS)];
+      const { hands } = bar;
 
       if (!hand || !hands) {
         return [];
@@ -270,7 +285,7 @@ export function exerciseHandLabels(
 
       const letters = characters(hands);
       const letter =
-        letters[Math.round(((tick % BAR_TICKS) / BAR_TICKS) * letters.length)];
+        letters[slotTicks(bar, letters.length).indexOf(tick % BAR_TICKS)];
 
       if (letter === '-') {
         return [];

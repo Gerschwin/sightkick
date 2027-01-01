@@ -24,7 +24,8 @@ import {
   useParams,
 } from 'react-router-dom';
 import {
-  changeDivision,
+  beatsOf,
+  changeBeats,
   copyExercise,
   emptyBar,
   ExerciseBar,
@@ -38,7 +39,6 @@ import {
   nextMark,
   OwnExercise,
   setMark,
-  slotsOf,
   swapHandAt,
   toExercise,
 } from '../../../exercises';
@@ -323,7 +323,7 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
             disabled={bars.length >= MAX_BARS}
             onClick={() =>
               updateMusic({
-                bars: [...bars, emptyBar(slotsOf(bars[bars.length - 1]))],
+                bars: [...bars, emptyBar(beatsOf(bars[bars.length - 1]))],
               })
             }
           >
@@ -377,8 +377,8 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
                 }
                 onMenu={(cell) => aimMenu({ ...cell, bar: index })}
                 onSwapHand={(slot) => changeBar(index, swapHandAt(bar, slot))}
-                onDivisionChange={(slots) =>
-                  changeBar(index, changeDivision(bar, slots))
+                onBeatsChange={(beats) =>
+                  changeBar(index, changeBeats(bar, beats))
                 }
                 onRepeat={() =>
                   updateMusic({
@@ -389,7 +389,7 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
                     ],
                   })
                 }
-                onClear={() => changeBar(index, emptyBar(slotsOf(bar)))}
+                onClear={() => changeBar(index, emptyBar(beatsOf(bar)))}
                 onRemove={() =>
                   updateMusic({ bars: bars.filter((_, i) => i !== index) })
                 }

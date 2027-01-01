@@ -175,6 +175,50 @@ describe('the exercise editor', () => {
     ]);
   });
 
+  it('splits one beat differently from the rest', async () => {
+    const pick = async (testId: string, name: string) => {
+      await act(async () => {
+        fireEvent.mouseDown(
+          screen.getByTestId(testId).querySelector('input') ??
+            screen.getByTestId(testId),
+        );
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      await act(async () => {
+        const options = [
+          ...document.querySelectorAll(
+            '.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option',
+          ),
+        ];
+
+        fireEvent.click(
+          options.filter((item) => item.textContent === name).pop()!,
+        );
+        await vi.advanceTimersByTimeAsync(500);
+      });
+    };
+
+    await openNew();
+    await click('cell-0-snare-0');
+    await pick('division-0-2', 'Triplets');
+
+    expect(saved()[0].bars[0].beats).toEqual([4, 4, 3, 4]);
+    expect(screen.getAllByTestId(/^cell-0-snare-/)).toHaveLength(15);
+    expect(screen.getByTestId('division-0')).toHaveTextContent('Mixed');
+    expect(screen.getByTestId('cell-0-snare-9')).toHaveAccessibleName(
+      'Snare, 3 trip: nothing',
+    );
+
+    await click('add-bar');
+    expect(saved()[0].bars[1].beats).toEqual([4, 4, 3, 4]);
+
+    await pick('division-0', 'Sextuplets');
+    expect(saved()[0].bars[0]).toEqual({
+      hands: '-'.repeat(24),
+      snare: `x${'-'.repeat(23)}`,
+    });
+  });
+
   it('takes in changes while it plays', async () => {
     const run = async (seconds: number) => {
       for (let passed = 0; passed < seconds; passed += 0.05) {

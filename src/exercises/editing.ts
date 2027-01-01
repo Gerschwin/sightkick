@@ -1,4 +1,4 @@
-import { range } from 'es-toolkit';
+import { range, sum } from 'es-toolkit';
 import { GROOVE_BARS } from './exercises';
 import {
   Exercise,
@@ -10,17 +10,17 @@ import {
 
 export const MAX_BARS = 4;
 
-/** How many equal parts a bar can be split into. */
+/** How many equal parts a beat can be split into. */
 export const DIVISIONS = [
-  { slots: 16, name: 'Sixteenths', labels: ['', 'e', '&', 'a'] },
-  { slots: 12, name: 'Triplets', labels: ['', 'trip', 'let'] },
+  { slots: 4, name: 'Sixteenths', labels: ['', 'e', '&', 'a'] },
+  { slots: 3, name: 'Triplets', labels: ['', 'trip', 'let'] },
   {
-    slots: 24,
+    slots: 6,
     name: 'Sextuplets',
     labels: ['', 'trip', 'let', '&', 'trip', 'let'],
   },
   {
-    slots: 32,
+    slots: 8,
     name: 'Thirty-seconds',
     labels: ['', '', 'e', '', '&', '', 'a', ''],
   },
@@ -52,9 +52,32 @@ export function marksFor(drum: ExerciseDrum) {
 /** The hands are always written out, if only as `-`, so they give the length. */
 export const slotsOf = (bar: ExerciseBar): number => bar.hands?.length ?? 16;
 
-export const emptyBar = (slots = 16): ExerciseBar => ({
-  hands: '-'.repeat(slots),
-});
+/** The same in every beat. */
+export const evenBeats = (slots: number): number[] => Array(BEATS).fill(slots);
+
+/** How many parts each beat is split into. */
+export const beatsOf = (bar: ExerciseBar): number[] =>
+  bar.beats ?? evenBeats(slotsOf(bar) / BEATS);
+
+export function emptyBar(beats = evenBeats(4)): ExerciseBar {
+  const hands = '-'.repeat(sum(beats));
+
+  return new Set(beats).size > 1 ? { hands, beats } : { hands };
+}
+
+export interface Place {
+  /** From 0, as is `part`. */
+  beat: number;
+  part: number;
+  /** How many of them there are in this beat. */
+  parts: number;
+}
+
+/** Where in the bar each character is. */
+export const placesOf = (bar: ExerciseBar): Place[] =>
+  beatsOf(bar).flatMap((parts, beat) =>
+    range(parts).map((part) => ({ beat, part, parts })),
+  );
 
 export const markAt = (bar: ExerciseBar, drum: ExerciseDrum, slot: number) =>
   bar[drum]?.[slot] ?? '-';
@@ -68,17 +91,14 @@ const handDrumsAt = (bar: ExerciseBar, slot: number) =>
 /** The soft strokes of a flam or drag take the other hand. */
 const handsNeeded = (bar: ExerciseBar, slot: number) =>
   handDrumsAt(bar, slot).reduce(
-    (sum, drum) => sum + (/[fFdD]/.test(markAt(bar, drum, slot)) ? 2 : 1),
+    (total, drum) => total + (/[fFdD]/.test(markAt(bar, drum, slot)) ? 2 : 1),
     0,
   );
 
-export function countLabel(slots: number, slot: number): string {
-  const labels = DIVISIONS.find((item) => item.slots === slots)?.labels ?? [''];
-  const perBeat = slots / BEATS;
-
-  return slot % perBeat === 0
-    ? `${slot / perBeat + 1}`
-    : labels[slot % perBeat] ?? '';
+export function countLabel({ beat, part, parts }: Place): string {
+  return part === 0
+    ? `${beat + 1}`
+    : DIVISIONS.find(({ slots }) => slots === parts)?.labels[part] ?? '';
 }
 
 /** What clicking a box turns it into. */
@@ -169,12 +189,19 @@ export function swapHandAt(bar: ExerciseBar, slot: number): ExerciseBar {
       };
 }
 
-/** Moves each stroke to the nearest place there is for it. */
-export function changeDivision(bar: ExerciseBar, slots: number): ExerciseBar {
-  const from = slotsOf(bar);
+/** Moves each stroke to the nearest place there is for it in its beat. */
+export function changeBeats(bar: ExerciseBar, beats: number[]): ExerciseBar {
+  const empty = emptyBar(beats);
+  const places = placesOf(empty);
 
-  return range(from).reduce((next, slot) => {
-    const to = Math.min(slots - 1, Math.round((slot * slots) / from));
+  return placesOf(bar).reduce((next, { beat, part, parts }, slot) => {
+    const nearest = Math.min(
+      beats[beat] - 1,
+      Math.round((part * beats[beat]) / parts),
+    );
+    const to = places.findIndex(
+      (place) => place.beat === beat && place.part === nearest,
+    );
     const moved = EXERCISE_DRUMS.reduce((result, drum) => {
       const mark = markAt(bar, drum, slot);
 
@@ -187,7 +214,7 @@ export function changeDivision(bar: ExerciseBar, slots: number): ExerciseBar {
     return hand === '-' || handDrumsAt(moved, to).length !== 1
       ? moved
       : { ...moved, hands: withCharacter(moved.hands ?? '', to, hand) };
-  }, emptyBar(slots));
+  }, empty);
 }
 
 /** Without the spaces, and split finely enough for the editor. */
@@ -197,12 +224,13 @@ function editableBar(bar: ExerciseBar): ExerciseBar {
   );
   const length = rows[0]?.[1].length ?? 16;
   const slots =
-    DIVISIONS.find((division) => division.slots % length === 0)?.slots ??
-    length;
+    DIVISIONS.map((division) => division.slots * BEATS).find(
+      (item) => item % length === 0,
+    ) ?? length;
   const gap = '-'.repeat(slots / length - 1);
 
   return {
-    ...emptyBar(slots),
+    ...emptyBar(evenBeats(slots / BEATS)),
     ...Object.fromEntries(
       rows.map(([name, row]) => [
         name,
@@ -278,6 +306,17 @@ export function toExercise({
   };
 }
 
+function hasKnownBeats(bar: ExerciseBar): boolean {
+  const beats: unknown = beatsOf(bar);
+
+  return (
+    Array.isArray(beats) &&
+    beats.length === BEATS &&
+    beats.every((beat) => DIVISIONS.some(({ slots }) => slots === beat)) &&
+    sum(beats) === slotsOf(bar)
+  );
+}
+
 /** Guards against anything unexpected in what was saved. */
 export function isOwnExercise(value: unknown): value is OwnExercise {
   const item = value as Partial<OwnExercise> | null;
@@ -293,7 +332,7 @@ export function isOwnExercise(value: unknown): value is OwnExercise {
     item.bars.every(
       (bar) =>
         typeof bar?.hands === 'string' &&
-        DIVISIONS.some(({ slots }) => slots === bar.hands?.length) &&
+        hasKnownBeats(bar) &&
         EXERCISE_DRUMS.every(
           (drum) =>
             bar[drum] === undefined || bar[drum].length === bar.hands?.length,

@@ -12,17 +12,20 @@ import {
   exerciseStrokes,
 } from './chart';
 import {
-  changeDivision,
+  beatsOf,
+  changeBeats,
   copyExercise,
   countLabel,
   DIVISIONS,
   emptyBar,
+  evenBeats,
   handAt,
   isEmpty,
   isOwnExercise,
   marksFor,
   newExercise,
   nextMark,
+  placesOf,
   setMark,
   slotsOf,
   swapHandAt,
@@ -128,13 +131,47 @@ describe('editing a bar', () => {
   });
 
   it('counts each way of splitting a bar', () => {
-    const counts = (slots: number) =>
-      range(slots / 4).map((slot) => countLabel(slots, slots / 4 + slot));
+    const counts = (...beats: number[]) =>
+      placesOf(emptyBar(beats)).map(countLabel).join(' ');
 
-    expect(counts(16)).toEqual(['2', 'e', '&', 'a']);
-    expect(counts(12)).toEqual(['2', 'trip', 'let']);
-    expect(counts(24)).toEqual(['2', 'trip', 'let', '&', 'trip', 'let']);
-    expect(counts(32)).toEqual(['2', '', 'e', '', '&', '', 'a', '']);
+    expect(counts(4, 4, 3, 3)).toBe('1 e & a 2 e & a 3 trip let 4 trip let');
+    expect(counts(6, 8, 4, 4)).toBe(
+      '1 trip let & trip let 2  e  &  a  3 e & a 4 e & a',
+    );
+  });
+
+  it('changes one beat and leaves the others alone', () => {
+    const bar = swapHandAt(
+      put(
+        emptyBar(),
+        ['snare', 0],
+        ['snare', 3, 'X'],
+        ['tom1', 8],
+        ['tom1', 11],
+        ['kick', 15],
+      ),
+      3,
+    );
+    const mixed = changeBeats(bar, [4, 4, 3, 4]);
+
+    expect(mixed).toMatchObject({
+      beats: [4, 4, 3, 4],
+      snare: 'x--X-----------',
+      tom1: '--------x-x----',
+      kick: '--------------x',
+      hands: '---R-----------',
+    });
+    expect(
+      exerciseStrokes([mixed]).map(({ tick, drum }) => `${tick} ${drum}`),
+    ).toEqual(['0 snare', '360 snare', '960 tom1', '1280 tom1', '1800 kick']);
+    // With nothing mixed any more, it is saved as it always was.
+    expect(changeBeats(mixed, evenBeats(4))).not.toHaveProperty('beats');
+  });
+
+  it('keeps the last stroke of a beat in that beat', () => {
+    const bar = put(emptyBar(evenBeats(8)), ['snare', 7], ['snare', 31]);
+
+    expect(changeBeats(bar, evenBeats(4)).snare).toBe('---x-----------x');
   });
 
   it('keeps strokes in place when splitting a bar more finely, and back', () => {
@@ -142,15 +179,15 @@ describe('editing a bar', () => {
       put(emptyBar(), ['snare', 0, 'F'], ['tom1', 3], ['kick', 12]),
       3,
     );
-    const fine = changeDivision(bar, 32);
+    const fine = changeBeats(bar, evenBeats(8));
 
     expect(fine.tom1?.[6]).toBe('x');
     expect(fine.hands).toHaveLength(32);
-    expect(changeDivision(fine, 16)).toEqual(bar);
+    expect(changeBeats(fine, evenBeats(4))).toEqual(bar);
 
     const beats = put(emptyBar(), ['snare', 4], ['snare', 8]);
 
-    expect(changeDivision(beats, 12).snare).toBe('---x--x-----');
+    expect(changeBeats(beats, evenBeats(3)).snare).toBe('---x--x-----');
   });
 });
 
@@ -222,13 +259,34 @@ describe('own exercises', () => {
     expect(labels(put(emptyBar(), ['hihat', 0], ['snare', 4]))).toEqual([]);
   });
 
-  it.each(DIVISIONS.map(({ slots }) => slots))(
-    'are written and played just as drawn, in %i parts',
-    (slots) => {
+  it('can only be split in ways there are', () => {
+    const withBeats = (beats: unknown, hands = '-'.repeat(14)) => ({
+      ...newExercise(),
+      bars: [{ hands, beats }],
+    });
+
+    expect(isOwnExercise(withBeats([4, 4, 3, 3]))).toBe(true);
+    [[4, 4, 3, 4], [4, 4, 6], [5, 3, 3, 3], 'x', null].forEach((beats) =>
+      expect(isOwnExercise(withBeats(beats))).toBe(false),
+    );
+  });
+
+  it.each([...DIVISIONS.map(({ slots }) => slots), 'mixed'] as const)(
+    'are written and played just as drawn, in %s parts',
+    (split) => {
       for (let seed = 1; seed <= 60; seed += 1) {
         const random = randomFrom(seed * 7919);
-        const bars = range(1 + random(3)).map(() =>
-          range(1 + random(slots * 2)).reduce((bar) => {
+        const bars = range(1 + random(3)).map(() => {
+          const empty = emptyBar(
+            range(4).map(() =>
+              split === 'mixed'
+                ? DIVISIONS[random(DIVISIONS.length)].slots
+                : split,
+            ),
+          );
+          const slots = slotsOf(empty);
+
+          return range(1 + random(slots * 2)).reduce((bar) => {
             const drum = EXERCISE_DRUMS[random(EXERCISE_DRUMS.length)];
             const marks = marksFor(drum);
 
@@ -237,8 +295,8 @@ describe('own exercises', () => {
               random(slots),
               marks[random(marks.length)].mark,
             ]);
-          }, emptyBar(slots)),
-        );
+          }, empty);
+        });
         const item = toExercise({ ...newExercise(), name: 'A "test"', bars });
         const strokes = exerciseStrokes(item.bars);
         const chart = parseChartFile(exerciseChart(item, strokes), 'chart', {
@@ -285,6 +343,20 @@ describe('own exercises', () => {
             )
             .sort(),
         );
+
+        expect(
+          item.bars.every(
+            (bar, i) => beatsOf(bar).join() === beatsOf(bars[i]).join(),
+          ),
+        ).toBe(true);
+
+        const labels = exerciseHandLabels(item.bars, strokes);
+        const letterCount = item.bars.reduce(
+          (total, { hands = '' }) => total + hands.replaceAll('-', '').length,
+          0,
+        );
+
+        expect(labels.size).toBe(letterCount);
 
         // Nobody has two of the same hand, and the kit agrees with the exercise.
         const inHand = strokes.filter(({ hand }) => hand);
