@@ -246,16 +246,11 @@ export function SheetMusic({
         left: isScrolling && !isStill ? playheadLeft : 0,
       }}
     >
-      {/* Easy to find again, while the line stays thin enough to play to. */}
-      <div
-        data-testid="playhead-glow"
-        className="absolute w-7 h-full left-1/2 -translate-x-1/2 bg-linear-to-r from-transparent via-accent-bright/40 to-transparent"
-      />
       <div
         className="absolute w-3 h-3 bg-accent-bright left-1/2 rounded-[3px]"
         style={{ transform: 'translateX(-50%) rotate(45deg)' }}
       />
-      <div className="absolute w-0.75 bg-accent-bright h-full rounded-[3px] left-1/2 -translate-x-1/2" />
+      <div className="absolute w-1 bg-accent-bright h-full rounded-[3px] left-1/2 -translate-x-1/2" />
     </div>
   );
 
