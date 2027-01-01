@@ -73,7 +73,7 @@ export function StaffPreview({ exercise }: { exercise: Exercise }) {
     <div
       ref={paperRef}
       data-testid="staff-preview"
-      className="rounded-[11px] bg-paper text-ink font-display px-6 pt-8 pb-2 overflow-x-auto"
+      className="shrink-0 rounded-[11px] bg-paper text-ink font-display px-6 pt-8 pb-2 overflow-x-auto"
     >
       <div
         ref={vexflowContainerRef}

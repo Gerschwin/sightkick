@@ -3,6 +3,7 @@ import { GROOVE_BARS } from './exercises';
 import {
   Exercise,
   EXERCISE_DRUMS,
+  EXERCISE_GROUPS,
   ExerciseBar,
   ExerciseDrum,
   OwnExercise,
@@ -261,6 +262,7 @@ export function copyExercise(exercise: Exercise): OwnExercise {
       .slice(hasGroove ? GROOVE_BARS.length : 0)
       .map(editableBar),
     hasGroove,
+    group: exercise.group,
   };
 }
 
@@ -291,6 +293,7 @@ export function toExercise({
   bpm,
   bars,
   hasGroove,
+  group,
 }: OwnExercise): Exercise {
   const length = `${bars.length} ${bars.length === 1 ? 'bar' : 'bars'}`;
 
@@ -298,7 +301,8 @@ export function toExercise({
     id,
     name,
     bpm,
-    group: 'My exercises',
+    group: EXERCISE_GROUPS.find((item) => item === group) ?? 'My exercises',
+    isOwn: true,
     description: hasGroove
       ? `Three bars of groove, then ${length}.`
       : `${length}.`,

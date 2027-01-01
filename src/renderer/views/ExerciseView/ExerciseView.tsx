@@ -97,14 +97,17 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     stemDirection,
   } = useSongViewSettings();
   const isScrolling = isScrollingLayout(sheetLayout);
-  const isOwn = exercise.group === 'My exercises';
-  const isRudiment =
-    exercise.group === 'Rudiments' || (isOwn && !movesAroundKit(exercise));
+  const { isOwn = false } = exercise;
+  // The player can list their own anywhere, so what they are is in the notes.
+  const isRudiment = isOwn
+    ? !movesAroundKit(exercise)
+    : exercise.group === 'Rudiments';
   // A rudiment is the same over and over, so there is nothing to scroll to.
   const isStill =
     isScrolling &&
-    (exercise.group.startsWith('Rudiments') ||
-      (isOwn && exercise.bars.length <= STILL_BARS));
+    (isOwn
+      ? exercise.bars.length <= STILL_BARS
+      : exercise.group.startsWith('Rudiments'));
   // A page is for reading ahead, which takes the room a kit would. On a single
   // drum the kit says nothing that the letters under the notes don't.
   const hasDrumKit = showDrumKit && isScrolling && movesAroundKit(exercise);

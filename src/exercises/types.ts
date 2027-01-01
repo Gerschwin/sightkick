@@ -49,6 +49,8 @@ export interface Exercise {
   /** The speed it starts at until the player picks their own. */
   bpm: number;
   bars: ExerciseBar[];
+  /** Made in the editor, whichever group it is in. */
+  isOwn?: boolean;
 }
 
 /** An exercise made in the editor, as it is saved. */
@@ -57,6 +59,8 @@ export interface OwnExercise extends Pick<Exercise, 'id' | 'name' | 'bpm'> {
   bars: ExerciseBar[];
   /** Whether three bars of groove come first, as in the fills. */
   hasGroove: boolean;
+  /** Where it is listed: with the rest of the player's own if not chosen. */
+  group?: ExerciseGroup;
 }
 
 export interface ExerciseStroke {

@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { range } from 'es-toolkit';
-import { App, Button, Dropdown, Input, Popconfirm, Switch } from 'antd';
+import { App, Button, Dropdown, Input, Popconfirm, Select, Switch } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
@@ -28,6 +28,7 @@ import {
   changeBeats,
   copyExercise,
   emptyBar,
+  EXERCISE_GROUPS,
   ExerciseBar,
   findExercise,
   GROOVE_BARS,
@@ -308,6 +309,20 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
             note. Right-click for flams and drags.
           </div>
           <div className="grow" />
+          <div className="flex items-center gap-2">
+            Section
+            <Select
+              aria-label="Section"
+              data-testid="exercise-group"
+              value={written.group}
+              onChange={(group) => update({ ...draft, group })}
+              options={EXERCISE_GROUPS.map((group) => ({
+                value: group,
+                label: group,
+              }))}
+              className="w-52"
+            />
+          </div>
           <label className="flex items-center gap-2">
             Three bars of groove first
             <Switch

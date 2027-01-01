@@ -24,7 +24,7 @@ import { useInputControls } from '../../hooks/useInputControls';
 import { useOwnExercises } from '../../hooks/useOwnExercises';
 
 const INTROS: Record<ExerciseGroup, string> = {
-  'My exercises': 'Ones you have made or changed yourself.',
+  'My exercises': 'Ones you have made and not put in a section below.',
   Rudiments: 'The building blocks of sticking. All on the snare.',
   'Rudiments around the kit': 'The same sticking, moving between the drums.',
   Grooves: 'Beats to settle into, from simple to busy.',
@@ -39,7 +39,7 @@ interface ExerciseCardProps {
 }
 
 function ExerciseCard({
-  exercise: { id, name, description, bpm },
+  exercise: { id, group, name, description, bpm, isOwn },
   record,
   isFocused,
   onOpen,
@@ -65,7 +65,16 @@ function ExerciseCard({
         isFocused && 'bg-accent-medium-bg border-accent-soft-border',
       )}
     >
-      <span className="text-text-body text-[16px] font-semibold">{name}</span>
+      <span className="flex items-start gap-2">
+        <span className="text-text-body text-[16px] font-semibold grow min-w-0 wrap-break-word">
+          {name}
+        </span>
+        {isOwn && group !== 'My exercises' && (
+          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs text-accent-bright border border-accent-soft-border">
+            Yours
+          </span>
+        )}
+      </span>
       <span className="text-text-muted text-sm grow">{description}</span>
       <span className="text-text-faint text-xs pt-1">
         {record?.bpm ?? bpm} BPM
@@ -78,10 +87,14 @@ function ExerciseCard({
 export function ExerciseListView() {
   const navigate = useNavigate();
   const { own } = useOwnExercises();
-  const exercises = useMemo(
-    () => [...own.map(toExercise), ...EXERCISES],
-    [own],
-  );
+  // In the order they are shown, which is the order the focus moves in.
+  const exercises = useMemo(() => {
+    const all = [...own.map(toExercise), ...EXERCISES];
+
+    return EXERCISE_GROUPS.flatMap((group) =>
+      all.filter((exercise) => exercise.group === group),
+    );
+  }, [own]);
   const { controlMapping } = useInput();
   const [records] = useExerciseRecords();
   const { state } = useLocation();

@@ -259,6 +259,22 @@ describe('own exercises', () => {
     expect(labels(put(emptyBar(), ['hihat', 0], ['snare', 4]))).toEqual([]);
   });
 
+  it('are filed with what they were copied from, or on their own', () => {
+    const own = newExercise();
+
+    expect(toExercise(own)).toMatchObject({
+      group: 'My exercises',
+      isOwn: true,
+    });
+    expect(toExercise({ ...own, group: 'Grooves' }).group).toBe('Grooves');
+    expect(toExercise({ ...own, group: 'Gone' as 'Fills' }).group).toBe(
+      'My exercises',
+    );
+    EXERCISES.forEach((item) =>
+      expect(toExercise(copyExercise(item)).group).toBe(item.group),
+    );
+  });
+
   it('can only be split in ways there are', () => {
     const withBeats = (beats: unknown, hands = '-'.repeat(14)) => ({
       ...newExercise(),

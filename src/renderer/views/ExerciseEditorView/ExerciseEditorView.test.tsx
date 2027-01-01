@@ -29,6 +29,25 @@ const choose = async (testId: string, item: string) => {
     await vi.advanceTimersByTimeAsync(500);
   });
 };
+const pick = async (testId: string, name: string) => {
+  await act(async () => {
+    fireEvent.mouseDown(
+      screen.getByTestId(testId).querySelector('input') ??
+        screen.getByTestId(testId),
+    );
+    await vi.advanceTimersByTimeAsync(500);
+  });
+  await act(async () => {
+    const options = [
+      ...document.querySelectorAll(
+        '.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option',
+      ),
+    ];
+
+    fireEvent.click(options.filter((item) => item.textContent === name).pop()!);
+    await vi.advanceTimersByTimeAsync(500);
+  });
+};
 
 describe('the exercise editor', () => {
   let audio: FakeAudioContext;
@@ -124,6 +143,46 @@ describe('the exercise editor', () => {
     expect(screen.getAllByTestId('measure-overlay')).toHaveLength(4);
   });
 
+  it('lists an exercise in the section it is put in, marked as your own', async () => {
+    const sectionOf = (id: string) =>
+      screen
+        .getByTestId(`exercise-${id}`)
+        .closest('section')
+        ?.querySelector('h2')?.textContent;
+
+    await openNew();
+    await click('cell-0-snare-0');
+    await click('cell-0-tom1-1');
+    await click('back-button');
+
+    const [{ id }] = saved();
+
+    expect(sectionOf(id)).toBe('My exercises');
+    expect(screen.queryByText('Yours')).toBeNull();
+
+    await click(`exercise-${id}`);
+    await click('edit-exercise');
+    await pick('exercise-group', 'Fills');
+    expect(saved()[0].group).toBe('Fills');
+
+    // It can still be edited, and comes before the built-in ones.
+    await click('practise');
+    expect(screen.getByTestId('edit-exercise')).toHaveTextContent('Edit');
+    await click('back-button');
+    expect(sectionOf(id)).toBe('Fills');
+    expect(screen.getByTestId(`exercise-${id}`)).toHaveTextContent('Yours');
+    expect(
+      screen
+        .getByTestId(`exercise-${id}`)
+        .closest('section')
+        ?.querySelector('button'),
+    ).toBe(screen.getByTestId(`exercise-${id}`));
+    expect(screen.getByTestId(`exercise-${id}`)).toHaveAttribute(
+      'data-focused',
+      'true',
+    );
+  });
+
   it('puts in flams from the menu, and turns down a third hand', async () => {
     await openNew();
     await choose('cell-0-snare-4', 'Flam');
@@ -176,28 +235,6 @@ describe('the exercise editor', () => {
   });
 
   it('splits one beat differently from the rest', async () => {
-    const pick = async (testId: string, name: string) => {
-      await act(async () => {
-        fireEvent.mouseDown(
-          screen.getByTestId(testId).querySelector('input') ??
-            screen.getByTestId(testId),
-        );
-        await vi.advanceTimersByTimeAsync(500);
-      });
-      await act(async () => {
-        const options = [
-          ...document.querySelectorAll(
-            '.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option',
-          ),
-        ];
-
-        fireEvent.click(
-          options.filter((item) => item.textContent === name).pop()!,
-        );
-        await vi.advanceTimersByTimeAsync(500);
-      });
-    };
-
     await openNew();
     await click('cell-0-snare-0');
     await pick('division-0-2', 'Triplets');
