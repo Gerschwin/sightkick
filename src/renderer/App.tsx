@@ -6,6 +6,7 @@ import { SongView } from './views/SongView';
 import { ExerciseListView } from './views/ExerciseListView';
 import { ExerciseEditorView } from './views/ExerciseEditorView';
 import { ExerciseView } from './views/ExerciseView';
+import { ProgressView } from './views/ProgressView';
 import { antdTheme } from './antdTheme';
 import { AppProvider } from './context/AppContext';
 import { InputProvider } from './context/InputContext';
@@ -53,6 +54,7 @@ export default function App() {
                         path="/exercises/:exerciseId/edit"
                         element={<ExerciseEditorView />}
                       />
+                      <Route path="/progress" element={<ProgressView />} />
                       <Route path="/" element={<SongListView />}>
                         <Route path=":id" element={<SongView />} />
                       </Route>

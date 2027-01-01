@@ -271,3 +271,19 @@ export type PracticeLogEntry =
       difficulty: Difficulty;
       score: ScoreData;
     };
+
+/** With when it was, as an ISO date. */
+export type PracticeHistoryEntry = PracticeLogEntry & { at: string };
+
+export interface CompletedSong {
+  /** What it is known by on every computer. */
+  key: string;
+  name: string;
+  artist: string;
+  scores: Partial<Record<Difficulty, ScoreData>>;
+}
+
+export interface Progress {
+  history: PracticeHistoryEntry[];
+  songs: CompletedSong[];
+}

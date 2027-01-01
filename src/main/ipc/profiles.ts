@@ -1,5 +1,5 @@
 import { dialog, ipcMain, IpcMainEvent, shell } from 'electron';
-import { PracticeLogEntry, StorageSchema } from '../../types';
+import { PracticeLogEntry, Progress, StorageSchema } from '../../types';
 import { appState } from '../AppState';
 import { songKey } from '../profiles';
 import { toSong } from '../util';
@@ -95,6 +95,41 @@ export function logPractice(_event: IpcMainEvent, entry: PracticeLogEntry) {
   }
 }
 
+/** Songs that aren't on this computer are named by what they are known by. */
+export function loadProgress(event: IpcMainEvent) {
+  try {
+    const stored = (appState.store.get('songs') ??
+      {}) as StorageSchema['songs'];
+    const byKey = new Map(
+      Object.values(stored).map((item) => {
+        const song = toSong(item);
+
+        return [songKey(song), song] as const;
+      }),
+    );
+    const progress: Progress = {
+      history: profiles().history(),
+      songs: [...profiles().scores()].map(([key, scores]) => {
+        const [name, artist] = key.split('|');
+        const song = byKey.get(key);
+
+        return {
+          key,
+          name: song?.name || name,
+          artist: song?.artist ?? artist ?? '',
+          scores,
+        };
+      }),
+    };
+
+    event.reply('load-progress', progress);
+  } catch (error) {
+    event.reply('load-progress', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 export function setupProfilesIpc() {
   ipcMain.on('list-profiles', listProfiles);
   ipcMain.on('create-profile', createProfile);
@@ -108,4 +143,5 @@ export function setupProfilesIpc() {
   );
   ipcMain.on('like-song', likeSong);
   ipcMain.on('log-practice', logPractice);
+  ipcMain.on('load-progress', loadProgress);
 }

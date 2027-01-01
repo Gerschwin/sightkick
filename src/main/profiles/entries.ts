@@ -1,4 +1,5 @@
 import { isEqual } from 'es-toolkit';
+import { Difficulty } from 'scan-chart';
 import { ScoreData } from '../../types';
 
 /** One thing that is remembered, and when it was last changed. */
@@ -44,6 +45,29 @@ export const likedKey = (song: string) => `liked:${song}`;
 
 export const scoreKey = (song: string, difficulty: string) =>
   `${SCORE}${difficulty}:${song}`;
+
+/** The best scores of every song that has any, by the song's key. */
+export function scoresOf(
+  entries: Entries,
+): Map<string, Partial<Record<Difficulty, ScoreData>>> {
+  const songs = new Map<string, Partial<Record<Difficulty, ScoreData>>>();
+
+  entries.forEach(({ value }, key) => {
+    if (!key.startsWith(SCORE) || value === null) {
+      return;
+    }
+
+    const [difficulty, ...rest] = key.slice(SCORE.length).split(':');
+    const song = rest.join(':');
+
+    songs.set(song, {
+      ...songs.get(song),
+      [difficulty]: value as ScoreData,
+    });
+  });
+
+  return songs;
+}
 
 const accuracyOf = ({ hitNotes = 0, totalNotes, falseHits }: ScoreData) =>
   hitNotes / Math.max(1, totalNotes + falseHits);

@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { Difficulty } from 'scan-chart';
 import {
   OpenProfile,
+  PracticeHistoryEntry,
   PracticeLogEntry,
   ProfileListing,
   ScoreData,
@@ -20,6 +21,7 @@ import {
   NAME,
   pick,
   scoreKey,
+  scoresOf,
   valuesOf,
 } from './entries';
 
@@ -82,6 +84,17 @@ function readEntries(file: string): Entries {
       ([, entry]) => typeof entry?.at === 'number' && 'value' in entry,
     ),
   );
+}
+
+/** Nothing for a line that is only half there, as while it is being synced. */
+function parseHistoryLine(line: string): PracticeHistoryEntry | undefined {
+  try {
+    const entry = JSON.parse(line) as PracticeHistoryEntry;
+
+    return Number.isNaN(Date.parse(entry.at)) ? undefined : entry;
+  } catch {
+    return undefined;
+  }
 }
 
 /** In one go, so that it is never half there. */
@@ -436,6 +449,28 @@ export class Profiles {
     } catch (error) {
       this.onSaveFailed(error);
     }
+  }
+
+  /** Everything that was played, on any computer, oldest first. */
+  history(): PracticeHistoryEntry[] {
+    if (!this.active) {
+      return [];
+    }
+
+    const folder = path.join(this.folder, this.active.id);
+
+    return fs
+      .readdirSync(folder)
+      .filter((name) => name.endsWith(HISTORY))
+      .flatMap((name) =>
+        fs.readFileSync(path.join(folder, name), 'utf-8').split('\n'),
+      )
+      .flatMap((line) => parseHistoryLine(line) ?? [])
+      .sort((a, b) => a.at.localeCompare(b.at));
+  }
+
+  scores() {
+    return scoresOf(this.active?.all ?? new Map());
   }
 
   /** Saves now what would have been saved in a moment. */

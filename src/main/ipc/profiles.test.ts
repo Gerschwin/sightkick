@@ -125,6 +125,50 @@ describe('profiles', () => {
     expect(Date.parse(lines[0].at)).not.toBeNaN();
   });
 
+  it('gathers progress from every computer', async () => {
+    const { profiles } = await ask(ipc.createProfile, 'Neil');
+    const folder = path.join(root, 'profiles', profiles[0].id);
+    const score = { hitNotes: 9, totalNotes: 10, falseHits: 0 };
+
+    fs.writeFileSync(
+      path.join(folder, 'other.json'),
+      JSON.stringify({
+        entries: { 'score:hard:else: where|band|me': { value: score, at: 1 } },
+      }),
+    );
+    fs.writeFileSync(
+      path.join(folder, 'other.history.jsonl'),
+      '{"at":"2020-01-01T00:00:00.000Z","kind":"song","song":"x||","seconds":9}\n{"at":"20',
+    );
+    ipc.openProfile(makeEvent() as never, profiles[0].id);
+    updateSong(
+      makeEvent() as never,
+      { id: 'abc', scoreData: { expert: score } } as never,
+    );
+    ipc.logPractice(makeEvent() as never, {
+      kind: 'result',
+      song: 'abc',
+      difficulty: 'expert',
+      score,
+    });
+
+    expect(await ask(ipc.loadProgress)).toEqual({
+      history: [
+        expect.objectContaining({ kind: 'song', seconds: 9 }),
+        expect.objectContaining({ kind: 'result', song: 'one||' }),
+      ],
+      songs: expect.arrayContaining([
+        { key: 'one||', name: 'One', artist: '', scores: { expert: score } },
+        {
+          key: 'else: where|band|me',
+          name: 'else: where',
+          artist: 'band',
+          scores: { hard: score },
+        },
+      ]),
+    });
+  });
+
   it('puts a deleted profile in the bin', async () => {
     const { profiles } = await ask(ipc.createProfile, 'Neil');
 

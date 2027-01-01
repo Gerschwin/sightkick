@@ -186,21 +186,25 @@ export function SongListView() {
           className="border-b border-divider p-4 z-10 flex flex-col gap-4"
           style={{ background: 'var(--gradient-header)' }}
         >
-          <div className="flex gap-2 items-center">
+          <div className="flex max-xl:flex-wrap gap-2 items-center">
             <SectionTabs section="songs" />
-            <SongFilter
-              nameFilter={nameFilter}
-              onChangeFilter={setNameFilter}
-              difficulty={difficulty}
-              setDifficulty={setDifficulty}
-              filteredSongsCount={
-                libraryMode === 'online' && onlineTotal !== undefined
-                  ? onlineTotal
-                  : filteredSongList.length
-              }
-              libraryMode={libraryMode}
-              onChangeLibraryMode={setLibraryMode}
-            />
+            {/* On a row of its own where there isn't room to type in it. */}
+            <div className="grow min-w-0 flex max-xl:order-last max-xl:basis-full">
+              <SongFilter
+                nameFilter={nameFilter}
+                onChangeFilter={setNameFilter}
+                difficulty={difficulty}
+                setDifficulty={setDifficulty}
+                filteredSongsCount={
+                  libraryMode === 'online' && onlineTotal !== undefined
+                    ? onlineTotal
+                    : filteredSongList.length
+                }
+                libraryMode={libraryMode}
+                onChangeLibraryMode={setLibraryMode}
+              />
+            </div>
+            <div className="grow xl:hidden" />
             <SortButton
               sort={sort}
               disabled={!sortAvailable}

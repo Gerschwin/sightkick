@@ -37,7 +37,8 @@ export type Channels =
   | 'open-profile'
   | 'save-profile-value'
   | 'profile-not-saved'
-  | 'log-practice';
+  | 'log-practice'
+  | 'load-progress';
 
 const electronHandler = {
   ipcRenderer: {
