@@ -711,6 +711,83 @@ describe('Transport', () => {
   });
 
   describe('loop region', () => {
+    const SONG = { startTick: 0, endTick: 3840 };
+    const SECOND_BAR = { startTick: 1920, endTick: 3840 };
+    const pauseAt = async (
+      { engine, player }: Awaited<ReturnType<typeof setup>>,
+      seconds: number,
+    ) => {
+      engine.play();
+      await flush();
+      player.currentTime = seconds;
+      engine.pause();
+    };
+
+    it('carries on from the paused bar when the whole song loops', async () => {
+      const test = await setup();
+
+      test.engine.setLoopRegion(SONG);
+      await pauseAt(test, 3);
+      test.engine.play();
+      await flush();
+
+      expect(test.player.start.mock.lastCall?.[0]).toBeCloseTo(2);
+    });
+
+    it('carries on from the paused bar inside a picked section', async () => {
+      const measures = [
+        ...MEASURES,
+        { startTick: 3840, endTick: 5760, timeSig: [4, 4], isCompound: false },
+      ] as unknown as Measure[];
+      const test = await setup({}, { measures });
+
+      test.engine.setLoopRegion({ startTick: 1920, endTick: 5760 });
+      await pauseAt(test, 5);
+      test.engine.play();
+      await flush();
+
+      expect(test.player.start.mock.lastCall?.[0]).toBeCloseTo(4);
+    });
+
+    it('starts a section picked while paused from its beginning', async () => {
+      const measures = [
+        ...MEASURES,
+        { startTick: 3840, endTick: 5760, timeSig: [4, 4], isCompound: false },
+      ] as unknown as Measure[];
+      const test = await setup({}, { measures });
+
+      await pauseAt(test, 5);
+      test.engine.setLoopRegion({ startTick: 1920, endTick: 5760 });
+      test.engine.play();
+      await flush();
+
+      expect(test.player.start.mock.lastCall?.[0]).toBeCloseTo(2);
+    });
+
+    it('starts the section when paused outside it', async () => {
+      const test = await setup();
+
+      test.engine.setLoopRegion(SECOND_BAR);
+      test.engine.seekSeconds(1);
+      test.engine.play();
+      await flush();
+
+      expect(test.player.start.mock.lastCall?.[0]).toBeCloseTo(2);
+    });
+
+    it('keeps the paused place when looping is switched off and on', async () => {
+      const test = await setup();
+
+      test.engine.setLoopRegion(SONG);
+      await pauseAt(test, 3);
+      test.engine.setLoopRegion(undefined);
+      test.engine.setLoopRegion(SONG);
+      test.engine.play();
+      await flush();
+
+      expect(test.player.start.mock.lastCall?.[0]).toBeCloseTo(2);
+    });
+
     it('repositions to the new loop start when the region jumps ahead while playing', async () => {
       const { engine, player } = await setup();
 

@@ -57,6 +57,8 @@ export class Transport {
   private songStartCtx: number | undefined;
   private raf: number | undefined;
   private loopRegion: LoopRegion | undefined;
+  /** A section was just picked, so play begins at its start. */
+  private isLoopFresh = false;
   private loopBeatOffset = 0;
   private playGeneration = 0;
   private pendingSpeed: number | undefined;
@@ -184,6 +186,8 @@ export class Transport {
     const active = this.state === 'playing' || this.state === 'counting-in';
 
     if (!active) {
+      this.isLoopFresh = !this.isWholeSong(region);
+
       return;
     }
 
@@ -199,6 +203,13 @@ export class Transport {
     }
 
     this.playFromTick(region.startTick);
+  }
+
+  private isWholeSong(region: LoopRegion): boolean {
+    return (
+      region.startTick === this.measures[0]?.startTick &&
+      region.endTick === this.measures[this.measures.length - 1]?.endTick
+    );
   }
 
   private syncPlayerLoop(): void {
@@ -239,8 +250,10 @@ export class Transport {
       return;
     }
 
-    if (this.loopRegion) {
-      this.playFromTick(this.loopRegion.startTick);
+    const region = this.loopRegion;
+
+    if (region && this.isLoopFresh) {
+      this.playFromTick(region.startTick);
 
       return;
     }
@@ -250,6 +263,13 @@ export class Transport {
       this.chart.resolution,
       this.chart.tempos,
     );
+
+    if (region && (tick < region.startTick || tick >= region.endTick)) {
+      this.playFromTick(region.startTick);
+
+      return;
+    }
+
     const measure = this.measures.find(
       (m) => tick >= m.startTick && tick < m.endTick,
     );
@@ -263,6 +283,7 @@ export class Transport {
     }
 
     this.playGeneration += 1;
+    this.isLoopFresh = false;
 
     const generation = this.playGeneration;
 
@@ -387,6 +408,7 @@ export class Transport {
     }
 
     this.playGeneration += 1;
+    this.isLoopFresh = false;
 
     const wasActive = this.state === 'playing' || this.state === 'counting-in';
 
