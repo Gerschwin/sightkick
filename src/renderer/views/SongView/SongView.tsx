@@ -511,7 +511,9 @@ export function SongView() {
         isTimingCalibrated={timingCalibrationMs !== 0}
       />
       <div
-        className="flex items-center p-4 gap-5"
+        // As tall as the header of the lists, whatever is in it, so that the
+        // buttons on the right stay where they are.
+        className="flex items-center h-18 shrink-0 px-4 gap-5"
         style={{ background: 'var(--gradient-header)' }}
       >
         <Button
@@ -634,34 +636,36 @@ export function SongView() {
             )}
           </div>
         )}
-        <FullScreenButton />
-        <SettingsButton
-          page="song-view"
-          maxZoom={maxZoom}
-          timing={gameMode === 'practice' ? engine?.timing : undefined}
-          volumeSliders={volumeSliders}
-          gameMode={gameMode}
-          clickControls={
-            <ClickControls
-              volume={clickVolume}
-              onVolumeChange={setClickVolume}
-              tone={clickTone}
-              onToneChange={setClickTone}
-            />
-          }
-          masterVolumeControl={
-            <AudioVolume
-              name="Master"
-              volume={masterVolume}
-              onChange={handleMasterChange}
-              canSolo={false}
-              onMuteClick={handleMasterMute}
-              isMuted={isMasterMuted}
-            />
-          }
-          onExportPdf={onExportPdf}
-          isExporting={isExporting}
-        />
+        <div className="flex items-center gap-2">
+          <FullScreenButton />
+          <SettingsButton
+            page="song-view"
+            maxZoom={maxZoom}
+            timing={gameMode === 'practice' ? engine?.timing : undefined}
+            volumeSliders={volumeSliders}
+            gameMode={gameMode}
+            clickControls={
+              <ClickControls
+                volume={clickVolume}
+                onVolumeChange={setClickVolume}
+                tone={clickTone}
+                onToneChange={setClickTone}
+              />
+            }
+            masterVolumeControl={
+              <AudioVolume
+                name="Master"
+                volume={masterVolume}
+                onChange={handleMasterChange}
+                canSolo={false}
+                onMuteClick={handleMasterMute}
+                isMuted={isMasterMuted}
+              />
+            }
+            onExportPdf={onExportPdf}
+            isExporting={isExporting}
+          />
+        </div>
       </div>
 
       {part && (

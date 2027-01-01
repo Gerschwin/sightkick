@@ -388,7 +388,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   return (
     <Layout className="h-screen">
       <div
-        className="flex items-center p-4 gap-5"
+        // As tall as the header of the lists, whatever is in it, so that the
+        // buttons on the right stay where they are.
+        className="flex items-center h-18 shrink-0 px-4 gap-5"
         style={{ background: 'var(--gradient-header)' }}
       >
         <Button
@@ -426,72 +428,76 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           </div>
           <div className="text-text-faint truncate">{exercise.description}</div>
         </div>
-        {exercise.group !== 'My exercises' && (
-          <Tooltip title={starLabel} placement="bottom">
+        <div className="flex items-center gap-2">
+          {exercise.group !== 'My exercises' && (
+            <Tooltip title={starLabel} placement="bottom">
+              <Button
+                size="large"
+                icon={
+                  <FontAwesomeIcon
+                    icon={isFavourite ? faStar : faStarOutline}
+                  />
+                }
+                aria-label={starLabel}
+                aria-pressed={isFavourite}
+                data-testid="favourite-toggle"
+                className={isFavourite ? 'text-accent-bright!' : undefined}
+                onClick={(event) => {
+                  // Otherwise a drum mapped to Space or Enter would press it again.
+                  event.currentTarget.blur();
+                  toggleFavourite(exercise.id);
+                }}
+              />
+            </Tooltip>
+          )}
+          {isOwn ? (
             <Button
               size="large"
-              icon={
-                <FontAwesomeIcon icon={isFavourite ? faStar : faStarOutline} />
-              }
-              aria-label={starLabel}
-              aria-pressed={isFavourite}
-              data-testid="favourite-toggle"
-              className={isFavourite ? 'text-accent-bright!' : undefined}
-              onClick={(event) => {
-                // Otherwise a drum mapped to Space or Enter would press it again.
-                event.currentTarget.blur();
-                toggleFavourite(exercise.id);
-              }}
-            />
-          </Tooltip>
-        )}
-        {isOwn ? (
-          <Button
-            size="large"
-            data-testid="edit-exercise"
-            onClick={() => navigate(`/exercises/${exercise.id}/edit`)}
-          >
-            Edit
-          </Button>
-        ) : (
-          <Tooltip title="Make a copy to change" placement="bottom">
-            <Button
-              size="large"
-              icon={<FontAwesomeIcon icon={faCopy} />}
-              aria-label="Make a copy to change"
-              data-testid="copy-exercise"
-              onClick={() =>
-                navigate('/exercises/new', { state: { copyOf: exercise.id } })
-              }
-            />
-          </Tooltip>
-        )}
-        <FullScreenButton />
-        <SettingsButton
-          page="song-view"
-          maxZoom={maxZoom}
-          timing={engine?.timing}
-          gameMode="practice"
-          hasHitStrength
-          clickControls={
-            <ClickControls
-              volume={clickVolume}
-              onVolumeChange={setClickVolume}
-              tone={clickTone}
-              onToneChange={setClickTone}
-            />
-          }
-          masterVolumeControl={
-            <AudioVolume
-              name="Master"
-              volume={masterVolume}
-              onChange={masterMute.handleChange}
-              canSolo={false}
-              onMuteClick={masterMute.toggleMute}
-              isMuted={masterMute.isMuted}
-            />
-          }
-        />
+              data-testid="edit-exercise"
+              onClick={() => navigate(`/exercises/${exercise.id}/edit`)}
+            >
+              Edit
+            </Button>
+          ) : (
+            <Tooltip title="Make a copy to change" placement="bottom">
+              <Button
+                size="large"
+                icon={<FontAwesomeIcon icon={faCopy} />}
+                aria-label="Make a copy to change"
+                data-testid="copy-exercise"
+                onClick={() =>
+                  navigate('/exercises/new', { state: { copyOf: exercise.id } })
+                }
+              />
+            </Tooltip>
+          )}
+          <FullScreenButton />
+          <SettingsButton
+            page="song-view"
+            maxZoom={maxZoom}
+            timing={engine?.timing}
+            gameMode="practice"
+            hasHitStrength
+            clickControls={
+              <ClickControls
+                volume={clickVolume}
+                onVolumeChange={setClickVolume}
+                tone={clickTone}
+                onToneChange={setClickTone}
+              />
+            }
+            masterVolumeControl={
+              <AudioVolume
+                name="Master"
+                volume={masterVolume}
+                onChange={masterMute.handleChange}
+                canSolo={false}
+                onMuteClick={masterMute.toggleMute}
+                isMuted={masterMute.isMuted}
+              />
+            }
+          />
+        </div>
       </div>
 
       <SpeedControls

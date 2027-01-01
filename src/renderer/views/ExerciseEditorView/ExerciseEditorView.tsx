@@ -44,6 +44,7 @@ import {
   toExercise,
 } from '../../../exercises';
 import { FullScreenButton } from '../../components/FullScreenButton';
+import { SettingsButton } from '../../components/SettingsButton';
 import { NumberField } from '../../components/NumberField';
 import {
   MAX_BPM,
@@ -222,7 +223,8 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
           aria-label={isPlaying ? 'Stop' : 'Listen'}
           data-testid="listen-toggle"
           onClick={toggle}
-          style={{ width: 50, height: 50 }}
+          // Without making the header taller than that of the lists.
+          style={{ width: 50, height: 50, marginBlock: -5 }}
         />
         <Input
           size="large"
@@ -299,7 +301,10 @@ function Editor({ initial, isCopy, isSaved, onSave, onDelete }: EditorProps) {
         >
           Practice
         </Button>
-        <FullScreenButton />
+        <div className="flex items-center gap-2">
+          <FullScreenButton />
+          <SettingsButton page="song-list" />
+        </div>
       </div>
 
       <div className="grow overflow-auto p-4 flex flex-col gap-4">
