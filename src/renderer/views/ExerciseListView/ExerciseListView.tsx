@@ -23,21 +23,55 @@ import {
   useExerciseRecords,
 } from '../../hooks/useExerciseSpeed';
 import { useFavouriteExercises } from '../../hooks/useFavouriteExercises';
+import {
+  HardPart,
+  useHardParts,
+  useSongsByKey,
+} from '../../hooks/useHardParts';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useOwnExercises } from '../../hooks/useOwnExercises';
+import { HardPartCard } from './HardPartCard';
 
 const INTROS: Record<ExerciseGroup, string> = {
-  'My exercises': 'Your favourites, and ones you have made.',
+  'My exercises':
+    'Your favourites, and ones you have made. To add bars from a song, select them in its practice mode.',
   Rudiments: 'The building blocks of sticking. All on the snare.',
   'Rudiments around the kit': 'The same sticking, moving between the drums.',
   Grooves: 'Beats to settle into, from simple to busy.',
   Fills: 'Three bars of groove and one of fill, so you practise both ways.',
 };
 
-interface Entry {
+interface ExerciseEntry {
   exercise: Exercise;
   listedIn: ExerciseGroup;
 }
+
+interface PartEntry {
+  part: HardPart;
+}
+
+type Entry = ExerciseEntry | PartEntry;
+
+const isPart = (entry: Entry): entry is PartEntry => 'part' in entry;
+const isSame = (a: Entry, b: Entry | undefined) =>
+  b !== undefined &&
+  (isPart(a)
+    ? isPart(b) && a.part.id === b.part.id
+    : !isPart(b) &&
+      a.exercise.id === b.exercise.id &&
+      a.listedIn === b.listedIn);
+const PART_LISTS = [
+  {
+    title: 'Hard parts',
+    intro: 'Bars from your songs to work on.',
+    isMastered: false,
+  },
+  {
+    title: 'Mastered',
+    intro: 'Hard parts you can play now. Open one to go over it again.',
+    isMastered: true,
+  },
+];
 
 interface ExerciseCardProps {
   exercise: Exercise;
@@ -132,36 +166,60 @@ export function ExerciseListView() {
   const { own } = useOwnExercises();
   // In the order they are shown, which is the order the focus moves in.
   const { favourites, toggle } = useFavouriteExercises();
-  const entries = useMemo(() => {
+  const { parts } = useHardParts();
+  const songs = useSongsByKey(parts.length > 0);
+  const entries = useMemo<Entry[]>(() => {
     const all = [...own.map(toExercise), ...EXERCISES];
 
-    return EXERCISE_GROUPS.flatMap((group) =>
-      all
+    return EXERCISE_GROUPS.flatMap((group): Entry[] => [
+      ...all
         .filter(
           (exercise) =>
             exercise.group === group ||
             (group === 'My exercises' && favourites.includes(exercise.id)),
         )
         .map((exercise) => ({ exercise, listedIn: group })),
-    );
-  }, [own, favourites]);
+      ...(group === 'My exercises'
+        ? PART_LISTS.flatMap(({ isMastered }) =>
+            parts
+              .filter((part) => (part.isMastered ?? false) === isMastered)
+              .map((part) => ({ part })),
+          )
+        : []),
+    ]);
+  }, [own, favourites, parts]);
   const { controlMapping } = useInput();
   const [records] = useExerciseRecords();
   const { state } = useLocation();
   // Kept as what it is on, since a star can add or remove something above it.
   const [focused, setFocused] = useState<Entry | undefined>(
     () =>
+      entries.find((entry) =>
+        isPart(entry)
+          ? entry.part.id === state?.exerciseId
+          : entry.exercise.id === state?.exerciseId &&
+            entry.listedIn === (state?.listedIn ?? entry.exercise.group),
+      ) ??
       entries.find(
-        ({ exercise, listedIn }) =>
-          exercise.id === state?.exerciseId &&
-          listedIn === (state?.listedIn ?? exercise.group),
-      ) ?? entries.find(({ exercise }) => exercise.id === state?.exerciseId),
+        (entry) => !isPart(entry) && entry.exercise.id === state?.exerciseId,
+      ),
   );
-  const focusedIndex = entries.findIndex(
-    ({ exercise, listedIn }) =>
-      exercise.id === focused?.exercise.id && listedIn === focused.listedIn,
-  );
-  const open = ({ exercise: { id }, listedIn }: Entry) => {
+  const focusedIndex = entries.findIndex((entry) => isSame(entry, focused));
+  const open = (entry: Entry) => {
+    if (isPart(entry)) {
+      const song = songs?.get(entry.part.song);
+
+      if (song) {
+        navigate(`/${song.id}?gameMode=practice&part=${entry.part.id}`);
+      }
+
+      return;
+    }
+
+    const {
+      exercise: { id },
+      listedIn,
+    } = entry;
     const mine = own.find((item) => item.id === id);
 
     // There is nothing to practise in one that is still empty.
@@ -215,6 +273,7 @@ export function ExerciseListView() {
               <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
                 {entries.map(
                   (entry, index) =>
+                    !isPart(entry) &&
                     entry.listedIn === group && (
                       <ExerciseCard
                         key={entry.exercise.id}
@@ -240,6 +299,41 @@ export function ExerciseListView() {
                   </button>
                 )}
               </div>
+              {group === 'My exercises' &&
+                PART_LISTS.map(({ title, intro, isMastered }) => {
+                  const listed = entries.flatMap((entry, index) =>
+                    isPart(entry) &&
+                    (entry.part.isMastered ?? false) === isMastered
+                      ? [{ entry, index }]
+                      : [],
+                  );
+
+                  return (
+                    listed.length > 0 && (
+                      <div key={title} data-testid={`parts-${title}`}>
+                        <h3 className="mt-6 mb-0 text-text-body text-base font-semibold">
+                          {title}
+                        </h3>
+                        <p className="mt-1 mb-3 text-text-muted">{intro}</p>
+                        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+                          {listed.map(({ entry, index }) => (
+                            <HardPartCard
+                              key={entry.part.id}
+                              part={entry.part}
+                              record={records[entry.part.id]}
+                              isSongMissing={
+                                songs !== undefined &&
+                                !songs.has(entry.part.song)
+                              }
+                              isFocused={index === focusedIndex}
+                              onOpen={() => open(entry)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  );
+                })}
             </section>
           ))}
         </div>

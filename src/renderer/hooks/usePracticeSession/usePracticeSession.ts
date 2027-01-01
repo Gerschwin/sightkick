@@ -28,6 +28,8 @@ interface UsePracticeSessionParams {
   renderData: RenderData[];
   delaySeconds: number;
   isEnded: boolean;
+  /** The bars to loop, where there is no choosing others. */
+  fixedRange?: PracticeRange;
   onExit: () => void;
 }
 
@@ -50,11 +52,13 @@ export function usePracticeSession({
   renderData,
   delaySeconds,
   isEnded,
+  fixedRange,
   onExit,
 }: UsePracticeSessionParams): UsePracticeSessionResult {
   const [focusIndex, setFocusIndex] = useState<number>();
   const [loopAnchor, setLoopAnchor] = useState<number>();
-  const [practiceRange, setPracticeRange] = useState<PracticeRange>();
+  const [chosenRange, setPracticeRange] = useState<PracticeRange>();
+  const practiceRange = fixedRange ?? chosenRange;
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isLooping, setIsLooping] = useState(true);
 
@@ -110,6 +114,10 @@ export function usePracticeSession({
     return measureIndexAtTick(renderData, tick);
   };
   const moveFocus = (direction: PracticeNavDirection) => {
+    if (fixedRange) {
+      return;
+    }
+
     if (focusIndex === undefined) {
       setFocusIndex(measureAtPlayhead());
 
@@ -159,6 +167,12 @@ export function usePracticeSession({
     setPracticeRange({ start: focusIndex, end: focusIndex });
   };
   const back = () => {
+    if (fixedRange) {
+      onExit();
+
+      return;
+    }
+
     if (!isLooping) {
       if (focusIndex !== undefined) {
         setFocusIndex(undefined);

@@ -1,3 +1,4 @@
+import { saveValue } from '../../services/personal-storage';
 import { usePersisted } from '../usePersisted';
 
 export interface ExerciseRecord {
@@ -9,6 +10,16 @@ export interface ExerciseRecord {
   targetBpm?: number;
 }
 
+const KEY = 'exercises.records';
+
 export function useExerciseRecords() {
-  return usePersisted<Record<string, ExerciseRecord>>('exercises.records', {});
+  return usePersisted<Record<string, ExerciseRecord>>(KEY, {});
+}
+
+/** Starts a record for something new, from a page that doesn't show any. */
+export function startExerciseRecord(id: string, record: ExerciseRecord): void {
+  saveValue(KEY, {
+    ...JSON.parse(localStorage.getItem(KEY) ?? '{}'),
+    [id]: record,
+  });
 }

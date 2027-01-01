@@ -43,9 +43,13 @@ import { Engine } from '../../services/engine';
 import { TimingDial } from '../../components/TimingDial';
 import { TimingResult } from '../../services/timing-feedback';
 import { resolveModePolicy } from '../../modes';
+import { HardPartDialog } from '../../components/HardPartDialog';
+import { startExerciseRecord } from '../../hooks/useExerciseSpeed';
+import { describeBars, useHardParts } from '../../hooks/useHardParts';
+import { HardPartControls } from './HardPartControls';
 
 export function SongView() {
-  const { difficulty, isDev } = useApp();
+  const { difficulty: chosenDifficulty, isDev } = useApp();
   const { inputMapping, controlMapping, kitControlIds } = useInput();
   const {
     sheetLayout,
@@ -75,10 +79,20 @@ export function SongView() {
   const autoPlayedEngineRef = useRef<Engine | undefined>(undefined);
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const { parts, save: savePart, remove: removePart } = useHardParts();
+  const part = parts.find((item) => item.id === searchParams.get('part'));
+  const difficulty = part?.difficulty ?? chosenDifficulty;
+  const [isAddingPart, setIsAddingPart] = useState(false);
   const gameMode = useMemo<GameMode | undefined>(() => {
     return (searchParams.get('gameMode') as GameMode) ?? undefined;
   }, [searchParams]);
-  const policy = useMemo(() => resolveModePolicy(gameMode), [gameMode]);
+  const isPart = part !== undefined;
+  const policy = useMemo(() => {
+    const own = resolveModePolicy(gameMode);
+
+    // A hard part has its own speed, which is remembered.
+    return isPart ? { ...own, speedControl: false } : own;
+  }, [gameMode, isPart]);
   const navigate = useNavigate();
   const { fileData, format, songData, trackData } = useSongLoader(id);
   const isScrolling = isScrollingLayout(sheetLayout);
@@ -135,6 +149,8 @@ export function SongView() {
     isEnded,
     countInBeat,
     countInBeatMs,
+    playbackSpeed: heardSpeed,
+    round: plays,
     play,
     playFromTick,
     pause,
@@ -183,7 +199,11 @@ export function SongView() {
     },
   });
 
-  useLogPractice(isPlaying, id ? { kind: 'song', song: id } : undefined);
+  // The controls of a hard part keep a record of that.
+  useLogPractice(
+    isPlaying,
+    id && !part ? { kind: 'song', song: id } : undefined,
+  );
 
   const { volumeSliders } = useVolumeControls(
     trackData,
@@ -268,6 +288,22 @@ export function SongView() {
     });
     window.electron.ipcRenderer.sendMessage('export-pdf', { html, fileName });
   }, [withPageLayout, songData, notification, noteColors]);
+  const partStart = part?.start;
+  const partEnd = part?.end;
+  const partRange = useMemo(
+    () =>
+      partStart !== undefined &&
+      partEnd !== undefined &&
+      partEnd < renderData.length
+        ? { start: partStart, end: partEnd }
+        : undefined,
+    [partStart, partEnd, renderData],
+  );
+  const isPartMissing = isPart && renderData.length > 0 && !partRange;
+  const exit = () =>
+    part
+      ? navigate('/exercises', { state: { exerciseId: part.id } })
+      : navigate('/');
   const {
     controlHandlers: practiceControlHandlers,
     focusIndex,
@@ -285,8 +321,35 @@ export function SongView() {
     renderData,
     delaySeconds,
     isEnded,
-    onExit: () => navigate('/'),
+    fixedRange: partRange,
+    onExit: exit,
   });
+  const isPartAdded = parts.some(
+    (item) =>
+      item.song === songData?.key &&
+      item.difficulty === difficulty &&
+      item.start === practiceRange?.start &&
+      item.end === practiceRange.end,
+  );
+  const addPart = (name: string) => {
+    if (!practiceRange || !songData?.key) {
+      return;
+    }
+
+    const newId = crypto.randomUUID();
+
+    startExerciseRecord(newId, { bpm: Math.round(playbackSpeed * 100) });
+    savePart({
+      id: newId,
+      name,
+      song: songData.key,
+      difficulty,
+      start: practiceRange.start,
+      end: practiceRange.end,
+    });
+    setIsAddingPart(false);
+    message.success('Added to My exercises, under Practice');
+  };
 
   useInputControls(
     controlMapping,
@@ -327,9 +390,22 @@ export function SongView() {
           },
         }
       : practiceControlHandlers,
-    !isLoading,
+    !isLoading && !isAddingPart,
     isPlaying || isCounting ? kitControlIds : undefined,
   );
+
+  // Opens at the bars to practise, rather than at the start of the song.
+  const partTick = partRange && renderData[partRange.start].measure.startTick;
+  const partSeconds =
+    partTick !== undefined && chart
+      ? ticksToSeconds(partTick, chart.resolution, chart.tempos) + delaySeconds
+      : undefined;
+
+  useEffect(() => {
+    if (isReady && partSeconds !== undefined) {
+      engine?.seekSeconds(partSeconds);
+    }
+  }, [engine, isReady, partSeconds]);
 
   useEffect(() => {
     window.electron.ipcRenderer.sendMessage('prevent-sleep');
@@ -444,7 +520,7 @@ export function SongView() {
           onClick={() => {
             cancel();
             pause();
-            navigate('/');
+            exit();
           }}
           size="large"
         />
@@ -480,12 +556,20 @@ export function SongView() {
 
         <div>
           <div className="text-text-body font-ui text-[18px]">
-            {songData?.name}
+            {part?.name ?? songData?.name}
           </div>
           <div className="text-text-faint flex items-center gap-1">
-            <div>{songData?.artist}</div>
+            <div>{part ? songData?.name : songData?.artist}</div>
             <div>·</div>
             <div className="capitalize">{difficulty}</div>
+            {part && (
+              <>
+                <div>·</div>
+                <div className="first-letter:uppercase">
+                  {describeBars(part)}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -502,7 +586,7 @@ export function SongView() {
             seekSeconds((value / 100) * duration);
           }}
         />
-        {(policy.speedControl || policy.looping) && (
+        {!part && (policy.speedControl || policy.looping) && (
           <div className="flex items-center gap-2">
             {policy.speedControl && (
               <div className="flex gap-2 items-center">
@@ -580,6 +664,41 @@ export function SongView() {
         />
       </div>
 
+      {part && (
+        <HardPartControls
+          key={part.id}
+          part={part}
+          onChange={savePart}
+          onRemove={() => {
+            cancel();
+            pause();
+            navigate('/exercises');
+            removePart(part.id);
+          }}
+          engine={engine}
+          isReady={isReady}
+          isActive={isPlaying || isCounting}
+          isPlaying={isPlaying}
+          playbackSpeed={heardSpeed}
+          plays={plays}
+        />
+      )}
+      {isPartMissing && (
+        <div role="alert" className="px-4 py-2 text-text-body">
+          This song&apos;s chart has changed and no longer has these bars. The
+          whole song will play instead.
+        </div>
+      )}
+      {isAddingPart && practiceRange && (
+        <HardPartDialog
+          title="Add to hard parts"
+          okText="Add"
+          initialName={`${songData?.name}, ${describeBars(practiceRange)}`}
+          onClose={() => setIsAddingPart(false)}
+          onSave={addPart}
+        />
+      )}
+
       <div className="relative grow flex min-h-0">
         <Content
           ref={viewportRef}
@@ -601,7 +720,18 @@ export function SongView() {
                 renderData={renderData}
                 practiceRange={practiceRange}
                 focusIndex={focusIndex}
-                onPracticeRangeChange={onPracticeRangeChange}
+                onPracticeRangeChange={part ? undefined : onPracticeRangeChange}
+                rangeAction={
+                  songData.key && (
+                    <Button
+                      data-testid="add-hard-part"
+                      disabled={isPartAdded}
+                      onClick={() => setIsAddingPart(true)}
+                    >
+                      {isPartAdded ? 'In your hard parts' : 'Add to hard parts'}
+                    </Button>
+                  )
+                }
                 gameMode={gameMode}
                 songData={songData}
                 isDev={isDev}

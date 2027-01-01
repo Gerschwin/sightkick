@@ -2,6 +2,7 @@ import {
   AudioTrackHandle,
   LoopWindow,
   SpeedControllableAudioPlayer,
+  speedOfRound,
   SpeedRamp,
 } from '../audio-player';
 import { renderDrumSounds } from './drum-sounds';
@@ -241,14 +242,7 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
   }
 
   private speedOfRound(round: number): number {
-    if (!this.ramp || this.baseSpeed >= this.ramp.max) {
-      return this.baseSpeed;
-    }
-
-    return Math.min(
-      this.ramp.max,
-      this.baseSpeed + Math.floor(round / this.ramp.rounds) * this.ramp.step,
-    );
+    return speedOfRound(this.baseSpeed, this.ramp, round);
   }
 
   /** The audio clock when what is being heard now was sent out. */

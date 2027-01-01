@@ -1,12 +1,15 @@
+import { isEqual } from 'es-toolkit';
 import { SpeedAudioTrack } from './track';
 import { StretchStream } from './stretch-stream';
 import { VoiceGroup } from './build-units';
 import { SYNTHESIS_HOP } from './channel-stretcher';
 import { BaseAudioPlayer } from '../base-player';
+import { speedOfRound } from '../speed-ramp';
 import {
   LoopWindow,
   SampleBlock,
   SpeedControllableAudioPlayer,
+  SpeedRamp,
   TrackConfig,
 } from '../types';
 
@@ -35,7 +38,10 @@ export class SpeedAudioPlayer
 {
   prepared: Promise<void> = Promise.resolve();
   onEnded: (() => void) | undefined;
-  private _playbackSpeed: number = 1;
+  /** The speed of the first round since starting. The ramp builds on it. */
+  private baseSpeed: number = 1;
+  private streamSpeed: number = 1;
+  private ramp: SpeedRamp | undefined;
   private stream: StretchStream = new StretchStream();
   private voices: Float32Array[] = [];
   private targets: ChunkTarget[] = [];
@@ -64,23 +70,99 @@ export class SpeedAudioPlayer
     return new SpeedAudioTrack(buffers, name, this.context, this.masterGain);
   }
 
+  /** `songTime` counts on past the end of the loop, as if it never went back. */
   contextTimeForSongTime(songTime: number): number {
-    if (this.startedAt < 0) {
-      return this.context.currentTime;
-    }
-
-    return this.startedAt + (songTime - this.offset) / this._playbackSpeed;
+    return this.startedAt < 0
+      ? this.context.currentTime
+      : this.startedAt + this.secondsUntil(songTime);
   }
 
   get playbackSpeed() {
-    return this._playbackSpeed;
+    return this.speedOfRound(this.now().round);
+  }
+
+  /** How many times the loop has come round since starting. */
+  get round() {
+    return this.now().round;
+  }
+
+  private speedOfRound(round: number): number {
+    return speedOfRound(this.baseSpeed, this.ramp, round);
+  }
+
+  private endOfRound(round: number): number {
+    return this.hasActiveLoop() && this.offset < this.loop.end
+      ? this.loop.end + round * (this.loop.end - this.loop.start)
+      : Infinity;
+  }
+
+  /** How long it takes from the start to get to a time in the song. */
+  private secondsUntil(songTime: number): number {
+    let seconds = 0;
+    let from = this.offset;
+    let round = 0;
+
+    for (
+      let end = this.endOfRound(0);
+      songTime > end;
+      end = this.endOfRound(round)
+    ) {
+      seconds += (end - from) / this.speedOfRound(round);
+      from = end;
+      round += 1;
+    }
+
+    return seconds + (songTime - from) / this.speedOfRound(round);
+  }
+
+  /** What is being heard, where the time counts on past the end of the loop. */
+  private now(): { songTime: number; round: number } {
+    if (this.startedAt < 0) {
+      return { songTime: this.offset, round: 0 };
+    }
+
+    const latency = this.context.state === 'running' ? this.outputLatency : 0;
+    let left = Math.max(0, this.context.currentTime - this.startedAt - latency);
+    let from = this.offset;
+    let round = 0;
+
+    for (;;) {
+      const speed = this.speedOfRound(round);
+      const end = this.endOfRound(round);
+      const seconds = (end - from) / speed;
+
+      if (left < seconds) {
+        return { songTime: from + left * speed, round };
+      }
+
+      left -= seconds;
+      from = end;
+      round += 1;
+    }
   }
 
   setPlaybackSpeed(speed: number) {
-    if (speed === this._playbackSpeed) {
+    if (speed === this.playbackSpeed) {
       return;
     }
 
+    this.restartWith(() => {
+      this.baseSpeed = speed;
+      this.prepare();
+    });
+  }
+
+  /** Speeds up by a step every few rounds, or stays put without one. */
+  setSpeedRamp(ramp: SpeedRamp | undefined) {
+    if (!isEqual(ramp, this.ramp)) {
+      this.restartWith(() => {
+        this.ramp = ramp;
+      });
+    }
+  }
+
+  /** Makes a change, and carries on from the same place if it was playing. */
+  private restartWith(change: () => void) {
     const running = this.isInitialised && this.context.state === 'running';
     const resumeAt = running ? this.currentTime : undefined;
     const deferredStart =
@@ -88,8 +170,11 @@ export class SpeedAudioPlayer
         ? this.startedAt
         : undefined;
 
-    this._playbackSpeed = speed;
-    this.prepare();
+    if (this.isInitialised) {
+      this.stop();
+    }
+
+    change();
 
     if (resumeAt !== undefined) {
       void this.start(resumeAt, deferredStart);
@@ -114,13 +199,17 @@ export class SpeedAudioPlayer
       this.startedAt > this.context.currentTime ? this.startedAt : undefined;
     const scheduledSongEnd =
       this.offset +
-      (this.totalScheduledSamples / this.context.sampleRate) *
-        this._playbackSpeed;
+      (this.totalScheduledSamples / this.context.sampleRate) * this.baseSpeed;
     const needsRestart =
       this.loopPass > 0 ||
       (loop !== undefined &&
         loop.end > loop.start &&
         scheduledSongEnd > loop.end);
+
+    if (needsRestart) {
+      // What it had built up to, as the rounds are counted afresh.
+      this.baseSpeed = this.playbackSpeed;
+    }
 
     this.loop = loop;
 
@@ -132,8 +221,15 @@ export class SpeedAudioPlayer
     }
   }
 
+  private setStreamSpeed(speed: number) {
+    if (speed !== this.streamSpeed) {
+      this.streamSpeed = speed;
+      this.stream.setSpeed(speed);
+    }
+  }
+
   private prepare() {
-    const speed = this._playbackSpeed;
+    const speed = this.baseSpeed;
 
     this.prepared = this.ready
       .then((tracks) => {
@@ -145,9 +241,10 @@ export class SpeedAudioPlayer
             this.groups,
             this.context.sampleRate,
           );
+          this.streamSpeed = speed;
           this.voicesBuilt = true;
         } else {
-          this.stream.setSpeed(speed);
+          this.setStreamSpeed(speed);
         }
       })
       .catch(() => {});
@@ -203,9 +300,10 @@ export class SpeedAudioPlayer
       return;
     }
 
-    const speed = this._playbackSpeed;
+    const speed = this.baseSpeed;
     const { sampleRate } = this.context;
 
+    this.setStreamSpeed(speed);
     this.totalOutputSeconds = this.duration / speed;
     this.totalScheduledSamples = 0;
     this.loopPass = 0;
@@ -248,28 +346,11 @@ export class SpeedAudioPlayer
       return { blocks, sampleCount: blocks[0].length };
     }
 
-    const speed = this._playbackSpeed;
-    const { sampleRate } = this.context;
-    const { start, end } = this.loop;
-    const span = end - start;
-    let remainingInPass = this.remainingSamplesInLoopPass(
-      start,
-      end,
-      span,
-      speed,
-      sampleRate,
-    );
+    let remainingInPass = this.remainingSamplesInLoopPass(this.loop);
 
     if (remainingInPass <= 0) {
-      this.loopPass += 1;
-      this.stream.seek(Math.round((start / speed) * sampleRate));
-      remainingInPass = this.remainingSamplesInLoopPass(
-        start,
-        end,
-        span,
-        speed,
-        sampleRate,
-      );
+      this.beginNextPass(this.loop);
+      remainingInPass = this.remainingSamplesInLoopPass(this.loop);
     }
 
     const maxChunkSamples = FRAMES_PER_CHUNK * SYNTHESIS_HOP;
@@ -283,10 +364,7 @@ export class SpeedAudioPlayer
     }
 
     if (wrapsAtEnd && this.hasActiveLoop()) {
-      this.loopPass += 1;
-      this.stream.seek(
-        Math.round((this.loop.start / this._playbackSpeed) * sampleRate),
-      );
+      this.beginNextPass(this.loop);
     }
 
     return {
@@ -295,16 +373,19 @@ export class SpeedAudioPlayer
     };
   }
 
-  private remainingSamplesInLoopPass(
-    start: number,
-    end: number,
-    span: number,
-    speed: number,
-    sampleRate: number,
-  ): number {
-    const unwrappedLoopEnd = end + this.loopPass * span;
+  private beginNextPass({ start }: LoopWindow) {
+    this.loopPass += 1;
+
+    const speed = this.speedOfRound(this.loopPass);
+
+    this.setStreamSpeed(speed);
+    this.stream.seek(Math.round((start / speed) * this.context.sampleRate));
+  }
+
+  private remainingSamplesInLoopPass({ start, end }: LoopWindow): number {
+    const unwrappedLoopEnd = end + this.loopPass * (end - start);
     const targetEndSamples = Math.round(
-      ((unwrappedLoopEnd - this.offset) / speed) * sampleRate,
+      this.secondsUntil(unwrappedLoopEnd) * this.context.sampleRate,
     );
 
     return targetEndSamples - this.totalScheduledSamples;
@@ -390,6 +471,9 @@ export class SpeedAudioPlayer
   };
 
   stop() {
+    // What it had built up to is where it carries on from.
+    this.baseSpeed = this.playbackSpeed;
+
     if (this.timer !== undefined) {
       clearInterval(this.timer);
       this.timer = undefined;
@@ -406,19 +490,11 @@ export class SpeedAudioPlayer
       return 0;
     }
 
-    const latency = this.context.state === 'running' ? this.outputLatency : 0;
-    const unwrapped = Math.max(
-      this.offset,
-      (this.context.currentTime - this.startedAt) * this._playbackSpeed +
-        this.offset -
-        latency * this._playbackSpeed,
-    );
+    const { songTime } = this.now();
 
-    if (this.hasActiveLoop()) {
-      return this.wrapLoopTime(unwrapped);
-    }
-
-    return Math.min(this.duration, unwrapped);
+    return this.hasActiveLoop()
+      ? this.wrapLoopTime(songTime)
+      : Math.min(this.duration, songTime);
   }
 
   destroy() {

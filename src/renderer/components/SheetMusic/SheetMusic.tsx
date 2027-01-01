@@ -1,5 +1,6 @@
 import {
   MouseEvent,
+  ReactNode,
   RefObject,
   createRef,
   useCallback,
@@ -42,7 +43,10 @@ export interface SheetMusicProps {
   practiceRange?: PracticeRange;
   focusIndex?: number;
   isLooping?: boolean;
+  /** Without it the bars that loop can't be changed. */
   onPracticeRangeChange?: (range?: PracticeRange) => void;
+  /** Shown with the bars that were chosen. */
+  rangeAction?: ReactNode;
   onSelectMeasure: (measure: Measure, event: MouseEvent) => void;
   enableColors: boolean;
   showReference: boolean;
@@ -64,6 +68,7 @@ export function SheetMusic({
   focusIndex,
   isLooping,
   onPracticeRangeChange,
+  rangeAction,
   onSelectMeasure,
   showReference,
   enableColors,
@@ -248,27 +253,31 @@ export function SheetMusic({
 
   return (
     <div className={isScrolling ? 'w-full' : 'min-w-max'} style={{ zoom }}>
-      {gameMode === 'practice' && isLooping && practiceRange && (
-        <div className="fixed top-35 ml-10 bg-bg rounded-md z-100 px-4 py-3 flex items-center gap-2">
-          <div className="text-accent bg-accent-soft-bg p-2 border border-accent-soft-border rounded-md w-10 h-10 flex items-center justify-center">
-            <FontAwesomeIcon icon={faRepeat} />
-          </div>
-          <div>
-            <div className="text-[16px] font-semibold">Looping Section</div>
-            <div className="text-xs text-text-muted">
-              Measure{' '}
-              {practiceRange.start === practiceRange.end
-                ? practiceRange.start + 1
-                : `${practiceRange.start + 1} - ${practiceRange.end + 1}`}
+      {gameMode === 'practice' &&
+        isLooping &&
+        practiceRange &&
+        onPracticeRangeChange && (
+          <div className="fixed top-35 ml-10 bg-bg rounded-md z-100 px-4 py-3 flex items-center gap-2">
+            <div className="text-accent bg-accent-soft-bg p-2 border border-accent-soft-border rounded-md w-10 h-10 flex items-center justify-center">
+              <FontAwesomeIcon icon={faRepeat} />
             </div>
+            <div>
+              <div className="text-[16px] font-semibold">Looping Section</div>
+              <div className="text-xs text-text-muted">
+                Measure{' '}
+                {practiceRange.start === practiceRange.end
+                  ? practiceRange.start + 1
+                  : `${practiceRange.start + 1} - ${practiceRange.end + 1}`}
+              </div>
+            </div>
+            {rangeAction}
+            <IconButton
+              icon={faXmark}
+              data-testid="clear-loop"
+              onClick={() => onPracticeRangeChange(undefined)}
+            />
           </div>
-          <IconButton
-            icon={faXmark}
-            data-testid="clear-loop"
-            onClick={() => onPracticeRangeChange?.(undefined)}
-          />
-        </div>
-      )}
+        )}
       {isScrolling ? (
         <div
           key="scrolling"

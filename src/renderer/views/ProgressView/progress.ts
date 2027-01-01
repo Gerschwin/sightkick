@@ -15,6 +15,8 @@ export interface SpeedPoint {
 export interface ExerciseProgress {
   id: string;
   name: string;
+  /** Parts of songs go by a percentage of the song's speed. */
+  unit: 'BPM' | '%';
   seconds: number;
   /** The top speed of each day it was practised, oldest first. */
   points: SpeedPoint[];
@@ -77,18 +79,22 @@ export function daysInARow(history: PracticeHistoryEntry[], now: Date): number {
   return days - first;
 }
 
-/** The ones practised last come first. */
+export const withUnit = (speed: number, unit: ExerciseProgress['unit']) =>
+  unit === '%' ? `${speed}%` : `${speed} BPM`;
+
+/** Exercises and hard parts. The ones practised last come first. */
 export function exerciseProgress(
   history: PracticeHistoryEntry[],
 ): ExerciseProgress[] {
   const exercises = new Map<string, ExerciseProgress>();
 
   history.forEach((entry) => {
-    if (entry.kind !== 'exercise') {
+    if (entry.kind !== 'exercise' && entry.kind !== 'part') {
       return;
     }
 
-    const { id, name, bpm, seconds } = entry;
+    const { id, name, seconds } = entry;
+    const bpm = entry.kind === 'part' ? entry.speed : entry.bpm;
     const date = startOfDay(new Date(entry.at));
     const previous = exercises.get(id);
     const points = previous?.points ?? [];
@@ -99,6 +105,7 @@ export function exerciseProgress(
     exercises.set(id, {
       id,
       name,
+      unit: entry.kind === 'part' ? '%' : 'BPM',
       seconds: (previous?.seconds ?? 0) + seconds,
       points:
         last && last.date.getTime() === date.getTime()

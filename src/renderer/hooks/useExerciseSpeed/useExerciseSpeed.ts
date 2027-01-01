@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clamp } from 'es-toolkit';
-import { Exercise } from '../../../exercises';
 import { SpeedRamp } from '../../services/audio-player';
 import { Engine } from '../../services/engine';
 import { usePersisted } from '../usePersisted';
@@ -13,6 +12,16 @@ export const MAX_BPM = 260;
 const ROUND_BARS = 4;
 const DEFAULT_TARGET_RISE = 40;
 
+/** What has a speed to practise at, which for a song is a percentage. */
+export interface Paced {
+  id: string;
+  /** Its own speed. */
+  bpm: number;
+  bars: { length: number };
+  targetBpm?: number;
+  maxBpm?: number;
+}
+
 export interface SpeedBuilder {
   isOn: boolean;
   stepBpm: number;
@@ -20,12 +29,12 @@ export interface SpeedBuilder {
 }
 
 /** How many times an exercise is played in a round, as some are shorter. */
-export function playsPerRound({ bars }: Exercise): number {
+export function playsPerRound({ bars }: Paced): number {
   return Math.max(1, Math.round(ROUND_BARS / bars.length));
 }
 
 /** The speed of an exercise, chosen by hand and raised by the speed builder. */
-export function useExerciseSpeed(exercise: Exercise) {
+export function useExerciseSpeed(exercise: Paced) {
   const [records, setRecords] = useExerciseRecords();
   const record = records[exercise.id] as ExerciseRecord | undefined;
   const [bpm, setBpm] = useState(record?.bpm ?? exercise.bpm);
@@ -34,7 +43,10 @@ export function useExerciseSpeed(exercise: Exercise) {
     'exercises.speedBuilder',
     { isOn: false, stepBpm: 5, rounds: 2 },
   );
-  const targetBpm = record?.targetBpm ?? exercise.bpm + DEFAULT_TARGET_RISE;
+  const targetBpm =
+    record?.targetBpm ??
+    exercise.targetBpm ??
+    exercise.bpm + DEFAULT_TARGET_RISE;
   const { isOn, stepBpm, rounds } = builder;
   const ramp = useMemo<SpeedRamp | undefined>(
     () =>
@@ -74,7 +86,7 @@ export function useExerciseSpeed(exercise: Exercise) {
 }
 
 interface FollowSpeedParams {
-  exercise: Exercise;
+  exercise: Paced;
   speed: ReturnType<typeof useExerciseSpeed>;
   engine: Engine | undefined;
   isPlaying: boolean;
@@ -119,7 +131,7 @@ export function useFollowSpeed({
 
   return useCallback(
     (next: number) => {
-      const bpm = clamp(Math.round(next), MIN_BPM, MAX_BPM);
+      const bpm = clamp(Math.round(next), MIN_BPM, exercise.maxBpm ?? MAX_BPM);
 
       if (bpm === bpmRef.current) {
         return;

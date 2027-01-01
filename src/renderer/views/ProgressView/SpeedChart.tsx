@@ -1,7 +1,7 @@
 import { PointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { minBy } from 'es-toolkit';
 import themedark from '../../theme';
-import { bpmTicks, SpeedPoint } from './progress';
+import { bpmTicks, ExerciseProgress, SpeedPoint, withUnit } from './progress';
 
 const HEIGHT = 220;
 const MARGIN = { top: 16, right: 52, bottom: 28, left: 44 };
@@ -13,9 +13,11 @@ const dateOf = (date: Date) =>
 /** How fast one exercise was played, day by day. */
 export function SpeedChart({
   name,
+  unit,
   points,
 }: {
   name: string;
+  unit: ExerciseProgress['unit'];
   points: SpeedPoint[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -65,7 +67,7 @@ export function SpeedChart({
         height={HEIGHT}
         role="img"
         aria-label={`${name}: ${points
-          .map((point) => `${dateOf(point.date)} ${point.bpm} BPM`)
+          .map((point) => `${dateOf(point.date)} ${withUnit(point.bpm, unit)}`)
           .join(', ')}`}
         onPointerMove={hover}
         onPointerLeave={() => setHovered(undefined)}
@@ -152,7 +154,9 @@ export function SpeedChart({
             left: Math.min(x(hovered) + 10, width - TOOLTIP_WIDTH),
           }}
         >
-          <strong className="text-text-body">{hovered.bpm} BPM</strong>
+          <strong className="text-text-body">
+            {withUnit(hovered.bpm, unit)}
+          </strong>
           <div>{dateOf(hovered.date)}</div>
         </div>
       )}

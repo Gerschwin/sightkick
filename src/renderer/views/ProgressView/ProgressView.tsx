@@ -12,6 +12,7 @@ import { SettingsButton } from '../../components/SettingsButton';
 import { Stars } from '../../components/Stars';
 import { useInput } from '../../context/InputContext';
 import { useExerciseRecords } from '../../hooks/useExerciseSpeed';
+import { useHardParts } from '../../hooks/useHardParts';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useOwnExercises } from '../../hooks/useOwnExercises';
 import { calculateAccuracy, getStarRating } from '../../scoring';
@@ -104,7 +105,7 @@ function Exercises({
   return (
     <div className="grid gap-6 grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="max-h-72 overflow-auto flex flex-col gap-1 pr-1">
-        {exercises.map(({ id, name, seconds, bestBpm }) => (
+        {exercises.map(({ id, name, unit, seconds, bestBpm }) => (
           <button
             key={id}
             type="button"
@@ -128,7 +129,7 @@ function Exercises({
             {bestBpm !== undefined && (
               <span className="shrink-0 text-right">
                 <span className="block text-text-body font-semibold">
-                  {bestBpm}
+                  {unit === '%' ? `${bestBpm}%` : bestBpm}
                 </span>
                 <span className="text-text-muted text-xs">fastest</span>
               </span>
@@ -139,12 +140,15 @@ function Exercises({
       <div className="min-w-0">
         <div className="text-text-body font-semibold">{selected.name}</div>
         <div className="text-text-muted text-sm mb-2">
-          Top BPM on each day you practised it
+          {selected.unit === '%'
+            ? "Top speed on each day you practised it, as a percentage of the song's"
+            : 'Top BPM on each day you practised it'}
         </div>
         {selected.points.length > 0 ? (
           <SpeedChart
             key={selected.id}
             name={selected.name}
+            unit={selected.unit}
             points={selected.points}
           />
         ) : (
@@ -224,6 +228,7 @@ export function ProgressView() {
   const { progress, hasFailed } = useProgress();
   const [records] = useExerciseRecords();
   const { own } = useOwnExercises();
+  const { parts } = useHardParts();
   const [now] = useState(() => new Date());
   const figures = useMemo(() => {
     if (!progress) {
@@ -235,13 +240,22 @@ export function ProgressView() {
     const week = days.slice(-DAYS_IN_WEEK);
     const practised = exerciseProgress(history);
     const names = new Map(
-      [...own, ...EXERCISES].map(({ id, name }) => [id, name]),
+      [...own, ...EXERCISES, ...parts].map(({ id, name }) => [id, name]),
     );
+    const isPart = (id: string) => parts.some((part) => part.id === id);
     // Speeds were kept before the days were, so there may be more of them.
     const earlier = [...names].flatMap(([id, name]) =>
       records[id]?.bestBpm !== undefined &&
       !practised.some((item) => item.id === id)
-        ? [{ id, name, seconds: 0, points: [] }]
+        ? [
+            {
+              id,
+              name,
+              unit: isPart(id) ? ('%' as const) : ('BPM' as const),
+              seconds: 0,
+              points: [],
+            },
+          ]
         : [],
     );
 
@@ -259,7 +273,7 @@ export function ProgressView() {
       })),
       songs: [...songs].sort((a, b) => a.name.localeCompare(b.name)),
     };
-  }, [progress, now, own, records]);
+  }, [progress, now, own, parts, records]);
 
   useInputControls(controlMapping, { back: () => navigate('/') });
 
@@ -294,7 +308,10 @@ export function ProgressView() {
                 <Tile label="Days in a row" value={`${figures.daysInARow}`} />
                 <Tile
                   label="Exercises practised"
-                  value={`${figures.exercises.length}`}
+                  value={`${
+                    figures.exercises.filter(({ unit }) => unit === 'BPM')
+                      .length
+                  }`}
                 />
                 <Tile
                   label="Songs completed"
@@ -312,7 +329,7 @@ export function ProgressView() {
                 )}
               </Panel>
               <Panel
-                title="Exercises"
+                title="Exercises and hard parts"
                 note="Pick one to see how its speed has changed."
               >
                 <Exercises exercises={figures.exercises} />

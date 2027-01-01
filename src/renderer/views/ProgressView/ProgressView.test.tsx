@@ -89,6 +89,20 @@ describe('the figures', () => {
     ]);
   });
 
+  it('counts hard parts as time on songs, with a speed of their own', () => {
+    const history: PracticeHistoryEntry[] = [
+      { kind: 'part', id: 'p', name: 'P', speed: 70, seconds: 60, at: at(9) },
+      { kind: 'part', id: 'p', name: 'P', speed: 85, seconds: 60, at: at(10) },
+    ];
+
+    expect(exerciseProgress(history)).toMatchObject([
+      { unit: '%', seconds: 120, points: [{ bpm: 70 }, { bpm: 85 }] },
+    ]);
+    expect(
+      practiceDays(history, NOW, 2).map(({ songSeconds }) => songSeconds),
+    ).toEqual([60, 60]);
+  });
+
   it('writes times and axes in round numbers', () => {
     expect([0, 20, 60, 3540, 3600, 3900, 7200].map(formatDuration)).toEqual([
       '0 min',

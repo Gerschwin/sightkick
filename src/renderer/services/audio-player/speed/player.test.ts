@@ -257,4 +257,53 @@ describe('SpeedAudioPlayer', () => {
     );
     expect(player.currentTime).toBeCloseTo(1.4, 5);
   });
+
+  it('speeds up as the loop comes round, without a gap', async () => {
+    const { player, stream } = await makePlayer();
+
+    player.setLoop({ start: 1, end: 2 });
+    player.setSpeedRamp({ step: 0.5, rounds: 2, max: 2 });
+    await player.start(1);
+    await vi.advanceTimersByTimeAsync(150);
+    // Two rounds of a second each, then quicker ones.
+    context.currentTime = 1.5;
+    await vi.advanceTimersByTimeAsync(150);
+    context.currentTime = 2.9;
+    await vi.advanceTimersByTimeAsync(150);
+
+    expect(stream.setSpeed.mock.calls.flat()).toEqual([1.5, 2]);
+    expect(stream.seek).toHaveBeenCalledWith(
+      Math.round((1 / 1.5) * context.sampleRate),
+    );
+
+    const chunks = context.bufferSources.map((source) => ({
+      at: source.starts[0].at,
+      seconds:
+        (source.buffer as { length: number }).length / context.sampleRate,
+    }));
+
+    chunks
+      .slice(1)
+      .forEach(({ at }, index) =>
+        expect(at).toBeCloseTo(chunks[index].at + chunks[index].seconds, 6),
+      );
+
+    context.currentTime = 0.1 + 1.25;
+    expect([player.round, player.playbackSpeed]).toEqual([1, 1]);
+    context.currentTime = 0.1 + 2 + 0.5;
+    expect([player.round, player.playbackSpeed]).toEqual([2, 1.5]);
+    expect(player.currentTime).toBeCloseTo(1.75, 5);
+    // Where the clicks go, counting on as if it never went back.
+    expect(player.contextTimeForSongTime(3.75)).toBeCloseTo(2.6, 5);
+    expect(player.contextTimeForSongTime(5.5)).toBeCloseTo(
+      0.1 + 2 + 2 / 1.5 + 0.25,
+      5,
+    );
+
+    // It carries on from the speed it had built up to.
+    player.stop();
+    expect(player.playbackSpeed).toBe(1.5);
+    player.setPlaybackSpeed(0.7);
+    expect(player.playbackSpeed).toBe(0.7);
+  });
 });

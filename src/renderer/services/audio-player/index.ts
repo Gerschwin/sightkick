@@ -10,6 +10,8 @@ export type {
 
 export type { PlayerMode } from './factories';
 
+export { speedOfRound } from './speed-ramp';
+
 export { isSpeedControllable } from './types';
 
 export { DefaultAudioPlayer } from './default/player';

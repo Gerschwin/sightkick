@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newExercise, OwnExercise } from '../../../exercises';
 import App from '../../App';
+import { HardPart } from '../../hooks/useHardParts';
 import { installIpcMock, installLocalStorage } from '../../hooks/test-support';
 import { installWebAudio } from '../../services/audio-player/test-support';
 
@@ -99,5 +100,51 @@ describe('favourite exercises', () => {
 
     await click('star-own-2');
     expect(sectionOf('exercise-own-2-favourite')).toBe('My exercises');
+  });
+});
+
+describe('hard parts', () => {
+  const part = (id: string, song: string, isMastered?: boolean): HardPart => ({
+    id,
+    name: id,
+    song,
+    difficulty: 'expert',
+    start: 32,
+    end: 35,
+    isMastered,
+  });
+
+  it('are listed with your own, apart once mastered, and open their song', async () => {
+    installLocalStorage();
+
+    const ipc = installIpcMock();
+
+    installWebAudio();
+    localStorage.setItem(
+      'exercises.hardParts',
+      JSON.stringify([
+        part('fill', 'here'),
+        part('gone', 'elsewhere'),
+        part('solo', 'here', true),
+      ]),
+    );
+    await openList();
+    await act(async () =>
+      ipc.emit('load-song-list', {
+        songs: [{ id: 'song-1', key: 'here', name: 'Here' }],
+        lastOpenedPath: null,
+      }),
+    );
+
+    expect(screen.getByTestId('parts-Hard parts')).toHaveTextContent(
+      'expert · bars 33–36',
+    );
+    expect(screen.getByTestId('parts-Mastered')).toContainElement(
+      screen.getByTestId('hard-part-solo'),
+    );
+    expect(screen.getByTestId('hard-part-gone')).toBeDisabled();
+
+    await click('hard-part-fill');
+    expect(ipc.sent).toContainEqual({ channel: 'load-song', args: ['song-1'] });
   });
 });

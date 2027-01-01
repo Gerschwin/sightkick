@@ -9,6 +9,7 @@ export function logPractice(entry: PracticeLogEntry): void {
 
 type Practised =
   | Omit<Extract<PracticeLogEntry, { kind: 'exercise' }>, 'seconds'>
+  | Omit<Extract<PracticeLogEntry, { kind: 'part' }>, 'seconds'>
   | Omit<Extract<PracticeLogEntry, { kind: 'song' }>, 'seconds'>;
 
 /** Keeps a record of each stretch of playing, to show progress from later. */

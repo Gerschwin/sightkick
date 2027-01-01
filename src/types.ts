@@ -61,6 +61,8 @@ export interface SongData {
 
 export interface Song {
   id: string;
+  /** What it is known by on every computer, where the id is for this one. */
+  key?: string;
   dir: string;
   albumCover?: string;
   name: string;
@@ -265,6 +267,14 @@ export type PracticeLogEntry =
       seconds: number;
     }
   | { kind: 'song'; song: string; seconds: number }
+  | {
+      /** Some bars of a song, at a percentage of its speed. */
+      kind: 'part';
+      id: string;
+      name: string;
+      speed: number;
+      seconds: number;
+    }
   | {
       kind: 'result';
       song: string;

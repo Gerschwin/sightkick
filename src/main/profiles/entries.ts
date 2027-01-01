@@ -29,6 +29,10 @@ const COLLECTIONS: Record<
     split: (value: { id: string }[]) => value.map((item) => [item.id, item]),
     join: (items) => items.map(([, item]) => item),
   },
+  'exercises.hardParts': {
+    split: (value: { id: string }[]) => value.map((item) => [item.id, item]),
+    join: (items) => items.map(([, item]) => item),
+  },
   'exercises.favourites': {
     split: (value: string[]) => value.map((id) => [id, true]),
     join: (items) => items.map(([id]) => id),

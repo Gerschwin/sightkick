@@ -82,7 +82,7 @@ export function likeSong(_event: IpcMainEvent, id: string, isLiked: boolean) {
 
 /** Songs come with their id, which means nothing on another computer. */
 export function logPractice(_event: IpcMainEvent, entry: PracticeLogEntry) {
-  if (entry.kind === 'exercise') {
+  if (entry.kind === 'exercise' || entry.kind === 'part') {
     profiles().log(entry);
 
     return;

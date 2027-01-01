@@ -120,6 +120,7 @@ export interface KeyboardSeed {
 export interface SongViewOptions {
   route?: string;
   settings?: Record<string, unknown>;
+  exercises?: Record<string, unknown>;
   keyboard?: KeyboardSeed;
 }
 
@@ -180,6 +181,7 @@ function seedKeyboardDevice({ kit = {}, controls = {} }: KeyboardSeed) {
 export function setupSongView({
   route = '/song-1',
   settings,
+  exercises = {},
   keyboard,
 }: SongViewOptions = {}): SongViewHarness {
   shimSvgBBox();
@@ -197,6 +199,10 @@ export function setupSongView({
   if (settings) {
     seedSettings(settings);
   }
+
+  Object.entries(exercises).forEach(([key, value]) =>
+    window.localStorage.setItem(`exercises.${key}`, JSON.stringify(value)),
+  );
 
   if (keyboard) {
     seedKeyboardDevice(keyboard);

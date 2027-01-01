@@ -125,6 +125,43 @@ describe('profiles', () => {
     expect(Date.parse(lines[0].at)).not.toBeNaN();
   });
 
+  it('keeps hard parts one by one, and logs them as they are', async () => {
+    const { profiles } = await ask(ipc.createProfile, 'Neil');
+    const folder = path.join(root, 'profiles', profiles[0].id);
+    const part = (id: string) => ({ id, name: id, song: 'one||' });
+
+    fs.writeFileSync(
+      path.join(folder, 'other.json'),
+      JSON.stringify({
+        entries: {
+          'item:exercises.hardParts:b': { value: part('b'), at: 1 },
+        },
+      }),
+    );
+    ipc.openProfile(makeEvent() as never, profiles[0].id);
+    holder.profiles.saveValue('exercises.hardParts', [part('b'), part('a')]);
+
+    const event = makeEvent();
+
+    ipc.openProfile(event as never, profiles[0].id);
+    expect(lastReply(event, 'open-profile')!.args[0]).toMatchObject({
+      values: {
+        'exercises.hardParts': expect.arrayContaining([part('a'), part('b')]),
+      },
+    });
+
+    const entry = {
+      kind: 'part' as const,
+      id: 'a',
+      name: 'a',
+      speed: 70,
+      seconds: 9,
+    };
+
+    ipc.logPractice(makeEvent() as never, entry);
+    expect(holder.profiles.history()).toEqual([expect.objectContaining(entry)]);
+  });
+
   it('gathers progress from every computer', async () => {
     const { profiles } = await ask(ipc.createProfile, 'Neil');
     const folder = path.join(root, 'profiles', profiles[0].id);
