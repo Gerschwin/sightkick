@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { Button, Layout } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faStar as faStarOutline } from '@fortawesome/free-regular-svg-icons';
 import {
   faArrowLeft,
+  faCopy,
   faPause,
   faPlay,
+  faStar,
 } from '@fortawesome/free-solid-svg-icons';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import { Hand } from '../../../chart-parser/sticking';
 import {
   Exercise,
@@ -27,6 +35,7 @@ import {
   STILL_GRID_MARGIN,
   STILL_MARGIN,
 } from '../../components/SheetMusic/constants';
+import { Tooltip } from '../../components/Tooltip';
 import { TimingDial } from '../../components/TimingDial';
 import { useInput } from '../../context/InputContext';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
@@ -36,6 +45,7 @@ import {
   useExerciseSpeed,
   useFollowSpeed,
 } from '../../hooks/useExerciseSpeed';
+import { useFavouriteExercises } from '../../hooks/useFavouriteExercises';
 import { useFitZoom } from '../../hooks/useFitZoom';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useMuteToggle } from '../../hooks/useMuteToggle';
@@ -80,6 +90,12 @@ export function ExerciseView() {
 
 function ExercisePractice({ exercise }: { exercise: Exercise }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const { favourites, toggle: toggleFavourite } = useFavouriteExercises();
+  const isFavourite = favourites.includes(exercise.id);
+  const starLabel = isFavourite
+    ? 'Remove from favourites'
+    : 'Add to favourites';
   const { inputMapping, controlMapping, kitControlIds } = useInput();
   const {
     sheetLayout,
@@ -204,7 +220,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     [renderData, barCount],
   );
   const exit = () =>
-    navigate('/exercises', { state: { exerciseId: exercise.id } });
+    navigate('/exercises', {
+      state: { exerciseId: exercise.id, listedIn: state?.listedIn },
+    });
   const {
     controlHandlers,
     focusIndex,
@@ -377,17 +395,46 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           </div>
           <div className="text-text-faint truncate">{exercise.description}</div>
         </div>
-        <Button
-          size="large"
-          data-testid="edit-exercise"
-          onClick={() =>
-            isOwn
-              ? navigate(`/exercises/${exercise.id}/edit`)
-              : navigate('/exercises/new', { state: { copyOf: exercise.id } })
-          }
-        >
-          {isOwn ? 'Edit' : 'Make a copy'}
-        </Button>
+        {exercise.group !== 'My exercises' && (
+          <Tooltip title={starLabel} placement="bottom">
+            <Button
+              size="large"
+              icon={
+                <FontAwesomeIcon icon={isFavourite ? faStar : faStarOutline} />
+              }
+              aria-label={starLabel}
+              aria-pressed={isFavourite}
+              data-testid="favourite-toggle"
+              className={isFavourite ? 'text-accent-bright!' : undefined}
+              onClick={(event) => {
+                // Otherwise a drum mapped to Space or Enter would press it again.
+                event.currentTarget.blur();
+                toggleFavourite(exercise.id);
+              }}
+            />
+          </Tooltip>
+        )}
+        {isOwn ? (
+          <Button
+            size="large"
+            data-testid="edit-exercise"
+            onClick={() => navigate(`/exercises/${exercise.id}/edit`)}
+          >
+            Edit
+          </Button>
+        ) : (
+          <Tooltip title="Make a copy to change" placement="bottom">
+            <Button
+              size="large"
+              icon={<FontAwesomeIcon icon={faCopy} />}
+              aria-label="Make a copy to change"
+              data-testid="copy-exercise"
+              onClick={() =>
+                navigate('/exercises/new', { state: { copyOf: exercise.id } })
+              }
+            />
+          </Tooltip>
+        )}
         <FullScreenButton />
         <SettingsButton
           page="song-view"

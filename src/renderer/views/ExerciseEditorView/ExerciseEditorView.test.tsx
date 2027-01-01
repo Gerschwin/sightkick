@@ -120,7 +120,7 @@ describe('the exercise editor', () => {
     await openNew();
     await click('back-button');
     await click('exercise-single-paradiddle');
-    await click('edit-exercise');
+    await click('copy-exercise');
     expect(screen.getByTestId('exercise-name')).toHaveValue(
       'Single paradiddle (copy)',
     );
@@ -132,7 +132,7 @@ describe('the exercise editor', () => {
   it('copies a built-in fill without its groove, and keeps the original', async () => {
     await openList();
     await click('exercise-sixteenths-down-the-kit');
-    await click('edit-exercise');
+    await click('copy-exercise');
 
     expect(screen.getAllByTestId(/^bar-/)).toHaveLength(1);
     expect(screen.getByTestId('groove-toggle')).toBeChecked();
