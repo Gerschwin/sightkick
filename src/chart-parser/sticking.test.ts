@@ -150,6 +150,23 @@ describe('buildSticking', () => {
     ]);
   });
 
+  it('counts the small notes of a flam or drag, by drum', () => {
+    const { strokes } = play([
+      { ...hit(0, 'c/5', 'g/5/x2'), graceNotes: [['c/5']] },
+      { ...hit(480, 'c/5'), graceNotes: [['c/5'], ['c/5']] },
+      hit(960, 'c/5'),
+    ]);
+
+    expect(
+      strokes.map(({ element, graceNotes }) => [element, graceNotes]),
+    ).toEqual([
+      ['snare', 1],
+      ['hihat', undefined],
+      ['snare', 2],
+      ['snare', undefined],
+    ]);
+  });
+
   it('marks accents and ghost notes, and skips rests', () => {
     const { strokes } = play([
       { ...hit(0, 'c/5'), accents: ['c/5'] },

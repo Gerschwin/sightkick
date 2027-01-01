@@ -15,6 +15,8 @@ export interface Stroke {
   isSecondCrash?: boolean;
   isAccent: boolean;
   isGhost: boolean;
+  /** Soft strokes just before this one, as in a flam. Missing if none. */
+  graceNotes?: number;
 }
 
 export interface Sticking {
@@ -112,7 +114,8 @@ export function readHandHints(file: Uint8Array): HandHint[] {
   }
 }
 
-const otherHand = (hand: Hand): Hand => (hand === 'left' ? 'right' : 'left');
+export const otherHand = (hand: Hand): Hand =>
+  hand === 'left' ? 'right' : 'left';
 
 function guessHands(
   elements: string[],
@@ -254,11 +257,14 @@ export function buildSticking(
       const crashes = near.filter(({ element }) => element === 'crash');
       const crash =
         crashes.find(({ hand }) => hand === hands.get('crash')) ?? crashes[0];
+      const graceCount = (element: string) =>
+        note.graceNotes?.filter((keys) => has(keys, element)).length ?? 0;
 
       return elements.map((element) => ({
         time,
         element,
         hand: hands.get(element),
+        ...(graceCount(element) > 0 && { graceNotes: graceCount(element) }),
         ...(element === 'crash' &&
           crash?.isSecondCrash && { isSecondCrash: true }),
         isAccent: has(note.accents, element),

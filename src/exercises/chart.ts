@@ -1,4 +1,4 @@
-import { Hand, HandHint } from '../chart-parser/sticking';
+import { Hand, HandHint, otherHand } from '../chart-parser/sticking';
 import { KEY_TO_ELEMENT } from '../chart-parser/constants';
 import { Measure } from '../chart-parser/types';
 import {
@@ -30,7 +30,6 @@ const CHART_CODES: Record<
   tom3: { note: 4, accent: 37, ghost: 43 },
 };
 const characters = (row: string) => [...row.replaceAll(' ', '')];
-const otherHand = (hand: Hand): Hand => (hand === 'left' ? 'right' : 'left');
 
 function handFor(
   drum: ExerciseDrum,

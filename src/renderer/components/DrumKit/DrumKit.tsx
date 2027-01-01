@@ -14,6 +14,7 @@ import {
   pieceIdOf,
   SECOND_CRASH_ID,
 } from './constants';
+import { strokesByHand } from './hand-strokes';
 import { nextStrokeIndex, stickPose } from './stick-pose';
 
 interface DrumKitProps {
@@ -89,13 +90,7 @@ export function DrumKit({
   const pieces = KIT_PIECES.filter(
     ({ id }) => hasTwoCrashes || id !== SECOND_CRASH_ID,
   );
-  const byHand = useMemo(
-    () => ({
-      left: strokes.filter(({ hand }) => hand === 'left'),
-      right: strokes.filter(({ hand }) => hand === 'right'),
-    }),
-    [strokes],
-  );
+  const byHand = useMemo(() => strokesByHand(strokes), [strokes]);
 
   useEffect(() => {
     let shown: number | undefined;
