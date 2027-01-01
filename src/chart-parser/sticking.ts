@@ -61,8 +61,9 @@ const ANIMATIONS: Record<number, [element: string, hand: Hand]> = {
 };
 // The notes themselves only have one crash, but the drummer may use two.
 const SECOND_CRASH = new Set([38, 39, 44, 45]);
+
 // Drums from the drummer's left to right, to keep guessed hands uncrossed.
-const LEFT_TO_RIGHT = [
+export const LEFT_TO_RIGHT = [
   'snare',
   'hihat',
   'crash',
@@ -71,6 +72,7 @@ const LEFT_TO_RIGHT = [
   'ride',
   'tom3',
 ];
+
 // Written notes are tidied onto a grid, so they can sit slightly off the chart.
 const MATCH_BEATS = 1 / 12;
 // Closer than this, one hand can't comfortably play both.

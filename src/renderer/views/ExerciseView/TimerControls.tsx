@@ -1,7 +1,7 @@
 import { Divider, Switch } from 'antd';
 import { Tooltip } from '../../components/Tooltip';
 import { MAX_TIMER_MINUTES, TimerSettings } from '../../hooks/usePracticeTimer';
-import { NumberField } from './NumberField';
+import { NumberField } from '../../components/NumberField';
 
 interface Props {
   settings: TimerSettings;

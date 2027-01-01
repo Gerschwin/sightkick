@@ -105,6 +105,8 @@ const W_VAR = 1.0;
 const W_EVT = 0.5;
 const W_SPLIT = 0.5;
 const LAMBDA = 35;
+// For charts known to be on a grid: no tidiness is worth moving a note for.
+const EXACT_LAMBDA = 1e6;
 const TUPLET_DISTORTION_WEIGHT = 3;
 const BASE_DURATIONS: Array<[number, string]> = [
   [1, 'w'],
@@ -206,7 +208,7 @@ function keyPitch(key: string) {
   return Number(octave) * 7 + KEY_LETTERS.indexOf(letter);
 }
 
-function sortKeys(keys: string[]) {
+export function sortKeys(keys: string[]) {
   return [...new Set(keys)].sort((a, b) => keyPitch(a) - keyPitch(b));
 }
 
@@ -380,12 +382,16 @@ export function complexityOf(events: Note[]): number {
   );
 }
 
-function candidateCost(candidate: Candidate, beatTicks: number): number {
+function candidateCost(
+  candidate: Candidate,
+  beatTicks: number,
+  lambda: number,
+): number {
   const distortion = candidate.onsetCount
     ? candidate.dispSum / candidate.onsetCount / beatTicks
     : 0;
   const distortionWeight =
-    candidate.tuplets.length > 0 ? LAMBDA * TUPLET_DISTORTION_WEIGHT : LAMBDA;
+    candidate.tuplets.length > 0 ? lambda * TUPLET_DISTORTION_WEIGHT : lambda;
 
   return candidate.complexity + distortionWeight * distortion;
 }
@@ -568,6 +574,7 @@ function notateSpan(
   beatTicks: number,
   allowSplit: boolean,
   nextId: () => number,
+  lambda: number,
 ): Candidate {
   if (onsets.length === 0) {
     return restFill(startTick, fraction);
@@ -630,6 +637,7 @@ function notateSpan(
       beatTicks,
       true,
       nextId,
+      lambda,
     );
     const rightC = notateSpan(
       right,
@@ -641,6 +649,7 @@ function notateSpan(
       beatTicks,
       true,
       nextId,
+      lambda,
     );
     const events = [...leftC.events, ...rightC.events];
 
@@ -658,10 +667,10 @@ function notateSpan(
   }
 
   let best = candidates[0];
-  let bestCost = candidateCost(best, beatTicks);
+  let bestCost = candidateCost(best, beatTicks, lambda);
 
   for (let i = 1; i < candidates.length; i += 1) {
-    const cost = candidateCost(candidates[i], beatTicks);
+    const cost = candidateCost(candidates[i], beatTicks, lambda);
 
     if (cost < bestCost) {
       best = candidates[i];
@@ -835,6 +844,8 @@ export class ChartParser {
     chart: ParsedChart,
     isFiveLane: boolean,
     difficulty: Difficulty = 'expert',
+    /** Writes every note exactly where it is, however fiddly that looks. */
+    private isExact = false,
   ) {
     const drumTrack = chart.trackData.find(
       (t) => t.instrument === 'drums' && t.difficulty === difficulty,
@@ -1149,6 +1160,7 @@ export class ChartParser {
           meter.beatTicks,
           !meter.isCompound,
           nextId,
+          this.isExact ? EXACT_LAMBDA : LAMBDA,
         );
 
         notes.push(...candidate.events);

@@ -150,6 +150,10 @@ describe('practising exercises', () => {
   it.each(['Scrolling', 'Grid'])(
     'keeps a rudiment in place in the %s layout, with nothing past the end',
     async (layout) => {
+      // The cursor is evened out by this clock, so it has to keep to the sound.
+      vi.spyOn(performance, 'now').mockImplementation(
+        () => audio.currentTime * 1000,
+      );
       localStorage.setItem('settings.sheetLayout', `"${layout}"`);
       await openExercise('single-paradiddle');
       expect(screen.getAllByTestId('measure-overlay')).toHaveLength(2);

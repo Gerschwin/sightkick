@@ -19,7 +19,7 @@ function read(exercise: Exercise) {
   const chart = parseChartFile(exerciseChart(exercise, strokes), 'chart', {
     pro_drums: true,
   });
-  const { measures } = new ChartParser(chart, false, 'expert');
+  const { measures } = new ChartParser(chart, false, 'expert', true);
 
   addGraceNotes(measures, strokes);
 

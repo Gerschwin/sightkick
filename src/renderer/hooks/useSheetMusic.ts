@@ -96,7 +96,13 @@ export function useSheetMusic({
     }
 
     try {
-      const parser = new ChartParser(chart, fiveLaneDrums, difficulty);
+      const parser = new ChartParser(
+        chart,
+        fiveLaneDrums,
+        difficulty,
+        // Anything that comes with extras was written for this, on a grid.
+        extras !== undefined,
+      );
 
       extras?.amend(parser.measures);
 

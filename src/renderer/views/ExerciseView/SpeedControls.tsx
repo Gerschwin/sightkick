@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Divider, Switch } from 'antd';
 import { Tooltip } from '../../components/Tooltip';
 import { MAX_BPM, MIN_BPM, SpeedBuilder } from '../../hooks/useExerciseSpeed';
-import { NumberField } from './NumberField';
+import { NumberField } from '../../components/NumberField';
 
 interface Props {
   bpm: number;

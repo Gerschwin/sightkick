@@ -52,6 +52,33 @@ describe('ExercisePlayer', () => {
     vi.unstubAllGlobals();
   });
 
+  it('changes what it plays without losing its place', () => {
+    const player = make();
+
+    player.setLoop({ start: 0, end: 4 });
+    player.start(0);
+    runTo(1.5);
+    player.setMusic([stroke(0), stroke(2.5, { drum: 'crash' })], 4);
+    expect(player.currentTime).toBeCloseTo(1.45);
+    runTo(4.5);
+    expectTimes([0, 1, 2.5, 4]);
+  });
+
+  it('keeps going round when what it plays gets longer or shorter', () => {
+    const player = make();
+
+    player.setLoop({ start: 0, end: 4 });
+    player.start(0);
+    runTo(3);
+    player.setMusic([stroke(0)], 2);
+    expect(player.currentTime).toBeLessThan(0.1);
+    runTo(4);
+    expect(player.currentTime).toBeCloseTo(1);
+    player.setMusic([stroke(0)], 8);
+    runTo(7);
+    expect(player.currentTime).toBeCloseTo(4);
+  });
+
   it('plays each stroke once, in time, and then ends', () => {
     const player = make();
 

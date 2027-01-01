@@ -1,6 +1,7 @@
 import { Hand } from '../chart-parser/sticking';
 
 export const EXERCISE_GROUPS = [
+  'My exercises',
   'Rudiments',
   'Rudiments around the kit',
   'Grooves',
@@ -45,6 +46,14 @@ export interface Exercise {
   /** The speed it starts at until the player picks their own. */
   bpm: number;
   bars: ExerciseBar[];
+}
+
+/** An exercise made in the editor, as it is saved. */
+export interface OwnExercise extends Pick<Exercise, 'id' | 'name' | 'bpm'> {
+  /** Without spaces, and with `hands` always there. */
+  bars: ExerciseBar[];
+  /** Whether three bars of groove come first, as in the fills. */
+  hasGroove: boolean;
 }
 
 export interface ExerciseStroke {

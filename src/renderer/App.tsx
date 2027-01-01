@@ -4,6 +4,7 @@ import './App.css';
 import { SongListView } from './views/SongListView';
 import { SongView } from './views/SongView';
 import { ExerciseListView } from './views/ExerciseListView';
+import { ExerciseEditorView } from './views/ExerciseEditorView';
 import { ExerciseView } from './views/ExerciseView';
 import { antdTheme } from './antdTheme';
 import { AppProvider } from './context/AppContext';
@@ -43,6 +44,14 @@ export default function App() {
                       <Route
                         path="/exercises/:exerciseId"
                         element={<ExerciseView />}
+                      />
+                      <Route
+                        path="/exercises/new"
+                        element={<ExerciseEditorView />}
+                      />
+                      <Route
+                        path="/exercises/:exerciseId/edit"
+                        element={<ExerciseEditorView />}
                       />
                       <Route path="/" element={<SongListView />}>
                         <Route path=":id" element={<SongView />} />

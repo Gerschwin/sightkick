@@ -48,7 +48,7 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
 
   constructor(
     private strokes: PlayedStroke[],
-    readonly duration: number,
+    public duration: number,
     private onEnded: () => void,
   ) {
     this.master = this.context.createGain();
@@ -110,6 +110,34 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     this.rebase(() => {
       this.loop = loop;
     });
+  }
+
+  /** Changes what is played without stopping, as it is being written. */
+  setMusic(strokes: PlayedStroke[], duration: number): void {
+    const change = () => {
+      const missing = strokes
+        .map(({ drum }) => drum)
+        .filter((drum) => !this.sounds.has(drum));
+
+      renderDrumSounds(this.context, missing).forEach((sound, drum) =>
+        this.sounds.set(drum, sound),
+      );
+      this.strokes = strokes;
+
+      if (this.loop?.end === this.duration) {
+        this.loop = { ...this.loop, end: duration };
+      }
+
+      this.duration = duration;
+    };
+
+    if (this.startedAt >= 0 && this.currentTime >= duration) {
+      this.silence();
+      change();
+      this.begin(0, this.heardAt());
+    } else {
+      this.rebase(change);
+    }
   }
 
   setMasterVolume(volume: number): void {

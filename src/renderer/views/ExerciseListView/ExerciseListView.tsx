@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { clamp } from 'es-toolkit';
 import { cn } from '../../cn';
@@ -7,6 +9,8 @@ import {
   EXERCISE_GROUPS,
   ExerciseGroup,
   EXERCISES,
+  isEmpty,
+  toExercise,
 } from '../../../exercises';
 import { FullScreenButton } from '../../components/FullScreenButton';
 import { SectionTabs } from '../../components/SectionTabs';
@@ -17,8 +21,10 @@ import {
   useExerciseRecords,
 } from '../../hooks/useExerciseSpeed';
 import { useInputControls } from '../../hooks/useInputControls';
+import { useOwnExercises } from '../../hooks/useOwnExercises';
 
 const INTROS: Record<ExerciseGroup, string> = {
+  'My exercises': 'Ones you have made or changed yourself.',
   Rudiments: 'The building blocks of sticking. All on the snare.',
   'Rudiments around the kit': 'The same sticking, moving between the drums.',
   Grooves: 'Beats to settle into, from simple to busy.',
@@ -71,18 +77,28 @@ function ExerciseCard({
 
 export function ExerciseListView() {
   const navigate = useNavigate();
+  const { own } = useOwnExercises();
+  const exercises = useMemo(
+    () => [...own.map(toExercise), ...EXERCISES],
+    [own],
+  );
   const { controlMapping } = useInput();
   const [records] = useExerciseRecords();
   const { state } = useLocation();
   const [focusedIndex, setFocusedIndex] = useState<number | undefined>(() => {
-    const index = EXERCISES.findIndex(({ id }) => id === state?.exerciseId);
+    const index = exercises.findIndex(({ id }) => id === state?.exerciseId);
 
     return index < 0 ? undefined : index;
   });
-  const open = ({ id }: Exercise) => navigate(`/exercises/${id}`);
+  const open = ({ id }: Exercise) => {
+    const mine = own.find((item) => item.id === id);
+
+    // There is nothing to practise in one that is still empty.
+    navigate(`/exercises/${id}${mine && isEmpty(mine) ? '/edit' : ''}`);
+  };
   const moveFocus = (delta: number) =>
     setFocusedIndex((index) =>
-      index === undefined ? 0 : clamp(index + delta, 0, EXERCISES.length - 1),
+      index === undefined ? 0 : clamp(index + delta, 0, exercises.length - 1),
     );
 
   useInputControls(controlMapping, {
@@ -92,7 +108,7 @@ export function ExerciseListView() {
     right: () => moveFocus(1),
     confirm: () => {
       if (focusedIndex !== undefined) {
-        open(EXERCISES[focusedIndex]);
+        open(exercises[focusedIndex]);
       }
     },
     back: () => navigate('/'),
@@ -119,7 +135,7 @@ export function ExerciseListView() {
               </h2>
               <p className="mt-1 mb-4 text-text-muted">{INTROS[group]}</p>
               <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-                {EXERCISES.map(
+                {exercises.map(
                   (exercise, index) =>
                     exercise.group === group && (
                       <ExerciseCard
@@ -130,6 +146,17 @@ export function ExerciseListView() {
                         onOpen={() => open(exercise)}
                       />
                     ),
+                )}
+                {group === 'My exercises' && (
+                  <button
+                    type="button"
+                    data-testid="new-exercise"
+                    onClick={() => navigate('/exercises/new')}
+                    className="flex items-center justify-center gap-2 min-h-26 rounded-[11px] p-4 cursor-pointer bg-transparent border border-dashed border-divider font-ui text-[16px] text-text-body hover:bg-accent-medium-bg hover:border-accent-soft-border"
+                  >
+                    <FontAwesomeIcon icon={faPlus} />
+                    New exercise
+                  </button>
                 )}
               </div>
             </section>

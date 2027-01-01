@@ -1,4 +1,10 @@
-import { Hand, HandHint, otherHand } from '../chart-parser/sticking';
+import {
+  Hand,
+  HandHint,
+  LEFT_TO_RIGHT,
+  otherHand,
+} from '../chart-parser/sticking';
+import { sortKeys } from '../chart-parser/parser';
 import { KEY_TO_ELEMENT } from '../chart-parser/constants';
 import { Measure } from '../chart-parser/types';
 import {
@@ -34,9 +40,25 @@ const characters = (row: string) => [...row.replaceAll(' ', '')];
 function handFor(
   drum: ExerciseDrum,
   letter: string | undefined,
+  together: ExerciseDrum[],
 ): Hand | undefined {
   if (drum === 'kick') {
     return undefined;
+  }
+
+  // Two at once take a hand each, without crossing if they'd want the same one.
+  if (together.length > 1) {
+    const [first, second] = [...together].sort(
+      (a, b) => LEFT_TO_RIGHT.indexOf(a) - LEFT_TO_RIGHT.indexOf(b),
+    );
+
+    return CYMBALS.includes(first) === CYMBALS.includes(second)
+      ? drum === first
+        ? 'left'
+        : 'right'
+      : CYMBALS.includes(drum)
+      ? 'right'
+      : 'left';
   }
 
   if (letter === 'R' || letter === 'L') {
@@ -59,25 +81,35 @@ export function swapHands(exercise: Exercise): Exercise {
 
 function barStrokes(bar: ExerciseBar, startTick: number): ExerciseStroke[] {
   const hands = characters(bar.hands ?? '');
+  const rows = EXERCISE_DRUMS.map((drum) => ({
+    drum,
+    hits: characters(bar[drum] ?? ''),
+  }));
+  const inHandsAt = (index: number) =>
+    rows
+      .filter(
+        ({ drum, hits }) => drum !== 'kick' && (hits[index] ?? '-') !== '-',
+      )
+      .map(({ drum }) => drum);
 
-  return EXERCISE_DRUMS.flatMap((drum) => {
-    const hits = characters(bar[drum] ?? '');
-
-    return hits.flatMap((hit, index) =>
-      hit === '-'
-        ? []
-        : [
-            {
-              tick: startTick + (index * BAR_TICKS) / hits.length,
-              drum,
-              hand: handFor(drum, hands[index]),
-              isAccent: 'XFD'.includes(hit),
-              isGhost: hit === 'g',
-              graceNotes: GRACE_NOTES[hit] ?? 0,
-            },
-          ],
-    );
-  }).sort((a, b) => a.tick - b.tick);
+  return rows
+    .flatMap(({ drum, hits }) =>
+      hits.flatMap((hit, index) =>
+        hit === '-'
+          ? []
+          : [
+              {
+                tick: startTick + (index * BAR_TICKS) / hits.length,
+                drum,
+                hand: handFor(drum, hands[index], inHandsAt(index)),
+                isAccent: 'XFD'.includes(hit),
+                isGhost: hit === 'g',
+                graceNotes: GRACE_NOTES[hit] ?? 0,
+              },
+            ],
+      ),
+    )
+    .sort((a, b) => a.tick - b.tick);
 }
 
 /** Everything played in `bars`, in order. */
@@ -90,29 +122,81 @@ export function movesAroundKit({ bars }: Exercise): boolean {
   return new Set(exerciseStrokes(bars).map(({ drum }) => drum)).size > 1;
 }
 
+/**
+ * Chart files have one lane for a cymbal and a tom, so they can't hold both at
+ * once. Which tom shares with each cymbal:
+ */
+const SAME_LANE: Partial<Record<ExerciseDrum, ExerciseDrum>> = {
+  tom1: 'hihat',
+  tom2: 'ride',
+  tom3: 'crash',
+};
+const isLeftOut = (stroke: ExerciseStroke, strokes: ExerciseStroke[]) =>
+  strokes.some(
+    ({ tick, drum }) => tick === stroke.tick && drum === SAME_LANE[stroke.drum],
+  );
+const withoutSharedLanes = (strokes: ExerciseStroke[]) =>
+  strokes.filter((stroke) => !isLeftOut(stroke, strokes));
+
+/** Puts what a chart file has no room for into what was read from it. */
+export function completeMeasures(
+  measures: Measure[],
+  strokes: ExerciseStroke[],
+): void {
+  const notes = new Map(
+    measures.flatMap((measure) =>
+      measure.notes.map((note) => [note.tick, note] as const),
+    ),
+  );
+
+  strokes
+    .filter((stroke) => isLeftOut(stroke, strokes))
+    .forEach(({ tick, drum, isAccent, isGhost }) => {
+      const note = notes.get(tick);
+      const key = Object.keys(KEY_TO_ELEMENT).find(
+        (item) => KEY_TO_ELEMENT[item] === drum,
+      );
+
+      if (note && !note.isRest && key) {
+        note.notes = sortKeys([...note.notes, key]);
+
+        if (isAccent) {
+          note.accents = [...(note.accents ?? []), key];
+        }
+
+        if (isGhost) {
+          note.ghosts = [...(note.ghosts ?? []), key];
+        }
+      }
+    });
+  addGraceNotes(measures, strokes);
+}
+
 /** The exercise as a chart file, to be read and drawn as a song would be. */
 export function exerciseChart(
   { name, bpm }: Pick<Exercise, 'name' | 'bpm'>,
   strokes: ExerciseStroke[],
 ): Uint8Array {
-  const notes = strokes.flatMap(({ tick, drum, isAccent, isGhost }) => {
-    const { note, cymbal, accent, ghost } = CHART_CODES[drum];
+  const notes = withoutSharedLanes(strokes).flatMap(
+    ({ tick, drum, isAccent, isGhost }) => {
+      const { note, cymbal, accent, ghost } = CHART_CODES[drum];
 
-    return [
-      note,
-      cymbal,
-      isAccent ? accent : undefined,
-      isGhost ? ghost : undefined,
-    ]
-      .filter((code) => code !== undefined)
-      .map((code) => `  ${tick} = N ${code} 0`);
-  });
+      return [
+        note,
+        cymbal,
+        isAccent ? accent : undefined,
+        isGhost ? ghost : undefined,
+      ]
+        .filter((code) => code !== undefined)
+        .map((code) => `  ${tick} = N ${code} 0`);
+    },
+  );
 
   return new TextEncoder().encode(
     [
       '[Song]',
       '{',
-      `  Name = "${name}"`,
+      `  Name = "${name.replace(/["\r\n]/g, ' ')}"`,
       `  Resolution = ${RESOLUTION}`,
       '}',
       '[SyncTrack]',

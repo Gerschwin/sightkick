@@ -16,13 +16,11 @@ const ROCK_AFTER_CRASH: ExerciseBar = {
   crash: 'x--- ---- ---- ----',
   hihat: '--x- x-x- x-x- x-x-',
 };
-/** Three bars of groove and a fill, with the crash where the fill lands. */
-const fill = (bar: ExerciseBar): ExerciseBar[] => [
-  ROCK_AFTER_CRASH,
-  ROCK,
-  ROCK,
-  bar,
-];
+
+/** What comes before a fill, with a crash where the fill before it lands. */
+export const GROOVE_BARS: ExerciseBar[] = [ROCK_AFTER_CRASH, ROCK, ROCK];
+
+const fill = (bar: ExerciseBar): ExerciseBar[] => [...GROOVE_BARS, bar];
 // Two bars each, so that all of one can stay in view while it goes round.
 const RUDIMENTS: Omit<Exercise, 'group'>[] = [
   {

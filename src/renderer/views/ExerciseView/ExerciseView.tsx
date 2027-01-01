@@ -13,6 +13,7 @@ import {
   findExercise,
   movesAroundKit,
   swapHands,
+  toExercise,
 } from '../../../exercises';
 import { AudioVolume } from '../../components/AudioVolume';
 import { ClickControls } from '../../components/ClickControls';
@@ -38,6 +39,7 @@ import {
 import { useFitZoom } from '../../hooks/useFitZoom';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useMuteToggle } from '../../hooks/useMuteToggle';
+import { useOwnExercises } from '../../hooks/useOwnExercises';
 import { usePersisted } from '../../hooks/usePersisted';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { usePracticeTimer } from '../../hooks/usePracticeTimer';
@@ -56,10 +58,18 @@ const TRACKS: TrackConfig[] = [{ name: DRUM_SOUNDS_TRACK, urls: [] }];
 // Exercises have a speed in beats per minute instead.
 const POLICY = { ...MODE_POLICIES.practice, speedControl: false };
 const BPM_STEP = 5;
+// As many as fit across the window without having to scroll.
+const STILL_BARS = 2;
 const ignore = () => {};
 
 export function ExerciseView() {
-  const exercise = findExercise(useParams().exerciseId);
+  const { exerciseId } = useParams();
+  const { own } = useOwnExercises();
+  const exercise = useMemo(() => {
+    const mine = own.find(({ id }) => id === exerciseId);
+
+    return mine ? toExercise(mine) : findExercise(exerciseId);
+  }, [own, exerciseId]);
 
   return exercise ? (
     <ExercisePractice key={exercise.id} exercise={exercise} />
@@ -87,11 +97,14 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     stemDirection,
   } = useSongViewSettings();
   const isScrolling = isScrollingLayout(sheetLayout);
-  const isRudiment = exercise.group === 'Rudiments';
+  const isOwn = exercise.group === 'My exercises';
+  const isRudiment =
+    exercise.group === 'Rudiments' || (isOwn && !movesAroundKit(exercise));
   // A rudiment is the same over and over, so there is nothing to scroll to.
   const isStill =
     isScrolling &&
-    (isRudiment || exercise.group === 'Rudiments around the kit');
+    (exercise.group.startsWith('Rudiments') ||
+      (isOwn && exercise.bars.length <= STILL_BARS));
   // A page is for reading ahead, which takes the room a kit would. On a single
   // drum the kit says nothing that the letters under the notes don't.
   const hasDrumKit = showDrumKit && isScrolling && movesAroundKit(exercise);
@@ -361,6 +374,17 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           </div>
           <div className="text-text-faint truncate">{exercise.description}</div>
         </div>
+        <Button
+          size="large"
+          data-testid="edit-exercise"
+          onClick={() =>
+            isOwn
+              ? navigate(`/exercises/${exercise.id}/edit`)
+              : navigate('/exercises/new', { state: { copyOf: exercise.id } })
+          }
+        >
+          {isOwn ? 'Edit' : 'Make a copy'}
+        </Button>
         <FullScreenButton />
         <SettingsButton
           page="song-view"
