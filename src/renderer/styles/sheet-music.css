@@ -236,3 +236,100 @@
     opacity: 0.35;
   }
 }
+
+.grid-empty {
+  fill: rgba(255, 255, 255, 0.045);
+}
+
+.grid-empty-beat {
+  fill: rgba(255, 255, 255, 0.1);
+}
+
+.grid-barline {
+  fill: rgba(255, 255, 255, 0.35);
+}
+
+.grid-count {
+  fill: var(--color-text-faint);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.grid-count-beat {
+  fill: var(--color-text);
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.grid-box text {
+  fill: white;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--font-ui);
+  font-weight: bold;
+}
+
+.grid-box-accent rect {
+  stroke: white;
+  stroke-width: 2px;
+}
+
+.sheet-grid {
+  & .vf-note-uncolored {
+    fill: #7c786f;
+  }
+
+  & .vf-note-active {
+    transform: scale(1.15);
+  }
+
+  /* A box is much bigger than a note, so its burst needn't grow as far. */
+  & .vf-note-pop {
+    animation-name: sk-box-pop;
+  }
+
+  & [data-selected] {
+    background: var(--color-accent-medium-bg) !important;
+  }
+
+  & .vf-note-hit {
+    fill: transparent;
+  }
+
+  & .vf-note-missed {
+    fill: #4b4945;
+  }
+
+  & .vf-note-hit text,
+  & .vf-note-hit rect {
+    fill: inherit;
+    stroke: none;
+  }
+
+  & .vf-note-missed text {
+    opacity: 0.5;
+  }
+
+  & .vf-count-past {
+    fill: var(--color-text-dimmer);
+  }
+
+  & .vf-count-active {
+    fill: var(--color-accent-bright);
+  }
+}
+
+@keyframes sk-box-pop {
+  0% {
+    fill: var(--color-accent-bright);
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    fill: color-mix(in srgb, var(--color-accent-bright), white 18%);
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}

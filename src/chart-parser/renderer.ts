@@ -19,7 +19,7 @@ import {
   Flow,
 } from 'vexflow';
 import { ChartParser } from './parser';
-import { Measure, RenderData, RenderedCount } from './types';
+import { Measure, RenderedCount, StaffRenderData } from './types';
 import { KEY_TO_ELEMENT } from './constants';
 import { getMeasureCounts } from './counts';
 import { planStrip } from './strip';
@@ -59,7 +59,7 @@ export function renderMusic(
   stemDirection: StemDirection = -1,
   showCounts: boolean = false,
   layout: SheetLayout = 'Page',
-): RenderData[] {
+): StaffRenderData[] {
   if (!container) {
     return [];
   }
@@ -84,7 +84,7 @@ export function renderMusic(
     );
   }
 
-  const renderData: RenderData[] = [];
+  const renderData: StaffRenderData[] = [];
   const widths = song.measures.map((measure) =>
     requiredMeasureWidth(measure, showTempo, stemDirection),
   );
@@ -156,7 +156,7 @@ function renderStrip(
   showTempo: boolean,
   stemDirection: StemDirection,
   showCounts: boolean,
-): RenderData[] {
+): StaffRenderData[] {
   const sections = planStrip(
     song.measures.map((measure) => {
       const { voice, staveNotes } = buildVoice(measure, stemDirection);

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderMusic } from './renderer';
 import { ChartParser } from './parser';
-import { Measure, Note, RenderData } from './types';
+import { Measure, Note, RenderData, StaffRenderData } from './types';
 
 const RESOLUTION = 192;
 const BAR = RESOLUTION * 4;
@@ -74,7 +74,7 @@ function pixelsPerTick(renderData: RenderData[]): number[] {
     );
 }
 
-function headCentres({ renderedNotes }: RenderData): number[] {
+function headCentres({ renderedNotes }: StaffRenderData): number[] {
   return renderedNotes.map(
     ({ note }) => (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2,
   );

@@ -10,6 +10,7 @@ import {
   PLAYHEAD_POSITIONS,
   PlayheadStyle,
   PLAYHEAD_STYLES,
+  isScrollingLayout,
   SheetLayout,
   SHEET_LAYOUTS,
   StemDirection,
@@ -110,12 +111,12 @@ export function SongViewSettingsProvider({
     'settings.scrollingZoom',
     1,
   );
+  // The scrolling layouts share one, as both are sized to the window.
   // One is relative to the sheet's own size and the other to the window, so a
   // number that suits one layout is wrong for the other.
-  const [zoom, setZoom] =
-    sheetLayout === 'Scrolling'
-      ? [scrollingZoom, setScrollingZoom]
-      : [pageZoom, setPageZoom];
+  const [zoom, setZoom] = isScrollingLayout(sheetLayout)
+    ? [scrollingZoom, setScrollingZoom]
+    : [pageZoom, setPageZoom];
   const [stemDirection, setStemDirection] = usePersisted<StemDirection>(
     'settings.stemDirection',
     -1,

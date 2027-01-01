@@ -13,6 +13,7 @@ import {
   GameMode,
   PLAYHEAD_POSITIONS,
   PLAYHEAD_STYLES,
+  isScrollingLayout,
   SHEET_LAYOUTS,
 } from '../../types';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
@@ -114,7 +115,7 @@ export function SongViewSettings({
       <div className="flex flex-col gap-3">
         <SettingLabel
           label="Sheet layout"
-          tooltip="Read it like a page, or as one long staff that scrolls past a playhead that stays put."
+          tooltip="Read it like a page, or as one long staff that scrolls past a playhead that stays put. Grid scrolls too, with a row for each drum and the hand that plays it: R, L, or K for the kick."
         />
 
         <div className="flex gap-2">
@@ -132,7 +133,7 @@ export function SongViewSettings({
         </div>
       </div>
 
-      {sheetLayout === 'Scrolling' && (
+      {isScrollingLayout(sheetLayout) && (
         <div className="flex flex-col gap-3">
           <SettingLabel
             label="Playhead position"
@@ -390,7 +391,7 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Zoom"
-                    tooltip="Sheet music zoom, kept separately for each layout. On the scrolling staff, 1 suits the window. Bigger can look less smooth, and it stops where things would go off the screen."
+                    tooltip="Sheet music zoom, kept separately for each layout. On the scrolling staff and grid, which share theirs, 1 suits the window. Bigger can look less smooth, and it stops where things would go off the screen."
                   />
                   <InputNumber
                     mode="spinner"

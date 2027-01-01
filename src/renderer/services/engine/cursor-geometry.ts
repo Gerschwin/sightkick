@@ -1,6 +1,9 @@
 import { clamp } from 'es-toolkit';
-import { StaveNote } from 'vexflow';
-import { ParsedChart, RenderData } from '../../../chart-parser/types';
+import {
+  DrawnNote,
+  ParsedChart,
+  RenderData,
+} from '../../../chart-parser/types';
 import { secondsToTicks } from '../../../chart-parser/timing';
 
 export function getCursorX(
@@ -66,7 +69,7 @@ export function getCursorX(
   }
 }
 
-export function getNoteSvg(note: StaveNote) {
+export function getNoteSvg(note: DrawnNote) {
   return note.noteHeads
     .map((nh) => nh.getSVGElement())
     .filter((el): el is SVGElement => el !== null && el !== undefined);

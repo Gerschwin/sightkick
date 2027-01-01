@@ -37,14 +37,36 @@ export interface TupletMeta {
   notesOccupied: number;
 }
 
+/** What following and marking a note needs to know of how it was drawn. */
+export interface DrawnNote {
+  getKeys: () => string[];
+  /** In the order of the keys. */
+  noteHeads: { getSVGElement: () => SVGElement | undefined }[];
+  isRest: () => boolean;
+  getAbsoluteX: () => number;
+}
+
+export interface DrawnStave {
+  getX: () => number;
+  getY: () => number;
+  getWidth: () => number;
+  getHeight: () => number;
+}
+
 export interface RenderData {
-  stave: Stave;
+  stave: DrawnStave;
   measure: Measure;
   renderedNotes: RenderedNote[];
   yOffset: number;
   /** Missing when counts are switched off. */
   counts?: RenderedCount[];
   strip?: StripSection;
+}
+
+/** A measure drawn as a staff. */
+export interface StaffRenderData extends RenderData {
+  stave: Stave;
+  renderedNotes: (RenderedNote & { note: StaveNote })[];
 }
 
 /** One measure of the scrolling layout, where the song is a single long row. */
@@ -68,7 +90,7 @@ export interface RenderedCount {
 
 export interface RenderedNote {
   tick: number;
-  note: StaveNote;
+  note: DrawnNote;
   accents?: string[];
   ghosts?: string[];
 }

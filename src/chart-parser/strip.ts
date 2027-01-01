@@ -28,7 +28,7 @@ const NOTE_GAP = 4;
 const SIDE_ACCENT_WIDTH = 14;
 const COUNT_CHARACTER_WIDTH = 7.5;
 
-function quarterTicks({ startTick, endTick, timeSig }: Measure): number {
+export function quarterTicks({ startTick, endTick, timeSig }: Measure): number {
   return (endTick - startTick) / ((timeSig[0] * 4) / timeSig[1]);
 }
 

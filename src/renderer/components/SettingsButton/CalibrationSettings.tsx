@@ -7,6 +7,7 @@ import {
 } from '../../services/timing-feedback';
 import { MAX_HIT_OFFSET_MS, MAX_STAFF_OFFSET_MS } from './constants';
 import { SettingLabel } from './SettingLabel';
+import { isScrollingLayout } from '../../types';
 
 interface OffsetSettingProps {
   label: string;
@@ -93,7 +94,7 @@ export function CalibrationSettings({ timing }: Props) {
     timingCalibrationMs,
     setTimingCalibrationMs,
   } = useSongViewSettings();
-  const hasStaffTiming = sheetLayout === 'Scrolling';
+  const hasStaffTiming = isScrollingLayout(sheetLayout);
 
   if (!hasStaffTiming && !showTiming) {
     return null;
@@ -109,7 +110,7 @@ export function CalibrationSettings({ timing }: Props) {
       {hasStaffTiming && (
         <OffsetSetting
           label="Staff timing (ms)"
-          tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It moves the staff and drum kit, not how your hits are judged."
+          tooltip="If notes reach the playhead after you hear them, go up. If they get there before, go down. It moves the music and drum kit, not how your hits are judged."
           name="Staff timing in milliseconds"
           testId="setting-staff-offset"
           max={MAX_STAFF_OFFSET_MS}

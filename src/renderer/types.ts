@@ -12,9 +12,13 @@ export const PLAYHEAD_STYLES = ['Cursor', 'Measure'] as const;
 
 export type PlayheadStyle = (typeof PLAYHEAD_STYLES)[number];
 
-export const SHEET_LAYOUTS = ['Page', 'Scrolling'] as const;
+export const SHEET_LAYOUTS = ['Page', 'Scrolling', 'Grid'] as const;
 
 export type SheetLayout = (typeof SHEET_LAYOUTS)[number];
+
+/** Whether the music slides past a playhead that stays put. */
+export const isScrollingLayout = (layout: SheetLayout): boolean =>
+  layout !== 'Page';
 
 export const PLAYHEAD_POSITIONS = ['Left', 'Middle'] as const;
 

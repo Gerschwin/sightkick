@@ -14,12 +14,14 @@ import { Song } from '../../../types';
 import { Reference } from './Reference';
 import {
   GameMode,
+  isScrollingLayout,
   PlayheadPosition,
   PracticeRange,
   SheetLayout,
 } from '../../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { GridLabels } from './GridLabels';
 import { PLAYHEAD_LEFT } from './constants';
 import { IconButton } from '../IconButton';
 import { getScrollParent } from '../../services/engine/helpers';
@@ -27,6 +29,8 @@ import { getScrollParent } from '../../services/engine/helpers';
 export interface SheetMusicProps {
   engine: Engine | undefined;
   layout?: SheetLayout;
+  /** Says so beneath the grid, where the hands are only suggested. */
+  areHandsGuessed?: boolean;
   playheadPosition?: PlayheadPosition;
   songData: Song;
   renderData: RenderData[];
@@ -46,6 +50,7 @@ export interface SheetMusicProps {
 export function SheetMusic({
   engine,
   layout = 'Page',
+  areHandsGuessed,
   playheadPosition = 'Left',
   songData,
   renderData,
@@ -61,7 +66,8 @@ export function SheetMusic({
   enableColors,
   zoom,
 }: SheetMusicProps) {
-  const isScrolling = layout === 'Scrolling';
+  const isScrolling = isScrollingLayout(layout);
+  const isGrid = layout === 'Grid';
   const playheadLeft = `${PLAYHEAD_LEFT[playheadPosition] * 100}%`;
   const cursorRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -264,7 +270,10 @@ export function SheetMusic({
         <div
           key="scrolling"
           data-testid="scrolling-sheet"
-          className="sheet-scrolling w-full bg-paper rounded-[11px] pt-20 pb-10 overflow-clip"
+          className={cn(
+            'sheet-scrolling w-full rounded-[11px] overflow-clip',
+            isGrid ? 'sheet-grid bg-surface py-4' : 'bg-paper pt-20 pb-10',
+          )}
           onWheel={({ deltaX, deltaY }) =>
             engine?.pan(
               (Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY) / zoom,
@@ -285,7 +294,15 @@ export function SheetMusic({
               {measureHighlights}
             </div>
             {cursor}
+            {isGrid && (
+              <GridLabels renderData={renderData} enableColors={enableColors} />
+            )}
           </div>
+          {isGrid && areHandsGuessed && (
+            <div className="pt-3 text-center font-ui text-xs text-text-faint">
+              Suggested hands: this chart doesn&apos;t say which is used
+            </div>
+          )}
         </div>
       ) : (
         <div

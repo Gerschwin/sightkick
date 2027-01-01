@@ -1,4 +1,4 @@
-import { StaveNote } from 'vexflow';
+import { DrawnNote } from '../../../chart-parser/types';
 import { ELEMENT_TO_KEYS } from './constants';
 import { NotePos } from './types';
 
@@ -47,7 +47,7 @@ export function flashClass(el: SVGElement, cls: string): void {
 }
 
 export function forEachNoteHead(
-  note: StaveNote,
+  note: DrawnNote,
   cb: (el: SVGElement, prefix: string) => void,
 ): void {
   note.getKeys().forEach((key, i) => {

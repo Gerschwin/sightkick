@@ -11,6 +11,13 @@ import { Difficulty, parseChartFile } from 'scan-chart';
 import { ChartParser } from '../../chart-parser/parser';
 import { renderMusic } from '../../chart-parser/renderer';
 import { ParsedChart, RenderData } from '../../chart-parser/types';
+import { renderGrid } from '../../chart-parser/grid';
+import {
+  buildSticking,
+  readHandHints,
+  Sticking,
+} from '../../chart-parser/sticking';
+import { ticksToSeconds } from '../../chart-parser/timing';
 import { SHEET_MUSIC_COLORS } from '../constants';
 import { SheetLayout, StemDirection } from '../types';
 
@@ -27,12 +34,15 @@ interface UseSheetMusicParams {
   stemDirection: StemDirection;
   showCounts: boolean;
   layout: SheetLayout;
+  /** Works out the hands even where the layout doesn't show them. */
+  needsSticking: boolean;
 }
 
 interface UseSheetMusicResult {
   chart: ParsedChart | null;
   parsedMidi: ChartParser | null;
   renderData: RenderData[];
+  sticking: Sticking | undefined;
   vexflowContainerRef: RefObject<HTMLDivElement | null>;
   /** Hands over the sheet laid out as pages, whichever layout is showing. */
   withPageLayout: (read: (container: HTMLElement) => void) => void;
@@ -51,6 +61,7 @@ export function useSheetMusic({
   stemDirection,
   showCounts,
   layout,
+  needsSticking,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
@@ -76,6 +87,21 @@ export function useSheetMusic({
       return null;
     }
   }, [chart, songId, fiveLaneDrums, difficulty]);
+  const sticking = useMemo(
+    () =>
+      (needsSticking || layout === 'Grid') && chart && parsedMidi
+        ? buildSticking(
+            parsedMidi.measures,
+            chart,
+            fileData && format === 'mid'
+              ? readHandHints(new Uint8Array(fileData))
+              : [],
+          )
+        : undefined,
+    [needsSticking, layout, chart, parsedMidi, fileData, format],
+  );
+  // Redrawing is slow, so a staff ignores the hands coming and going.
+  const gridSticking = layout === 'Grid' ? sticking : undefined;
 
   useEffect(() => {
     if (chart && songId && !parsedMidi) {
@@ -93,6 +119,32 @@ export function useSheetMusic({
       return;
     }
 
+    if (gridSticking && chart) {
+      const hands = new Map(
+        gridSticking.strokes.map(({ time, element, hand }) => [
+          `${time} ${element}`,
+          hand,
+        ]),
+      );
+
+      setRenderData(
+        renderGrid(vexflowContainerRef.current, parsedMidi.measures, {
+          enableColors,
+          showCounts,
+          handAt: (tick, element) =>
+            hands.get(
+              `${ticksToSeconds(
+                tick,
+                chart.resolution,
+                chart.tempos,
+              )} ${element}`,
+            ),
+        }),
+      );
+
+      return;
+    }
+
     setRenderData(
       renderMusic(
         vexflowContainerRef.current,
@@ -107,6 +159,8 @@ export function useSheetMusic({
       ),
     );
   }, [
+    chart,
+    gridSticking,
     parsedMidi,
     showBarNumbers,
     enableColors,
@@ -166,6 +220,7 @@ export function useSheetMusic({
     chart,
     parsedMidi,
     renderData,
+    sticking,
     vexflowContainerRef,
     withPageLayout,
   };

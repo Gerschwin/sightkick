@@ -32,13 +32,12 @@ import { useSheetMusic } from '../../hooks/useSheetMusic';
 import { useInputControls } from '../../hooks/useInputControls';
 import { ScoreSummary } from '../../components/ScoreSummary';
 import { DrumKit } from '../../components/DrumKit';
-import { buildSticking, readHandHints } from '../../../chart-parser/sticking';
 import { CountIn } from '../../components/CountIn';
 import { ScoreData } from '../../../types';
 import { buildSheetPdfHtml } from '../../services/pdf-export';
 import { serializeMeasureToDsl } from '../../components/SheetMusic';
 import { AudioVolume } from '../../components/AudioVolume';
-import { GameMode } from '../../types';
+import { GameMode, isScrollingLayout } from '../../types';
 import { Engine } from '../../services/engine';
 import { TimingDial } from '../../components/TimingDial';
 import { TimingResult } from '../../services/timing-feedback';
@@ -81,41 +80,35 @@ export function SongView() {
   const policy = useMemo(() => resolveModePolicy(gameMode), [gameMode]);
   const navigate = useNavigate();
   const { fileData, format, songData, trackData } = useSongLoader(id);
-  const { chart, parsedMidi, renderData, vexflowContainerRef, withPageLayout } =
-    useSheetMusic({
-      fileData,
-      format,
-      fiveLaneDrums: songData?.fiveLaneDrums ?? false,
-      proDrums: songData?.proDrums ?? false,
-      songId: songData?.id,
-      difficulty,
-      showBarNumbers: isDev && showBarNumbers,
-      enableColors,
-      showTempo,
-      stemDirection,
-      showCounts,
-      layout: sheetLayout,
-    });
+  // Performing is a test of reading the staff, which the kit would give away.
+  const hasDrumKit = showDrumKit && gameMode === 'practice';
+  const {
+    chart,
+    parsedMidi,
+    renderData,
+    sticking,
+    vexflowContainerRef,
+    withPageLayout,
+  } = useSheetMusic({
+    fileData,
+    format,
+    fiveLaneDrums: songData?.fiveLaneDrums ?? false,
+    proDrums: songData?.proDrums ?? false,
+    songId: songData?.id,
+    difficulty,
+    showBarNumbers: isDev && showBarNumbers,
+    enableColors,
+    showTempo,
+    stemDirection,
+    showCounts,
+    layout: sheetLayout,
+    needsSticking: hasDrumKit,
+  });
   const measures = useMemo(
     () => renderData.map((rd) => rd.measure),
     [renderData],
   );
   const delaySeconds = songData?.delaySeconds ?? 0;
-  // Performing is a test of reading the staff, which the kit would give away.
-  const hasDrumKit = showDrumKit && gameMode === 'practice';
-  const sticking = useMemo(
-    () =>
-      hasDrumKit && chart && parsedMidi
-        ? buildSticking(
-            parsedMidi.measures,
-            chart,
-            fileData && format === 'mid'
-              ? readHandHints(new Uint8Array(fileData))
-              : [],
-          )
-        : undefined,
-    [hasDrumKit, chart, parsedMidi, fileData, format],
-  );
   const minDurationSeconds = useMemo(() => {
     const measureList = parsedMidi?.measures;
     const lastMeasure = chart && measureList?.[measureList.length - 1];
@@ -384,7 +377,7 @@ export function SongView() {
     play,
   ]);
 
-  const isScrolling = sheetLayout === 'Scrolling';
+  const isScrolling = isScrollingLayout(sheetLayout);
   const {
     zoom: sheetZoom,
     maxSetting: maxZoom,
@@ -397,19 +390,21 @@ export function SongView() {
     renderData,
     playhead: PLAYHEAD_LEFT[playheadPosition],
   });
-  // The kit names the drums itself, in the same colours.
-  const isReferenceShown = showReference && !hasDrumKit;
+  // The kit and the grid name the drums themselves, in the same colours.
+  const isReferenceShown =
+    showReference && !hasDrumKit && sheetLayout !== 'Grid';
+  const shownKit = hasDrumKit ? sticking : undefined;
   const showDial = engine && gameMode === 'practice' && showTiming;
-  const companions = (sticking || showDial) && (
+  const companions = (shownKit || showDial) && (
     <div
       ref={companionsRef}
       className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
       style={{ zoom: isScrolling ? sheetZoom : undefined }}
     >
-      {sticking && (
+      {shownKit && (
         <DrumKit
           engine={engine}
-          sticking={sticking}
+          sticking={shownKit}
           delaySeconds={delaySeconds}
           mapping={inputMapping}
         />
@@ -591,6 +586,7 @@ export function SongView() {
               <SheetMusic
                 engine={engine}
                 layout={sheetLayout}
+                areHandsGuessed={!shownKit && sticking?.isGuess}
                 playheadPosition={playheadPosition}
                 isLooping={isLooping}
                 renderData={renderData}

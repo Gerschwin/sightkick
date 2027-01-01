@@ -273,6 +273,32 @@ describe('scrolling layout', () => {
     expect(view.playheadCursor().style.display).not.toBe('none');
   });
 
+  it('scrolls the grid as it does the staff, and names its rows', async () => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      settings: { countIn: false, sheetLayout: 'Scrolling' },
+    });
+
+    await view.loadSong();
+    expect(screen.queryByTestId('grid-labels')).toBeNull();
+    view.openSettings();
+    view.clickTestId('layout-Grid');
+
+    const track = screen.getByTestId('scrolling-track');
+
+    expect(track.querySelectorAll('.grid-box').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('grid-labels').textContent).not.toBe('');
+    expect(screen.getByText(/Suggested hands/)).toBeInTheDocument();
+    expect(screen.queryByTestId('reference-legend')).toBeNull();
+
+    view.clickPlay();
+    await view.advancePlayback(1.2);
+
+    expect(animations.running().map(({ target }) => target)).toEqual([track]);
+    expect(animations.running()[0].currentTime).toBeGreaterThan(1000);
+  });
+
   it('selects measures to loop in practice mode', async () => {
     const view = setupSongView({
       route: '/song-1?gameMode=practice',
@@ -301,8 +327,10 @@ describe('scrolling layout', () => {
       // Only the visible sheet marks the current note.
       return html.replace(/(vf-)?auto\d+| vf-note-active/g, '');
     };
+    const page = await exported('Page');
 
-    expect(await exported('Scrolling')).toBe(await exported('Page'));
+    expect(await exported('Scrolling')).toBe(page);
+    expect(await exported('Grid')).toBe(page);
   });
 });
 
