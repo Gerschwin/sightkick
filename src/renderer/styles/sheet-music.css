@@ -214,7 +214,15 @@
 
 .vf-count-active {
   fill: var(--color-accent-bright);
+}
+
+.vf-count-active:not(.sheet-scrolling *) {
   font-weight: bold;
+}
+
+/* Fitting letters to whole pixels changes their size as they move. */
+.sheet-scrolling text {
+  text-rendering: geometricPrecision;
 }
 
 /* On a moving staff, notes that move by themselves look like jerky scrolling. */
