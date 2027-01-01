@@ -49,22 +49,22 @@ export class StretchStream {
     groups: VoiceGroup[],
     sampleRate: number,
   ) {
+    if (this.worker) {
+      // Handed over rather than sent, which would make another copy on the way.
+      const copies = channels.map((channel) => channel.slice());
+
+      this.worker.postMessage(
+        { type: 'init', channels: copies, speed, groups, sampleRate },
+        copies.map(({ buffer }) => buffer),
+      );
+
+      return;
+    }
+
     this.channels = channels;
     this.groups = groups;
     this.sampleRate = sampleRate;
     this.onsetsByGroup = new Array(groups.length).fill(undefined);
-
-    if (this.worker) {
-      this.worker.postMessage({
-        type: 'init',
-        channels,
-        speed,
-        groups,
-        sampleRate,
-      });
-
-      return;
-    }
 
     this.units = buildUnits(
       channels,

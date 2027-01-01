@@ -122,6 +122,8 @@ export interface PlaybackSnapshot {
   countInBeat: number | undefined;
   countInBeatMs: number | undefined;
   isReady: boolean;
+  /** The audio couldn't be loaded, so it never will be ready. */
+  hasFailed: boolean;
   duration: number;
   playbackSpeed: number;
   /** How many times the loop has come round, where the player keeps count. */

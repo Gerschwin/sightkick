@@ -142,6 +142,7 @@ export function SongView() {
   const {
     engine,
     isReady,
+    hasFailed,
     duration,
     timeStore,
     isPlaying,
@@ -221,7 +222,7 @@ export function SongView() {
     toggleMute: handleMasterMute,
     handleChange: handleMasterChange,
   } = useMuteToggle(masterVolume, setMasterVolume, 100);
-  const audioLoading = trackData.length > 0 && !isReady;
+  const audioLoading = trackData.length > 0 && !isReady && !hasFailed;
   const isLoading = !songData || audioLoading;
   const onNextSong = () => {
     setIsScoreModalOpen(false);
@@ -535,6 +536,7 @@ export function SongView() {
             />
           }
           loading={audioLoading}
+          disabled={hasFailed}
           data-testid="play-toggle"
           onClick={() => {
             if (isCounting) {

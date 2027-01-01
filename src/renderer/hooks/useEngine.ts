@@ -38,6 +38,7 @@ interface UseEngineResult {
   engine: Engine | undefined;
   timeStore: TimeStore;
   isReady: boolean;
+  hasFailed: boolean;
   state: PlaybackState;
   isPlaying: boolean;
   isCounting: boolean;
@@ -67,6 +68,7 @@ const IDLE_SNAPSHOT: PlaybackSnapshot = {
   countInBeat: undefined,
   countInBeatMs: undefined,
   isReady: false,
+  hasFailed: false,
   duration: 0,
   playbackSpeed: 1,
   round: 0,
@@ -122,7 +124,7 @@ export function useEngine({
         notification.error({
           title: 'Audio failed to load',
           description:
-            'One or more audio tracks could not be loaded for this song.',
+            'One or more audio tracks could not be loaded for this song. Go back and open it again to retry.',
           placement: 'bottomRight',
         }),
     });
@@ -199,6 +201,7 @@ export function useEngine({
     engine,
     timeStore: engine?.timeStore ?? fallbackTimeStore,
     isReady: snapshot.isReady,
+    hasFailed: snapshot.hasFailed,
     state: snapshot.state,
     isPlaying: snapshot.isPlaying,
     isCounting: snapshot.isCounting,

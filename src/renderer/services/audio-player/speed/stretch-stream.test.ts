@@ -35,6 +35,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('StretchStream (worker)', () => {
+  it('hands the worker its own audio, without sending yet another', () => {
+    const postMessage = vi.fn();
+
+    vi.stubGlobal(
+      'Worker',
+      class {
+        postMessage = postMessage;
+      },
+    );
+    new StretchStream().init(CHANNELS, 1, GROUPS, 48000);
+
+    const [{ channels }, transferred] = postMessage.mock.calls[0];
+
+    expect(channels).toEqual(CHANNELS);
+    expect(channels[0]).not.toBe(CHANNELS[0]);
+    expect(transferred).toEqual([channels[0].buffer]);
+  });
+});
+
 describe('StretchStream (worker-less fallback)', () => {
   it('builds units on init', () => {
     const stream = new StretchStream();

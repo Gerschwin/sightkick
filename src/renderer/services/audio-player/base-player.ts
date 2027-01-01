@@ -9,6 +9,8 @@ export abstract class BaseAudioPlayer<TTrack extends BaseAudioTrack> {
   ready: Promise<TTrack[]>;
   duration: number = 0;
   isInitialised: boolean = false;
+  /** Songs are big, so one that is left while loading shouldn't carry on. */
+  protected isDestroyed: boolean = false;
   protected startedAt: number = -1;
   protected offset: number = 0;
   protected loop: LoopWindow | undefined;
@@ -40,9 +42,15 @@ export abstract class BaseAudioPlayer<TTrack extends BaseAudioTrack> {
         const dataBuffers = await Promise.all(
           urls.map((url) => fetch(url).then((res) => res.arrayBuffer())),
         );
+
+        this.throwIfDestroyed();
+
         const decodedBuffers = await Promise.all(
           dataBuffers.map((buf) => this.context.decodeAudioData(buf)),
         );
+
+        this.throwIfDestroyed();
+
         const minDurationSeconds = this.getMinDurationSeconds();
         const audioBuffers = decodedBuffers.map((buffer) =>
           trimTrailingSilence(
@@ -59,6 +67,12 @@ export abstract class BaseAudioPlayer<TTrack extends BaseAudioTrack> {
         return track;
       }),
     );
+  }
+
+  private throwIfDestroyed(): void {
+    if (this.isDestroyed) {
+      throw new Error('The player was destroyed while loading');
+    }
   }
 
   pause(): void {
@@ -102,6 +116,7 @@ export abstract class BaseAudioPlayer<TTrack extends BaseAudioTrack> {
   abstract stop(): void;
 
   destroy(): void {
+    this.isDestroyed = true;
     this.audioTracks.forEach((track) => track.destroy());
     this.audioTracks = [];
     this.masterGain.disconnect();

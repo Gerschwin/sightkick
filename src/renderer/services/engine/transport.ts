@@ -49,6 +49,7 @@ export class Transport {
   private speedPlayer: SpeedControllableAudioPlayer | undefined;
   private state: PlaybackState = 'idle';
   private isStarted = false;
+  private hasFailed = false;
   private position = 0;
   private clickTrack: ClickTrack | undefined;
   private clickVolume = 0;
@@ -533,6 +534,11 @@ export class Transport {
           return;
         }
 
+        // What did load is no use without the rest, and can take up a lot.
+        player.destroy();
+        this.createdPlayer = undefined;
+        this.hasFailed = true;
+        this.emit();
         this.onErrorCb();
       });
   }
@@ -723,6 +729,7 @@ export class Transport {
       countInBeat: this.countIn?.beat,
       countInBeatMs: this.countIn?.beatMs,
       isReady: this.audioPlayer !== undefined,
+      hasFailed: this.hasFailed,
       duration: this.audioPlayer?.duration ?? 0,
       playbackSpeed: this.playbackSpeed,
       round: this.speedPlayer?.round ?? 0,

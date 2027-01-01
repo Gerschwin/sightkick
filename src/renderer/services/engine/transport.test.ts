@@ -267,7 +267,11 @@ describe('Transport', () => {
     const { engine, onError } = await setup();
 
     expect(engine.getSnapshot().isReady).toBe(false);
+    expect(engine.getSnapshot().hasFailed).toBe(true);
     expect(onError).toHaveBeenCalledTimes(1);
+    expect(MockAudioPlayer.instances[0].destroy).toHaveBeenCalledTimes(1);
+    engine.dispose();
+    expect(MockAudioPlayer.instances[0].destroy).toHaveBeenCalledTimes(1);
   });
 
   it('plays a tick immediately when the count-in is disabled', async () => {

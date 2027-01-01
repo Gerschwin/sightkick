@@ -35,6 +35,11 @@ export abstract class BaseAudioTrack {
     });
   }
 
+  /** Lets go of the audio, for when something else has what it needs. */
+  releaseBuffers(): void {
+    this.buffers = [];
+  }
+
   abstract stop(): void;
 
   destroy() {
@@ -43,5 +48,6 @@ export abstract class BaseAudioTrack {
       node.disconnect();
     });
     this.gainNodes = [];
+    this.releaseBuffers();
   }
 }

@@ -43,7 +43,6 @@ export class SpeedAudioPlayer
   private streamSpeed: number = 1;
   private ramp: SpeedRamp | undefined;
   private stream: StretchStream = new StretchStream();
-  private voices: Float32Array[] = [];
   private targets: ChunkTarget[] = [];
   private groups: VoiceGroup[] = [];
   private voicesBuilt: boolean = false;
@@ -233,14 +232,16 @@ export class SpeedAudioPlayer
 
     this.prepared = this.ready
       .then((tracks) => {
+        if (this.isDestroyed) {
+          return;
+        }
+
         if (!this.voicesBuilt) {
-          this.buildVoices(tracks);
-          this.stream.init(
-            this.voices,
-            speed,
-            this.groups,
-            this.context.sampleRate,
-          );
+          const voices = this.buildVoices(tracks);
+
+          this.stream.init(voices, speed, this.groups, this.context.sampleRate);
+          // All that is played comes from the stream, which has its own copy.
+          tracks.forEach((track) => track.releaseBuffers());
           this.streamSpeed = speed;
           this.voicesBuilt = true;
         } else {
@@ -250,17 +251,18 @@ export class SpeedAudioPlayer
       .catch(() => {});
   }
 
-  private buildVoices(tracks: SpeedAudioTrack[]) {
-    this.voices = [];
+  private buildVoices(tracks: SpeedAudioTrack[]): Float32Array[] {
+    const voices: Float32Array[] = [];
+
     this.targets = [];
     this.groups = [];
 
     tracks.forEach((track) => {
       track.buffers.forEach((buffer, fileIndex) => {
-        const voiceStart = this.voices.length;
+        const voiceStart = voices.length;
 
         for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
-          this.voices.push(buffer.getChannelData(channel));
+          voices.push(buffer.getChannelData(channel));
         }
 
         this.targets.push({
@@ -278,6 +280,8 @@ export class SpeedAudioPlayer
         });
       });
     });
+
+    return voices;
   }
 
   async start(offset: number = 0, requestedStartAt?: number) {

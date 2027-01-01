@@ -173,6 +173,28 @@ describe('SpeedAudioPlayer', () => {
     );
   });
 
+  it('lets go of the audio once the stream has it', async () => {
+    const { player, stream } = await makePlayer();
+
+    expect(stream.init.mock.calls[0][0]).toHaveLength(1);
+    expect(player.audioTracks).toHaveLength(1);
+    expect(player.audioTracks[0].buffers).toEqual([]);
+    expect(player.duration).toBe(100);
+  });
+
+  it('does nothing more when it is destroyed while loading', async () => {
+    const decode = vi.spyOn(context, 'decodeAudioData');
+    const player = new SpeedAudioPlayer(TRACKS, vi.fn());
+
+    player.destroy();
+    await expect(player.ready).rejects.toThrow('destroyed while loading');
+    await flush();
+
+    expect(decode).not.toHaveBeenCalled();
+    expect(streams[0].init).not.toHaveBeenCalled();
+    expect(player.audioTracks).toEqual([]);
+  });
+
   it('destroys the stream and closes the context on destroy', async () => {
     const { player, stream } = await makePlayer();
 
