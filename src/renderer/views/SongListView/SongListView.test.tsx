@@ -218,24 +218,30 @@ describe('SongListView — liking', () => {
 });
 
 describe('SongListView — opening a song', () => {
-  it('opens the perform mode selector and navigates', async () => {
+  const address = () => screen.getByTestId('song-view-address').textContent;
+
+  it('opens in the mode that is chosen on the song', () => {
     const view = setupSongListView();
 
-    view.loadSongs([makeListSong('a')]);
-    view.clickSong('a');
-    view.chooseGameMode('perform');
+    view.loadSongs([makeListSong('a'), makeListSong('b')]);
+    view.chooseGameMode('b', 'practice');
 
-    expect(await screen.findByTestId('song-view-stub')).toBeInTheDocument();
+    expect(address()).toBe('/b?gameMode=practice');
   });
 
-  it('navigates into practice mode when chosen', async () => {
+  it('opens in the mode used last with a click anywhere else on it', () => {
     const view = setupSongListView();
 
-    view.loadSongs([makeListSong('a')]);
+    view.loadSongs([makeListSong('a'), makeListSong('b')]);
     view.clickSong('a');
-    view.chooseGameMode('practice');
+    expect(address()).toBe('/a?gameMode=perform');
 
-    expect(await screen.findByTestId('song-view-stub')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('song-view-back'));
+    view.chooseGameMode('a', 'practice');
+    fireEvent.click(screen.getByTestId('song-view-back'));
+    view.clickSong('b');
+
+    expect(address()).toBe('/b?gameMode=practice');
   });
 });
 
@@ -659,16 +665,39 @@ describe('SongListView — keyboard navigation', () => {
     expect(view.isFocused('a')).toBe(true);
   });
 
-  it('opens the focused song with confirm', async () => {
+  it('chooses how to open the focused song with confirm', () => {
     const view = setupSongListView();
 
-    view.loadSongs([makeListSong('a')]);
+    view.loadSongs([makeListSong('a'), makeListSong('b')]);
 
     view.press('down');
+    expect(view.modeBeingChosen('a')).toBeUndefined();
     view.press('confirm');
-    view.chooseGameMode('perform');
+    expect(view.modeBeingChosen('a')).toBe('perform');
+    expect(view.modeBeingChosen('b')).toBeUndefined();
 
-    expect(await screen.findByTestId('song-view-stub')).toBeInTheDocument();
+    view.press('down');
+    expect(view.modeBeingChosen('a')).toBe('practice');
+    expect(view.isFocused('a')).toBe(true);
+    view.press('confirm');
+
+    expect(screen.getByTestId('song-view-address')).toHaveTextContent(
+      '/a?gameMode=practice',
+    );
+  });
+
+  it('goes back to the songs without opening one', () => {
+    const view = setupSongListView();
+
+    view.loadSongs([makeListSong('a'), makeListSong('b')]);
+    view.press('down');
+    view.press('confirm');
+    view.press('back');
+    expect(view.modeBeingChosen('a')).toBeUndefined();
+
+    view.press('down');
+    expect(view.isFocused('b')).toBe(true);
+    expect(screen.queryByTestId('song-view-stub')).not.toBeInTheDocument();
   });
 
   it('does nothing when confirming with no focused song', () => {
@@ -678,7 +707,7 @@ describe('SongListView — keyboard navigation', () => {
     view.press('confirm');
 
     expect(screen.queryByTestId('song-view-stub')).not.toBeInTheDocument();
-    expect(screen.queryByText('perform')).not.toBeInTheDocument();
+    expect(view.modeBeingChosen('a')).toBeUndefined();
   });
 
   it('tolerates focus moves on an empty list', () => {

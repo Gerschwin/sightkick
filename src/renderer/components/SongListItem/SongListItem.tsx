@@ -17,13 +17,17 @@ import { IconButton } from '../IconButton';
 import { Difficulty } from 'scan-chart';
 import { calculateAccuracy, getStarRating } from '../../scoring';
 import { DifficultyRing } from './DifficultyRing';
-import { OnlineSong } from '../../types';
+import { GameMode, OnlineSong } from '../../types';
+import { ModeButtons } from './ModeButtons';
 
 export interface SongListItemProps {
   songData: Song | OnlineSong;
   onLikeChange: (id: string, liked: boolean) => void;
   onDownload: (id: string) => void;
-  onClick: () => void;
+  /** Opens the song, in the mode it was last unless another is chosen. */
+  onOpen: (mode?: GameMode) => void;
+  gameMode: GameMode;
+  isChoosingMode?: boolean;
   onSplit: (id: string) => void;
   downloading?: boolean;
   difficulty: Difficulty;
@@ -39,7 +43,9 @@ export function SongListItem({
   songData,
   onLikeChange,
   onDownload,
-  onClick,
+  onOpen,
+  gameMode,
+  isChoosingMode = false,
   downloading,
   downloaded,
   difficulty,
@@ -148,11 +154,11 @@ export function SongListItem({
   return (
     <div className="relative inline-flex w-full">
       <div
-        onClick={onClick}
+        onClick={() => onOpen()}
         data-testid={`song-item-${id}`}
         data-focused={focused ? 'true' : undefined}
         className={cn(
-          'flex border border-border-soft grow no-underline bg-surface rounded-[11px] transition-all duration-100 ease-in-out cursor-default p-2',
+          'group flex gap-5 border border-border-soft grow min-w-0 no-underline bg-surface rounded-[11px] transition-all duration-100 ease-in-out cursor-default p-2',
           {
             'hover:bg-accent-soft-bg hover:border-accent-soft-border cursor-pointer':
               Boolean(local),
@@ -161,17 +167,17 @@ export function SongListItem({
           },
         )}
       >
-        <div className="flex items-center">
+        <div className="flex items-center min-w-0">
           <img
             src={albumCover ?? appIcon}
             onError={(e) => {
               e.currentTarget.src = appIcon;
             }}
-            className="h-15 w-auto object-contain aspect-square rounded-lg shadow-frame"
+            className="h-15 w-auto shrink-0 object-contain aspect-square rounded-lg shadow-frame"
           />
 
-          <div className="ml-2">
-            <div className="text-[18px] font-bold mb-1 text-text-body font-display">
+          <div className="ml-2 min-w-0">
+            <div className="truncate text-[18px] font-bold mb-1 text-text-body font-display">
               {name}
             </div>
             {artistName ? (
@@ -179,7 +185,7 @@ export function SongListItem({
                 type="button"
                 data-testid="artist-link"
                 title={`Search songs by ${artistName}`}
-                className="truncate border-0 bg-transparent p-0 text-left font-ui text-sm text-text-muted cursor-pointer hover:text-accent hover:underline"
+                className="block max-w-full truncate border-0 bg-transparent p-0 text-left font-ui text-sm text-text-muted cursor-pointer hover:text-accent hover:underline"
                 onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
@@ -192,7 +198,15 @@ export function SongListItem({
           </div>
         </div>
 
-        <div className="flex ml-auto items-center gap-5">
+        <div className="flex ml-auto shrink-0 items-center gap-5">
+          {local && (
+            <ModeButtons
+              mode={gameMode}
+              isChoosing={isChoosingMode}
+              onOpen={onOpen}
+            />
+          )}
+
           {charterName && (
             <div className="flex items-end flex-col">
               <div className="text-text-dim text-xs">charter</div>

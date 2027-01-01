@@ -33,6 +33,9 @@ export const MODE_POLICIES: Record<GameMode, ModePolicy> = {
   },
 };
 
+/** In the order they are offered. */
+export const GAME_MODES: GameMode[] = ['practice', 'perform'];
+
 export function resolveModePolicy(gameMode: GameMode | undefined): ModePolicy {
   return MODE_POLICIES[gameMode ?? 'perform'];
 }

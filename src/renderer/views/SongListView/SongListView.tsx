@@ -20,8 +20,13 @@ import { useSongList } from '../../hooks/useSongList';
 import { useDownload } from '../../hooks/useDownload';
 import { useImportSongs } from '../../hooks/useImportSongs';
 import { useSongFilter } from '../../hooks/useSongFilter';
-import { useInputControls } from '../../hooks/useInputControls';
-import { useGameModeSelector } from '../../hooks/useGameModeSelector';
+import {
+  InputControlHandlers,
+  useInputControls,
+} from '../../hooks/useInputControls';
+import { usePersisted } from '../../hooks/usePersisted';
+import { GAME_MODES } from '../../modes';
+import { GameMode } from '../../types';
 import {
   nextDifficulty,
   nextSongIndex,
@@ -78,7 +83,12 @@ export function SongListView() {
   const [prevLibraryMode, setPrevLibraryMode] = useState(libraryMode);
   const [prevSort, setPrevSort] = useState(sort);
   const [prevSortAvailable, setPrevSortAvailable] = useState(sortAvailable);
-  const gameModeSelector = useGameModeSelector();
+  const [lastMode, setLastMode] = usePersisted<GameMode>(
+    'settings.gameMode',
+    'perform',
+  );
+  // Which way to open the focused song, while choosing that from the kit.
+  const [chosenMode, setChosenMode] = useState<GameMode>();
 
   if (
     nameFilter !== prevNameFilter ||
@@ -89,6 +99,7 @@ export function SongListView() {
     setPrevLibraryMode(libraryMode);
     setPrevSort(sort);
     setFocusedSongIndex(undefined);
+    setChosenMode(undefined);
   }
 
   if (sortAvailable !== prevSortAvailable) {
@@ -123,16 +134,27 @@ export function SongListView() {
   const searchCurrentList = (query: string) => {
     setNameFilter(query);
   };
-  const play = async (id: string) => {
-    if (gameModeSelector.isOpen) {
-      return;
-    }
+  const openSong = (id: string, mode: GameMode = lastMode) => {
+    setLastMode(mode);
+    setChosenMode(undefined);
+    navigate(`/${id}?gameMode=${mode}`);
+  };
+  const switchMode = () =>
+    setChosenMode((mode) => GAME_MODES.find((other) => other !== mode));
+  const choosingControls: InputControlHandlers = {
+    up: switchMode,
+    down: switchMode,
+    left: switchMode,
+    right: switchMode,
+    confirm: () => {
+      const song =
+        focusedSongIndex !== undefined && filteredSongList[focusedSongIndex];
 
-    const gameMode = await gameModeSelector.open();
-
-    if (gameMode) {
-      navigate(`/${id}?gameMode=${gameMode}`);
-    }
+      if (song) {
+        openSong(song.id, chosenMode);
+      }
+    },
+    back: () => setChosenMode(undefined),
   };
 
   useInputControls(
@@ -144,6 +166,8 @@ export function SongListView() {
           confirm: toggleFocusedSortDirection,
           back: () => setIsSortOpen(false),
         }
+      : chosenMode
+      ? choosingControls
       : {
           up: () =>
             setFocusedSongIndex((index) =>
@@ -165,7 +189,7 @@ export function SongListView() {
             }
 
             if (libraryMode === 'local') {
-              play(song.id);
+              setChosenMode(lastMode);
             } else if (
               libraryMode === 'online' &&
               !songList.find(({ id }) => song.id === id)
@@ -178,13 +202,11 @@ export function SongListView() {
             setLibraryMode(libraryMode === 'online' ? 'local' : 'online'),
           difficulty: () => setDifficulty(nextDifficulty(difficulty)),
         },
-    !songOpen && !gameModeSelector.isOpen,
+    !songOpen,
   );
 
   return (
     <StemToolsProvider value={stemTools}>
-      {gameModeSelector.element}
-
       <div className="h-screen flex flex-col bg-bg">
         <div
           className="border-b border-divider p-4 z-10 flex flex-col gap-4"
@@ -244,11 +266,13 @@ export function SongListView() {
                 downloadingIds={downloadingIds}
                 downloadingDisabled={currentPath === null}
                 difficulty={difficulty}
-                onClickSong={(id) => {
+                onOpenSong={(id, mode) => {
                   if (libraryMode === 'local') {
-                    play(id);
+                    openSong(id, mode);
                   }
                 }}
+                gameMode={chosenMode ?? lastMode}
+                isChoosingMode={chosenMode !== undefined}
                 downloadedIds={
                   libraryMode === 'online'
                     ? new Set(songList.map((s) => s.id))

@@ -1,6 +1,12 @@
 import { ReactNode } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { App as AntdApp, ConfigProvider } from 'antd';
 import { vi } from 'vitest';
 import { IpcLoadSongResponse, Song } from '../../types';
@@ -477,7 +483,8 @@ export interface SongListHarness {
   chooseSort(label: string): void;
   like(id: string): void;
   clickSong(id: string): void;
-  chooseGameMode(mode: 'perform' | 'practice'): void;
+  chooseGameMode(id: string, mode: 'perform' | 'practice'): void;
+  modeBeingChosen(id: string): string | undefined;
   openSongMenu(id: string): void;
   press(control: keyof typeof NAV_CONTROLS): void;
   typeKey(code: string): void;
@@ -511,9 +518,11 @@ export function setupSongListView({
 
   function SongViewStub() {
     const navigate = useNavigate();
+    const { pathname, search } = useLocation();
 
     return (
       <div data-testid="song-view-stub">
+        <div data-testid="song-view-address">{pathname + search}</div>
         <button
           type="button"
           data-testid="song-view-back"
@@ -618,8 +627,16 @@ export function setupSongListView({
       fireEvent.click(screen.getByTestId(`song-item-${id}`));
     },
 
-    chooseGameMode(mode) {
-      fireEvent.click(screen.getByTestId(`game-mode-${mode}`));
+    chooseGameMode(id, mode) {
+      fireEvent.click(row(id).getByTestId(`game-mode-${mode}`));
+    },
+
+    modeBeingChosen(id) {
+      const buttons = row(id).getByTestId('mode-buttons');
+
+      return buttons.dataset.choosing
+        ? buttons.querySelector('.ant-btn-primary')?.textContent ?? undefined
+        : undefined;
     },
 
     openSongMenu(id: string) {

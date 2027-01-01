@@ -4,14 +4,15 @@ import { Song } from '../../../types';
 import { cn } from '../../cn';
 import { SongListItem } from '../SongListItem';
 import { Difficulty } from 'scan-chart';
-import { OnlineSong } from '../../types';
+import { GameMode, OnlineSong } from '../../types';
 
 export interface SongListProps {
   songList: (Song | OnlineSong)[];
   className?: string;
   onLikeChange: (id: string, liked: boolean) => void;
   onDownload: (id: string) => void;
-  onClickSong: (id: string) => void;
+  onOpenSong: (id: string, mode?: GameMode) => void;
+  gameMode: GameMode;
   onSplit: (id: string) => void;
   onLoadMore?: () => void;
   downloadingIds?: Set<string>;
@@ -21,6 +22,8 @@ export interface SongListProps {
   scrollKey?: string;
   downloadingDisabled: boolean;
   focusedIndex?: number;
+  /** Whether the way to open the focused song is being chosen. */
+  isChoosingMode?: boolean;
   onCharterClick?: (charter: string) => void;
   onArtistClick?: (artist: string) => void;
 }
@@ -32,7 +35,8 @@ export function SongList({
   className,
   onLikeChange,
   onDownload,
-  onClickSong,
+  onOpenSong,
+  gameMode,
   downloadingIds,
   downloadedIds,
   difficulty,
@@ -42,6 +46,7 @@ export function SongList({
   onSplit,
   onLoadMore,
   focusedIndex,
+  isChoosingMode = false,
   onCharterClick,
   onArtistClick,
 }: SongListProps) {
@@ -106,7 +111,11 @@ export function SongList({
                 onLikeChange={onLikeChange}
                 onDownload={onDownload}
                 onSplit={onSplit}
-                onClick={() => onClickSong(songData.id)}
+                onOpen={(mode) => onOpenSong(songData.id, mode)}
+                gameMode={gameMode}
+                isChoosingMode={
+                  isChoosingMode && virtualItem.index === focusedIndex
+                }
                 difficulty={difficulty}
                 downloading={downloadingIds?.has(songData.id)}
                 downloaded={downloadedIds?.has(songData.id)}

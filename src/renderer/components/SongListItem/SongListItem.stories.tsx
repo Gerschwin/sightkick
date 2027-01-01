@@ -36,6 +36,8 @@ const meta: Meta<typeof SongListItem> = {
     onLikeChange: () => {},
     onDownload: () => {},
     onSplit: () => {},
+    onOpen: () => {},
+    gameMode: 'practice',
   },
   decorators: [
     (Story) => (
@@ -57,6 +59,10 @@ export const Liked: Story = {
 };
 
 export const Focused: Story = { args: { focused: true } };
+
+export const ChoosingMode: Story = {
+  args: { focused: true, isChoosingMode: true },
+};
 
 export const Online: Story = { args: { songData: onlineSongData } };
 

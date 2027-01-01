@@ -81,7 +81,7 @@ test.describe('seeded library', () => {
       )
       .toBeGreaterThan(0);
 
-    await song.click();
+    await song.hover();
 
     await page.getByRole('button', { name: 'perform' }).click();
 
