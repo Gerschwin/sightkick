@@ -17,7 +17,6 @@ import { inputBus } from '../input';
 
 interface UseEngineParams {
   trackData: TrackConfig[];
-  isDev: boolean;
   chart: ParsedChart | null;
   measures: Measure[];
   renderData: RenderData[];
@@ -76,7 +75,6 @@ const IDLE_SNAPSHOT: PlaybackSnapshot = {
 
 export function useEngine({
   trackData,
-  isDev,
   chart,
   measures,
   renderData,
@@ -93,7 +91,6 @@ export function useEngine({
 }: UseEngineParams): UseEngineResult {
   const { notification } = App.useApp();
   const onEndedRef = useRef(onEnded);
-  const isDevRef = useRef(isDev);
   const playerRef = useRef(player);
   const [fallbackTimeStore] = useState(() => new TimeStore());
   const [engine, setEngine] = useState<Engine | undefined>(undefined);
@@ -107,14 +104,8 @@ export function useEngine({
   }, [player]);
 
   useEffect(() => {
-    isDevRef.current = isDev;
-    engine?.setDev(isDev);
-  }, [engine, isDev]);
-
-  useEffect(() => {
     const instance = new Engine({
       trackData,
-      isDev: isDevRef.current,
       player: playerRef.current,
       createPlayer,
       hasSteadyHitWindow,

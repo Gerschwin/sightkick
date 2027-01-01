@@ -11,7 +11,6 @@ import { AudioPlayerFactory, PlayerMode, TrackConfig } from '../audio-player';
 
 export interface EngineOptions {
   trackData: TrackConfig[];
-  isDev: boolean;
   player: PlayerMode;
   /** Plays something other than a song's recordings. */
   createPlayer?: AudioPlayerFactory;
@@ -132,7 +131,6 @@ export interface PlaybackSnapshot {
 
 export interface TransportOptions {
   trackData: TrackConfig[];
-  isDev: boolean;
   createPlayer: AudioPlayerFactory;
   onEnded: () => void;
   onError: () => void;

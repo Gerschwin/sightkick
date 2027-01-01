@@ -182,7 +182,6 @@ async function flush() {
 async function setup(
   options: Partial<{
     trackData: TrackConfig[];
-    isDev: boolean;
     onSeek: (tick: number) => void;
   }> = {},
   context: Partial<TransportContext> = {},
@@ -191,7 +190,6 @@ async function setup(
   const onError = vi.fn();
   const engine = new Transport({
     trackData: TRACKS,
-    isDev: false,
     createPlayer: createMockPlayer,
     onEnded,
     onError,
@@ -696,22 +694,13 @@ describe('Transport', () => {
     expect(engine.getSnapshot().isPlaying).toBe(false);
   });
 
-  it('destroys the player on dispose in production', async () => {
+  it('destroys the player on dispose, as a song takes up a lot', async () => {
     const { engine, player } = await setup();
 
     engine.dispose();
 
     expect(player.destroy).toHaveBeenCalledTimes(1);
     expect(player.stop).not.toHaveBeenCalled();
-  });
-
-  it('only stops the player on dispose in dev mode', async () => {
-    const { engine, player } = await setup({ isDev: true });
-
-    engine.dispose();
-
-    expect(player.stop).toHaveBeenCalledTimes(1);
-    expect(player.destroy).not.toHaveBeenCalled();
   });
 
   describe('loop region', () => {

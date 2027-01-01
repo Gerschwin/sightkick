@@ -208,7 +208,6 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     setMasterVolume: setEngineMasterVolume,
   } = useEngine({
     trackData: TRACKS,
-    isDev: false,
     chart,
     measures,
     renderData,

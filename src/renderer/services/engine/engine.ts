@@ -60,7 +60,6 @@ export class Engine {
 
     this.transport = new Transport({
       trackData: options.trackData,
-      isDev: options.isDev,
       createPlayer: (trackConfigs, onEnded, getMinDurationSeconds) => {
         this.player = createPlayer(
           trackConfigs,
@@ -175,10 +174,6 @@ export class Engine {
   setRendererRefs(rendererRefs: GameRendererRefs): void {
     this.renderer.setRefs(rendererRefs);
     this.renderFrame();
-  }
-
-  setDev(isDev: boolean): void {
-    this.transport.setDev(isDev);
   }
 
   setLoopRegion(region: LoopRegion | undefined): void {

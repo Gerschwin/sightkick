@@ -32,7 +32,6 @@ import {
 
 export class Transport {
   readonly timeStore = new TimeStore();
-  private isDev: boolean;
   private onEndedCb: () => void;
   private onErrorCb: () => void;
   private onSeekCb: (tick: number) => void;
@@ -71,7 +70,6 @@ export class Transport {
   private snapshot: PlaybackSnapshot;
 
   constructor(options: TransportOptions) {
-    this.isDev = options.isDev;
     this.createPlayer = options.createPlayer;
     this.onEndedCb = options.onEnded;
     this.onErrorCb = options.onError;
@@ -129,10 +127,6 @@ export class Transport {
         CLICK_GAIN_RAMP_SECONDS,
       );
     }
-  }
-
-  setDev(isDev: boolean): void {
-    this.isDev = isDev;
   }
 
   setPlaybackSpeed(speed: number): void {
@@ -495,13 +489,8 @@ export class Transport {
       cancelAnimationFrame(this.raf);
     }
 
-    if (this.createdPlayer) {
-      if (this.isDev) {
-        this.createdPlayer.stop();
-      } else {
-        this.createdPlayer.destroy();
-      }
-    }
+    this.createdPlayer?.destroy();
+    this.createdPlayer = undefined;
 
     this.listeners.clear();
   }

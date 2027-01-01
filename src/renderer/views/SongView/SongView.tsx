@@ -161,7 +161,6 @@ export function SongView() {
     setMasterVolume: setEngineMasterVolume,
   } = useEngine({
     trackData,
-    isDev,
     chart,
     measures,
     renderData,
