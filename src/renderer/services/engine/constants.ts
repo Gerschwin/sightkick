@@ -50,4 +50,6 @@ export const SNAPSHOT_KEYS: (keyof PlaybackSnapshot)[] = [
   'countInBeatMs',
   'isReady',
   'duration',
+  'playbackSpeed',
+  'round',
 ];

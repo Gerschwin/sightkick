@@ -3,6 +3,7 @@ import { FullScreenButton } from '../../components/FullScreenButton';
 import { Spin } from 'antd';
 import { Outlet, useNavigate, useOutlet } from 'react-router-dom';
 import { SongFilter } from '../../components/SongFilter';
+import { SectionTabs } from '../../components/SectionTabs';
 import { SongList } from '../../components/SongList';
 import { SettingsButton } from '../../components/SettingsButton';
 import { SortButton } from '../../components/SortButton';
@@ -185,6 +186,7 @@ export function SongListView() {
           style={{ background: 'var(--gradient-header)' }}
         >
           <div className="flex gap-2 items-center">
+            <SectionTabs section="songs" />
             <SongFilter
               nameFilter={nameFilter}
               onChangeFilter={setNameFilter}

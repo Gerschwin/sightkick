@@ -58,6 +58,29 @@ function setup(
 }
 
 describe('Judge', () => {
+  it('can keep the hit window the same in real time at any speed', () => {
+    const register = (speed?: number) => {
+      // 80 ms early at normal speed.
+      const { engine, onHit } = setup(
+        { measures: [measure([note(['c/5'], 480)])] },
+        { tick: 403 },
+      );
+
+      if (speed) {
+        engine.setPlaybackSpeed(speed);
+      }
+
+      engine.handleInput(hit('midi:38'));
+
+      return onHit.mock.calls.length;
+    };
+
+    expect(register()).toBe(1);
+    // Played at half speed, that is 160 ms early.
+    expect(register(0.5)).toBe(0);
+    expect(register(2)).toBe(1);
+  });
+
   it('registers a correct hit and notifies onHit with the matched position', () => {
     const { engine, onHit } = setup(
       { measures: [measure([note(['c/5'], 480)])] },

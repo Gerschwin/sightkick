@@ -25,6 +25,7 @@ export class Judge {
   private mapping: InputMapping = {};
   private loopRegion: LoopRegion | undefined;
   private enabled = false;
+  private toleranceSeconds = HIT_TOLERANCE_SECONDS;
   private currentTick: number | undefined;
   private hits = new Map<number, Set<string>>();
   private hitTotal = 0;
@@ -50,6 +51,11 @@ export class Judge {
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
+  }
+
+  /** Keeps how close a hit must be the same in real time at any speed. */
+  setPlaybackSpeed(speed: number): void {
+    this.toleranceSeconds = HIT_TOLERANCE_SECONDS * speed;
   }
 
   setLoopRegion(region: LoopRegion | undefined): void {
@@ -156,7 +162,7 @@ export class Judge {
     const currentTimeS = ticksToSeconds(tick, chart.resolution, chart.tempos);
     const toleranceTicks =
       secondsToTicks(
-        currentTimeS + HIT_TOLERANCE_SECONDS,
+        currentTimeS + this.toleranceSeconds,
         chart.resolution,
         chart.tempos,
       ) - tick;
@@ -257,7 +263,7 @@ export class Judge {
     const currentTimeS = ticksToSeconds(tick, chart.resolution, chart.tempos);
     const toleranceTicks =
       secondsToTicks(
-        currentTimeS + HIT_TOLERANCE_SECONDS,
+        currentTimeS + this.toleranceSeconds,
         chart.resolution,
         chart.tempos,
       ) - tick;

@@ -4,6 +4,7 @@ import {
   AudioPlayerFactory,
   isSpeedControllable,
   SpeedControllableAudioPlayer,
+  SpeedRamp,
   TrackConfig,
 } from '../audio-player';
 import { TimeStore } from '../time-store';
@@ -62,6 +63,7 @@ export class Transport {
   private loopBeatOffset = 0;
   private playGeneration = 0;
   private pendingSpeed: number | undefined;
+  private speedRamp: SpeedRamp | undefined;
   private disposed = false;
   private listeners = new Set<() => void>();
   private snapshot: PlaybackSnapshot;
@@ -149,6 +151,15 @@ export class Transport {
     this.speedPlayer?.setPlaybackSpeed(speed);
 
     if (changed && this.state === 'playing') {
+      this.resyncClickScheduling(this.position);
+    }
+  }
+
+  setSpeedRamp(ramp: SpeedRamp | undefined): void {
+    this.speedRamp = ramp;
+    this.speedPlayer?.setSpeedRamp?.(ramp);
+
+    if (this.state === 'playing') {
       this.resyncClickScheduling(this.position);
     }
   }
@@ -509,6 +520,7 @@ export class Transport {
 
         this.audioPlayer = player;
         this.speedPlayer = isSpeedControllable(player) ? player : undefined;
+        this.speedPlayer?.setSpeedRamp?.(this.speedRamp);
         this.clickTrack = new ClickTrack(player.context);
         this.clickTrack.setTone(this.clickTone);
         this.syncPlayerLoop();
@@ -538,6 +550,8 @@ export class Transport {
         this.audioPlayer?.isInitialised
       ) {
         this.updatePlaybackPosition();
+        // The player may speed up by itself as the loop comes round.
+        this.emit();
       }
 
       this.scheduleClicks();
@@ -701,6 +715,8 @@ export class Transport {
       countInBeatMs: this.countIn?.beatMs,
       isReady: this.audioPlayer !== undefined,
       duration: this.audioPlayer?.duration ?? 0,
+      playbackSpeed: this.playbackSpeed,
+      round: this.speedPlayer?.round ?? 0,
     };
   }
 

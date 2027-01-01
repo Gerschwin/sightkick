@@ -24,7 +24,7 @@ export interface Sticking {
   hasTwoCrashes: boolean;
 }
 
-interface HandHint {
+export interface HandHint {
   tick: number;
   element: string;
   hand: Hand;

@@ -42,6 +42,7 @@ const REST_KEY = 'b/4';
 const COUNT_CLASS = 'vf-count';
 const COUNT_FONT_SIZE = 13;
 const COUNT_ROW_HEIGHT = 30;
+const HAND_ROW_HEIGHT = 20;
 // How far below the bottom staff line counts sit, clear of downward stems.
 const COUNT_GAP_STEMS_DOWN = 64;
 const COUNT_GAP_STEMS_UP = 34;
@@ -59,6 +60,7 @@ export function renderMusic(
   stemDirection: StemDirection = -1,
   showCounts: boolean = false,
   layout: SheetLayout = 'Page',
+  handLabels?: Map<number, string>,
 ): StaffRenderData[] {
   if (!container) {
     return [];
@@ -68,7 +70,8 @@ export function renderMusic(
 
   const lineHeight =
     (showBarNumbers || (stemDirection === 1 && showTempo) ? 180 : 130) +
-    (showCounts ? COUNT_ROW_HEIGHT : 0);
+    (showCounts ? COUNT_ROW_HEIGHT : 0) +
+    (handLabels ? HAND_ROW_HEIGHT : 0);
 
   if (layout === 'Scrolling') {
     return renderStrip(
@@ -81,6 +84,7 @@ export function renderMusic(
       showTempo,
       stemDirection,
       showCounts,
+      handLabels,
     );
   }
 
@@ -135,6 +139,7 @@ export function renderMusic(
         colors,
         stemDirection,
         showCounts,
+        handLabels,
       );
 
       renderData[index] = { measure, stave, renderedNotes, counts, yOffset };
@@ -156,6 +161,7 @@ function renderStrip(
   showTempo: boolean,
   stemDirection: StemDirection,
   showCounts: boolean,
+  handLabels: Map<number, string> | undefined,
 ): StaffRenderData[] {
   const sections = planStrip(
     song.measures.map((measure) => {
@@ -219,6 +225,7 @@ function renderStrip(
       colors,
       stemDirection,
       showCounts,
+      handLabels,
       xAt,
     );
 
@@ -608,6 +615,66 @@ function countPositioner(
   };
 }
 
+/** Where the first row of text under the notes goes. */
+function labelRowY(stave: Stave, stemDirection: StemDirection): number {
+  return (
+    stave.getYForLine(stave.getNumLines() - 1) +
+    (stemDirection === 1 ? COUNT_GAP_STEMS_UP : COUNT_GAP_STEMS_DOWN)
+  );
+}
+
+function drawLabel(
+  label: string,
+  x: number,
+  y: number,
+  isBold: boolean,
+  color: string,
+): SVGTextElement {
+  const text = document.createElementNS(SVG_NAMESPACE, 'text');
+
+  text.textContent = label;
+  text.setAttribute('x', `${x}`);
+  text.setAttribute('y', `${y}`);
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('font-family', 'sans-serif');
+  text.setAttribute('font-size', `${COUNT_FONT_SIZE}`);
+  text.setAttribute('font-weight', isBold ? 'bold' : 'normal');
+  text.setAttribute('fill', color);
+  text.setAttribute('stroke', 'none');
+
+  return text;
+}
+
+/** Which hand plays each note, for exercises that are about the hands. */
+function drawHands(
+  context: RenderContext,
+  stave: Stave,
+  measure: Measure,
+  staveNotes: StaveNote[],
+  colors: SheetMusicColors,
+  stemDirection: StemDirection,
+  handLabels: Map<number, string>,
+) {
+  const y = labelRowY(stave, stemDirection);
+  const group = context.openGroup('hands') as SVGGElement;
+
+  measure.notes.forEach(({ tick, isRest }, index) => {
+    const label = isRest ? undefined : handLabels.get(tick);
+
+    if (label) {
+      const note = staveNotes[index];
+      const centre = (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
+      const text = drawLabel(label, centre, y, true, colors.note);
+
+      // Tells a small L, for a grace note, from a capital I.
+      text.setAttribute('font-family', 'monospace');
+      group.appendChild(text);
+    }
+  });
+
+  context.closeGroup();
+}
+
 function drawCounts(
   context: RenderContext,
   stave: Stave,
@@ -615,25 +682,21 @@ function drawCounts(
   staveNotes: StaveNote[],
   colors: SheetMusicColors,
   stemDirection: StemDirection,
+  gap: number,
   xAt = countPositioner(stave, measure, staveNotes),
 ): RenderedCount[] {
-  const y =
-    stave.getYForLine(stave.getNumLines() - 1) +
-    (stemDirection === 1 ? COUNT_GAP_STEMS_UP : COUNT_GAP_STEMS_DOWN);
+  const y = labelRowY(stave, stemDirection) + gap;
   const group = context.openGroup('counts') as SVGGElement;
   const counts = getMeasureCounts(measure).map(({ tick, label, isHit }) => {
-    const text = document.createElementNS(SVG_NAMESPACE, 'text');
+    const text = drawLabel(
+      label,
+      xAt(tick),
+      y,
+      isHit,
+      isHit ? colors.note : colors.stave,
+    );
 
-    text.textContent = label;
     text.classList.add(COUNT_CLASS);
-    text.setAttribute('x', `${xAt(tick)}`);
-    text.setAttribute('y', `${y}`);
-    text.setAttribute('text-anchor', 'middle');
-    text.setAttribute('font-family', 'sans-serif');
-    text.setAttribute('font-size', `${COUNT_FONT_SIZE}`);
-    text.setAttribute('font-weight', isHit ? 'bold' : 'normal');
-    text.setAttribute('fill', isHit ? colors.note : colors.stave);
-    text.setAttribute('stroke', 'none');
     group.appendChild(text);
 
     return { tick, element: text };
@@ -658,6 +721,7 @@ function renderMeasure(
   colors: SheetMusicColors,
   stemDirection: StemDirection,
   showCounts: boolean,
+  handLabels: Map<number, string> | undefined,
   xAt?: (tick: number) => number,
 ) {
   const stave = new Stave(xOffset, yOffset, width);
@@ -727,6 +791,18 @@ function renderMeasure(
     stemDirection,
   );
 
+  if (handLabels) {
+    drawHands(
+      context,
+      stave,
+      measure,
+      staveNotes,
+      colors,
+      stemDirection,
+      handLabels,
+    );
+  }
+
   const counts = showCounts
     ? drawCounts(
         context,
@@ -735,6 +811,7 @@ function renderMeasure(
         staveNotes,
         colors,
         stemDirection,
+        handLabels ? HAND_ROW_HEIGHT : 0,
         xAt,
       )
     : undefined;

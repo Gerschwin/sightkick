@@ -663,6 +663,16 @@ describe('Engine timing feedback', () => {
     expect(snareOffset(engine)).toBeCloseTo(14);
   });
 
+  it('leaves flams out, as the soft stroke before may be what was heard', async () => {
+    const { engine, player } = await playing();
+
+    notes[1].graceNotes = [['c/5']];
+    hitAt(player, 0.97);
+    delete notes[1].graceNotes;
+
+    expect(engine.timing.getSummary().hits).toBe(0);
+  });
+
   it('reports real time when playback is slowed down', async () => {
     const { engine, player } = await playing(0.5);
 

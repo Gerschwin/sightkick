@@ -3,6 +3,8 @@ import { App as AntdApp, ConfigProvider } from 'antd';
 import './App.css';
 import { SongListView } from './views/SongListView';
 import { SongView } from './views/SongView';
+import { ExerciseListView } from './views/ExerciseListView';
+import { ExerciseView } from './views/ExerciseView';
 import { antdTheme } from './antdTheme';
 import { AppProvider } from './context/AppContext';
 import { InputProvider } from './context/InputContext';
@@ -37,6 +39,11 @@ export default function App() {
                 <NoteColorsProvider>
                   <Router>
                     <Routes>
+                      <Route path="/exercises" element={<ExerciseListView />} />
+                      <Route
+                        path="/exercises/:exerciseId"
+                        element={<ExerciseView />}
+                      />
                       <Route path="/" element={<SongListView />}>
                         <Route path=":id" element={<SongView />} />
                       </Route>

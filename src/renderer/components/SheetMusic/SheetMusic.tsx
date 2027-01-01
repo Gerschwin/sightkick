@@ -32,7 +32,7 @@ export interface SheetMusicProps {
   /** Says so beneath the grid, where the hands are only suggested. */
   areHandsGuessed?: boolean;
   playheadPosition?: PlayheadPosition;
-  songData: Song;
+  songData: Pick<Song, 'name'> & Partial<Pick<Song, 'artist' | 'charter'>>;
   renderData: RenderData[];
   vexflowContainerRef: RefObject<HTMLDivElement | null>;
   isDev: boolean;
@@ -312,10 +312,12 @@ export function SheetMusic({
           <h1 className="my-0 mx-auto text-4xl text-ink font-semibold">
             {songData.name}
           </h1>
-          <div className="ml-auto text-[15px] italic font-bold flex flex-col items-end text-ink">
-            <div>Music by {songData.artist}</div>
-            <div>Arranged by {songData.charter}</div>
-          </div>
+          {songData.artist !== undefined && (
+            <div className="ml-auto text-[15px] italic font-bold flex flex-col items-end text-ink">
+              <div>Music by {songData.artist}</div>
+              <div>Arranged by {songData.charter}</div>
+            </div>
+          )}
           <div className="min-w-max relative z-0">
             <div
               ref={vexflowContainerRef}

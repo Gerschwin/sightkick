@@ -13,6 +13,10 @@ export interface EngineOptions {
   trackData: TrackConfig[];
   isDev: boolean;
   player: PlayerMode;
+  /** Plays something other than a song's recordings. */
+  createPlayer?: AudioPlayerFactory;
+  /** Judges hits in real time, however fast or slow it plays. */
+  hasSteadyHitWindow?: boolean;
   subscribeInput: (listener: (event: InputEvent) => void) => () => void;
   onEnded: (score: ScoreData) => void;
   onError: () => void;
@@ -101,6 +105,9 @@ export interface PlaybackSnapshot {
   countInBeatMs: number | undefined;
   isReady: boolean;
   duration: number;
+  playbackSpeed: number;
+  /** How many times the loop has come round, where the player keeps count. */
+  round: number;
 }
 
 export interface TransportOptions {

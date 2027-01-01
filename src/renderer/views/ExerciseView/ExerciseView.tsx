@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useMemo } from 'react';
+import { Button, Layout } from 'antd';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faArrowLeft,
+  faPause,
+  faPlay,
+} from '@fortawesome/free-solid-svg-icons';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Exercise, findExercise } from '../../../exercises';
+import { AudioVolume } from '../../components/AudioVolume';
+import { ClickControls } from '../../components/ClickControls';
+import { CountIn } from '../../components/CountIn';
+import { DrumKit } from '../../components/DrumKit';
+import { FullScreenButton } from '../../components/FullScreenButton';
+import { SettingsButton } from '../../components/SettingsButton';
+import { SheetMusic } from '../../components/SheetMusic';
+import { PLAYHEAD_LEFT } from '../../components/SheetMusic/constants';
+import { TimingDial } from '../../components/TimingDial';
+import { useInput } from '../../context/InputContext';
+import { useSongViewSettings } from '../../context/SongViewSettingsContext';
+import { useEngine } from '../../hooks/useEngine';
+import { useExerciseSpeed, useFollowSpeed } from '../../hooks/useExerciseSpeed';
+import { useFitZoom } from '../../hooks/useFitZoom';
+import { useInputControls } from '../../hooks/useInputControls';
+import { useMuteToggle } from '../../hooks/useMuteToggle';
+import { usePersisted } from '../../hooks/usePersisted';
+import { usePracticeSession } from '../../hooks/usePracticeSession';
+import { useSheetMusic } from '../../hooks/useSheetMusic';
+import { MODE_POLICIES } from '../../modes';
+import { TrackConfig } from '../../services/audio-player';
+import { DRUM_SOUNDS_TRACK } from '../../services/exercise-player';
+import { isScrollingLayout, PracticeRange } from '../../types';
+import { SpeedControls } from './SpeedControls';
+import { useExerciseMusic } from './useExerciseMusic';
+
+// The player makes its own sound, but the engine waits for something to play.
+const TRACKS: TrackConfig[] = [{ name: DRUM_SOUNDS_TRACK, urls: [] }];
+// Exercises have a speed in beats per minute instead.
+const POLICY = { ...MODE_POLICIES.practice, speedControl: false };
+const BPM_STEP = 5;
+const ignore = () => {};
+
+export function ExerciseView() {
+  const exercise = findExercise(useParams().exerciseId);
+
+  return exercise ? (
+    <ExercisePractice key={exercise.id} exercise={exercise} />
+  ) : (
+    <Navigate to="/exercises" replace />
+  );
+}
+
+function ExercisePractice({ exercise }: { exercise: Exercise }) {
+  const navigate = useNavigate();
+  const { inputMapping, controlMapping, kitControlIds } = useInput();
+  const {
+    sheetLayout,
+    playheadPosition,
+    staffOffsetMs,
+    playheadStyle,
+    enableColors,
+    showCounts,
+    showTiming,
+    timingCalibrationMs,
+    countIn,
+    showDrumKit,
+    showReference,
+    zoom,
+    stemDirection,
+  } = useSongViewSettings();
+  const isScrolling = isScrollingLayout(sheetLayout);
+  const speed = useExerciseSpeed(exercise);
+  const { bpmRef } = speed;
+  const initialSpeed = useCallback(
+    () => bpmRef.current / exercise.bpm,
+    [bpmRef, exercise],
+  );
+  const { fileData, extras, createPlayer } = useExerciseMusic(
+    exercise,
+    isScrolling,
+    initialSpeed,
+  );
+  const { chart, parsedMidi, renderData, sticking, vexflowContainerRef } =
+    useSheetMusic({
+      fileData,
+      format: 'chart',
+      fiveLaneDrums: false,
+      proDrums: true,
+      songId: exercise.id,
+      difficulty: 'expert',
+      showBarNumbers: false,
+      enableColors,
+      // The chart has one tempo, whatever speed it is played at.
+      showTempo: false,
+      stemDirection,
+      showCounts,
+      layout: sheetLayout,
+      needsSticking: showDrumKit,
+      extras,
+    });
+  const measures = useMemo(
+    () => renderData.map(({ measure }) => measure),
+    [renderData],
+  );
+  const {
+    engine,
+    isReady,
+    isPlaying,
+    isCounting,
+    isEnded,
+    countInBeat,
+    countInBeatMs,
+    playbackSpeed,
+    round,
+    play,
+    pause,
+    cancel,
+    setStemVolume,
+    setMasterVolume: setEngineMasterVolume,
+  } = useEngine({
+    trackData: TRACKS,
+    isDev: false,
+    chart,
+    measures,
+    renderData,
+    delaySeconds: 0,
+    minDurationSeconds: 0,
+    countInEnabled: countIn,
+    finishAfterLastNote: false,
+    player: POLICY.player,
+    createPlayer,
+    hasSteadyHitWindow: true,
+    playheadStyle: POLICY.playheadOverride ?? playheadStyle,
+    mapping: inputMapping,
+    onEnded: ignore,
+  });
+  const changeBpm = useFollowSpeed({
+    exercise,
+    speed,
+    engine,
+    isPlaying,
+    playbackSpeed,
+    round,
+  });
+  const barCount = exercise.bars.length;
+  // Without the bars drawn only to show what comes round next.
+  const ownBars = useMemo(
+    () => renderData.slice(0, barCount),
+    [renderData, barCount],
+  );
+  const exit = () =>
+    navigate('/exercises', { state: { exerciseId: exercise.id } });
+  const {
+    controlHandlers,
+    focusIndex,
+    practiceRange,
+    isLooping,
+    onPracticeRangeChange,
+  } = usePracticeSession({
+    engine,
+    policy: POLICY,
+    chart,
+    renderData: ownBars,
+    delaySeconds: 0,
+    isEnded,
+    onExit: exit,
+  });
+  const selectRange = useCallback(
+    (range?: PracticeRange) => {
+      if (range && range.start >= barCount) {
+        return;
+      }
+
+      onPracticeRangeChange(
+        range && { ...range, end: Math.min(range.end, barCount - 1) },
+      );
+    },
+    [onPracticeRangeChange, barCount],
+  );
+
+  useInputControls(
+    controlMapping,
+    {
+      ...controlHandlers,
+      faster: () => changeBpm(speed.bpm + BPM_STEP),
+      slower: () => changeBpm(speed.bpm - BPM_STEP),
+    },
+    isReady,
+    isPlaying || isCounting ? kitControlIds : undefined,
+  );
+
+  // Songs are heard without a click, but an exercise has nothing else.
+  const [clickVolume, setClickVolume] = usePersisted(
+    'exercises.clickVolume',
+    70,
+  );
+  const [clickTone, setClickTone] = usePersisted('settings.clickTone', 50);
+  const [hasDrumSounds, setHasDrumSounds] = usePersisted(
+    'exercises.drumSounds',
+    false,
+  );
+  const [masterVolume, setMasterVolume] = usePersisted(
+    'settings.masterVolume',
+    100,
+  );
+  const masterMute = useMuteToggle(masterVolume, setMasterVolume, 100);
+
+  useEffect(() => {
+    window.electron.ipcRenderer.sendMessage('prevent-sleep');
+
+    return () => {
+      window.electron.ipcRenderer.sendMessage('resume-sleep');
+    };
+  }, []);
+
+  useEffect(() => {
+    engine?.timing.setCalibration(timingCalibrationMs);
+  }, [engine, timingCalibrationMs]);
+
+  useEffect(() => {
+    engine?.setStaffOffset(staffOffsetMs);
+  }, [engine, staffOffsetMs]);
+
+  useEffect(() => {
+    engine?.setClickSettings(clickVolume / 100, clickTone / 100);
+  }, [engine, clickVolume, clickTone]);
+
+  useEffect(() => {
+    if (isReady) {
+      setStemVolume(DRUM_SOUNDS_TRACK, hasDrumSounds ? 1 : 0);
+      setEngineMasterVolume(masterVolume / 100);
+    }
+  }, [
+    isReady,
+    setStemVolume,
+    hasDrumSounds,
+    setEngineMasterVolume,
+    masterVolume,
+  ]);
+
+  const {
+    zoom: sheetZoom,
+    maxSetting: maxZoom,
+    viewportRef,
+    contentRef,
+    companionsRef,
+  } = useFitZoom({
+    isEnabled: isScrolling,
+    zoom,
+    renderData,
+    playhead: PLAYHEAD_LEFT[playheadPosition],
+  });
+  const shownKit = showDrumKit ? sticking : undefined;
+  const shownTiming = showTiming ? engine?.timing : undefined;
+  const companions = (shownKit || shownTiming) && (
+    <div
+      ref={companionsRef}
+      className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
+      style={{ zoom: isScrolling ? sheetZoom : undefined }}
+    >
+      {shownKit && (
+        <DrumKit
+          engine={engine}
+          sticking={shownKit}
+          delaySeconds={0}
+          mapping={inputMapping}
+        />
+      )}
+      {shownTiming && <TimingDial timing={shownTiming} />}
+    </div>
+  );
+
+  return (
+    <Layout className="h-screen">
+      <div
+        className="flex items-center p-4 gap-5"
+        style={{ background: 'var(--gradient-header)' }}
+      >
+        <Button
+          icon={<FontAwesomeIcon icon={faArrowLeft} />}
+          aria-label="Back to practice"
+          data-testid="back-button"
+          onClick={exit}
+          size="large"
+        />
+        <Button
+          type="primary"
+          icon={
+            <FontAwesomeIcon
+              icon={isPlaying || isCounting ? faPause : faPlay}
+            />
+          }
+          aria-label={isPlaying || isCounting ? 'Pause' : 'Play'}
+          data-testid="play-toggle"
+          onClick={() => {
+            if (isCounting) {
+              cancel();
+            } else if (isPlaying) {
+              pause();
+            } else {
+              play();
+            }
+          }}
+          shape="circle"
+          size="large"
+          style={{ width: 50, height: 50 }}
+        />
+        <div className="grow min-w-0">
+          <div className="text-text-body font-ui text-[18px]">
+            {exercise.name}
+          </div>
+          <div className="text-text-faint truncate">{exercise.description}</div>
+        </div>
+        <FullScreenButton />
+        <SettingsButton
+          page="song-view"
+          maxZoom={maxZoom}
+          timing={engine?.timing}
+          gameMode="practice"
+          clickControls={
+            <ClickControls
+              volume={clickVolume}
+              onVolumeChange={setClickVolume}
+              tone={clickTone}
+              onToneChange={setClickTone}
+            />
+          }
+          masterVolumeControl={
+            <AudioVolume
+              name="Master"
+              volume={masterVolume}
+              onChange={masterMute.handleChange}
+              canSolo={false}
+              onMuteClick={masterMute.toggleMute}
+              isMuted={masterMute.isMuted}
+            />
+          }
+        />
+      </div>
+
+      <SpeedControls
+        bpm={speed.bpm}
+        onBpmChange={changeBpm}
+        bestBpm={speed.bestBpm}
+        builder={speed.builder}
+        onBuilderChange={speed.setBuilder}
+        targetBpm={speed.targetBpm}
+        onTargetBpmChange={(targetBpm) =>
+          speed.updateRecord((record) => ({ ...record, targetBpm }))
+        }
+        isPlaying={isPlaying}
+        round={round}
+        hasDrumSounds={hasDrumSounds}
+        onDrumSoundsChange={setHasDrumSounds}
+      />
+
+      <div className="relative grow flex min-h-0">
+        <Layout.Content
+          ref={viewportRef}
+          className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink"
+        >
+          <div
+            ref={contentRef}
+            className={isScrolling ? 'w-full my-auto' : 'contents'}
+          >
+            {isScrolling && companions}
+            {chart && parsedMidi && (
+              <SheetMusic
+                engine={engine}
+                layout={sheetLayout}
+                playheadPosition={playheadPosition}
+                isLooping={isLooping}
+                renderData={renderData}
+                practiceRange={practiceRange}
+                focusIndex={focusIndex}
+                onPracticeRangeChange={selectRange}
+                gameMode="practice"
+                songData={exercise}
+                isDev={false}
+                zoom={sheetZoom}
+                enableColors={enableColors}
+                showReference={showReference && !shownKit}
+                vexflowContainerRef={vexflowContainerRef}
+                onSelectMeasure={ignore}
+              />
+            )}
+          </div>
+        </Layout.Content>
+        <CountIn count={countInBeat} beatMs={countInBeatMs} />
+      </div>
+
+      {!isScrolling && companions}
+    </Layout>
+  );
+}

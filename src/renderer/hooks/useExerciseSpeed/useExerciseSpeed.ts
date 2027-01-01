@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { clamp } from 'es-toolkit';
+import { Exercise } from '../../../exercises';
+import { SpeedRamp } from '../../services/audio-player';
+import { Engine } from '../../services/engine';
+import { usePersisted } from '../usePersisted';
+import { ExerciseRecord, useExerciseRecords } from './exercise-records';
+
+export const MIN_BPM = 30;
+
+export const MAX_BPM = 260;
+
+const DEFAULT_TARGET_RISE = 40;
+
+export interface SpeedBuilder {
+  isOn: boolean;
+  stepBpm: number;
+  rounds: number;
+}
+
+/** The speed of an exercise, chosen by hand and raised by the speed builder. */
+export function useExerciseSpeed(exercise: Exercise) {
+  const [records, setRecords] = useExerciseRecords();
+  const record = records[exercise.id] as ExerciseRecord | undefined;
+  const [bpm, setBpm] = useState(record?.bpm ?? exercise.bpm);
+  const bpmRef = useRef(bpm);
+  const [builder, setBuilder] = usePersisted<SpeedBuilder>(
+    'exercises.speedBuilder',
+    { isOn: false, stepBpm: 5, rounds: 2 },
+  );
+  const targetBpm = record?.targetBpm ?? exercise.bpm + DEFAULT_TARGET_RISE;
+  const { isOn, stepBpm, rounds } = builder;
+  const ramp = useMemo<SpeedRamp | undefined>(
+    () =>
+      isOn
+        ? {
+            step: stepBpm / exercise.bpm,
+            rounds,
+            max: targetBpm / exercise.bpm,
+          }
+        : undefined,
+    [isOn, stepBpm, rounds, targetBpm, exercise],
+  );
+  const updateRecord = useCallback(
+    (update: (previous: ExerciseRecord) => ExerciseRecord) =>
+      setRecords((previous) => ({
+        ...previous,
+        [exercise.id]: update(previous[exercise.id] ?? {}),
+      })),
+    [setRecords, exercise.id],
+  );
+  const showBpm = useCallback((next: number) => {
+    bpmRef.current = next;
+    setBpm(next);
+  }, []);
+
+  return {
+    bpm,
+    bpmRef,
+    showBpm,
+    builder,
+    setBuilder,
+    targetBpm,
+    bestBpm: record?.bestBpm,
+    ramp,
+    updateRecord,
+  };
+}
+
+interface FollowSpeedParams {
+  exercise: Exercise;
+  speed: ReturnType<typeof useExerciseSpeed>;
+  engine: Engine | undefined;
+  isPlaying: boolean;
+  playbackSpeed: number;
+  round: number;
+}
+
+/** Keeps the engine and the speed on show together while it plays. */
+export function useFollowSpeed({
+  exercise,
+  speed: { bpmRef, showBpm, ramp, updateRecord },
+  engine,
+  isPlaying,
+  playbackSpeed,
+  round,
+}: FollowSpeedParams) {
+  useEffect(() => {
+    engine?.setSpeedRamp(ramp);
+  }, [engine, ramp]);
+
+  useEffect(() => {
+    if (!isPlaying || round === 0) {
+      return;
+    }
+
+    const completed = bpmRef.current;
+
+    updateRecord((record) => ({
+      ...record,
+      bestBpm: Math.max(record.bestBpm ?? 0, completed),
+    }));
+    showBpm(Math.round(playbackSpeed * exercise.bpm));
+  }, [
+    isPlaying,
+    round,
+    playbackSpeed,
+    exercise,
+    bpmRef,
+    showBpm,
+    updateRecord,
+  ]);
+
+  return useCallback(
+    (next: number) => {
+      const bpm = clamp(Math.round(next), MIN_BPM, MAX_BPM);
+
+      if (bpm === bpmRef.current) {
+        return;
+      }
+
+      showBpm(bpm);
+      updateRecord((record) => ({ ...record, bpm }));
+      engine?.setPlaybackSpeed(bpm / exercise.bpm);
+    },
+    [bpmRef, showBpm, updateRecord, engine, exercise],
+  );
+}

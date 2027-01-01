@@ -10,10 +10,11 @@ import { App } from 'antd';
 import { Difficulty, parseChartFile } from 'scan-chart';
 import { ChartParser } from '../../chart-parser/parser';
 import { renderMusic } from '../../chart-parser/renderer';
-import { ParsedChart, RenderData } from '../../chart-parser/types';
+import { Measure, ParsedChart, RenderData } from '../../chart-parser/types';
 import { renderGrid } from '../../chart-parser/grid';
 import {
   buildSticking,
+  HandHint,
   readHandHints,
   Sticking,
 } from '../../chart-parser/sticking';
@@ -21,8 +22,15 @@ import { ticksToSeconds } from '../../chart-parser/timing';
 import { SHEET_MUSIC_COLORS } from '../constants';
 import { SheetLayout, StemDirection } from '../types';
 
+export interface SheetMusicExtras {
+  handHints: HandHint[];
+  /** Text to write under the notes of a staff, by tick. */
+  handLabels?: Map<number, string>;
+  amend: (measures: Measure[]) => void;
+}
+
 interface UseSheetMusicParams {
-  fileData: Buffer | undefined;
+  fileData: Buffer | Uint8Array | undefined;
   format: 'mid' | 'chart';
   fiveLaneDrums: boolean;
   proDrums: boolean;
@@ -36,6 +44,8 @@ interface UseSheetMusicParams {
   layout: SheetLayout;
   /** Works out the hands even where the layout doesn't show them. */
   needsSticking: boolean;
+  /** What a chart file can't say, for music that comes with more. */
+  extras?: SheetMusicExtras;
 }
 
 interface UseSheetMusicResult {
@@ -62,6 +72,7 @@ export function useSheetMusic({
   showCounts,
   layout,
   needsSticking,
+  extras,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
@@ -82,23 +93,28 @@ export function useSheetMusic({
     }
 
     try {
-      return new ChartParser(chart, fiveLaneDrums, difficulty);
+      const parser = new ChartParser(chart, fiveLaneDrums, difficulty);
+
+      extras?.amend(parser.measures);
+
+      return parser;
     } catch {
       return null;
     }
-  }, [chart, songId, fiveLaneDrums, difficulty]);
+  }, [chart, songId, fiveLaneDrums, difficulty, extras]);
   const sticking = useMemo(
     () =>
       (needsSticking || layout === 'Grid') && chart && parsedMidi
         ? buildSticking(
             parsedMidi.measures,
             chart,
-            fileData && format === 'mid'
-              ? readHandHints(new Uint8Array(fileData))
-              : [],
+            extras?.handHints ??
+              (fileData && format === 'mid'
+                ? readHandHints(new Uint8Array(fileData))
+                : []),
           )
         : undefined,
-    [needsSticking, layout, chart, parsedMidi, fileData, format],
+    [needsSticking, layout, chart, parsedMidi, fileData, format, extras],
   );
   // Redrawing is slow, so a staff ignores the hands coming and going.
   const gridSticking = layout === 'Grid' ? sticking : undefined;
@@ -156,6 +172,7 @@ export function useSheetMusic({
         stemDirection,
         showCounts,
         layout,
+        extras?.handLabels,
       ),
     );
   }, [
@@ -168,6 +185,7 @@ export function useSheetMusic({
     stemDirection,
     showCounts,
     layout,
+    extras,
   ]);
 
   const withPageLayout = useCallback(

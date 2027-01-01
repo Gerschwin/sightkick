@@ -4,6 +4,7 @@ export type {
   AudioTrackHandle,
   LoopWindow,
   SpeedControllableAudioPlayer,
+  SpeedRamp,
   TrackConfig,
 } from './types';
 

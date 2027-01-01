@@ -11,7 +11,7 @@ import { TimeStore } from '../services/time-store';
 import { Measure, ParsedChart, RenderData } from '../../chart-parser/types';
 import { InputMapping, ScoreData } from '../../types';
 import { PlayheadStyle } from '../types';
-import { PlayerMode } from '../services/audio-player';
+import { AudioPlayerFactory, PlayerMode } from '../services/audio-player';
 import { Engine, PlaybackSnapshot, PlaybackState } from '../services/engine';
 import { inputBus } from '../input';
 
@@ -28,6 +28,9 @@ interface UseEngineParams {
   playheadStyle: PlayheadStyle;
   mapping: InputMapping;
   player: PlayerMode;
+  /** Keep these the same between renders: a new one starts a new engine. */
+  createPlayer?: AudioPlayerFactory;
+  hasSteadyHitWindow?: boolean;
   onEnded: (score: ScoreData) => void;
 }
 
@@ -38,6 +41,8 @@ interface UseEngineResult {
   state: PlaybackState;
   isPlaying: boolean;
   isCounting: boolean;
+  playbackSpeed: number;
+  round: number;
   isStarted: boolean;
   isEnded: boolean;
   countInBeat: number | undefined;
@@ -63,6 +68,8 @@ const IDLE_SNAPSHOT: PlaybackSnapshot = {
   countInBeatMs: undefined,
   isReady: false,
   duration: 0,
+  playbackSpeed: 1,
+  round: 0,
 };
 
 export function useEngine({
@@ -78,6 +85,8 @@ export function useEngine({
   playheadStyle,
   mapping,
   player,
+  createPlayer,
+  hasSteadyHitWindow,
   onEnded,
 }: UseEngineParams): UseEngineResult {
   const { notification } = App.useApp();
@@ -105,6 +114,8 @@ export function useEngine({
       trackData,
       isDev: isDevRef.current,
       player: playerRef.current,
+      createPlayer,
+      hasSteadyHitWindow,
       subscribeInput: inputBus.subscribe,
       onEnded: (score) => onEndedRef.current(score),
       onError: () =>
@@ -122,7 +133,7 @@ export function useEngine({
       instance.dispose();
       setEngine(undefined);
     };
-  }, [trackData, notification]);
+  }, [trackData, createPlayer, hasSteadyHitWindow, notification]);
 
   useEffect(() => {
     engine?.setContext({
@@ -196,6 +207,8 @@ export function useEngine({
     countInBeat: snapshot.countInBeat,
     countInBeatMs: snapshot.countInBeatMs,
     duration: snapshot.duration,
+    playbackSpeed: snapshot.playbackSpeed,
+    round: snapshot.round,
     play,
     playFromTick,
     pause,

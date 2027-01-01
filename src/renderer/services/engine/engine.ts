@@ -2,7 +2,7 @@ import { Measure, ParsedChart } from '../../../chart-parser/types';
 import { InputMapping, ScoreData } from '../../../types';
 import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import { TimeStore } from '../time-store';
-import { AudioPlayer } from '../audio-player/types';
+import { AudioPlayer, SpeedRamp } from '../audio-player/types';
 import { playerFactoryForMode } from '../audio-player/factories';
 import { Transport } from './transport';
 import { Judge } from './judge';
@@ -22,6 +22,7 @@ import {
 
 export class Engine {
   readonly timing = new TimingFeedback();
+  private hasSteadyHitWindow: boolean;
   private staffOffsetSeconds = 0;
   private loopRegion: LoopRegion | undefined;
   private transport: Transport;
@@ -43,7 +44,10 @@ export class Engine {
   constructor(options: EngineOptions) {
     this.onEndedCb = options.onEnded;
 
-    const createPlayer = playerFactoryForMode(options.player);
+    this.hasSteadyHitWindow = options.hasSteadyHitWindow ?? false;
+
+    const createPlayer =
+      options.createPlayer ?? playerFactoryForMode(options.player);
 
     this.transport = new Transport({
       trackData: options.trackData,
@@ -177,6 +181,10 @@ export class Engine {
     this.syncPlaybackRate();
   }
 
+  setSpeedRamp(ramp: SpeedRamp | undefined): void {
+    this.transport.setSpeedRamp(ramp);
+  }
+
   /** Shows the scrolling layout earlier, or later if negative. */
   setStaffOffset(ms: number): void {
     this.staffOffsetSeconds = ms / 1000;
@@ -233,7 +241,8 @@ export class Engine {
     const { chart } = this;
     const note = this.measures[pos.measureIdx]?.notes[pos.noteIdx];
 
-    if (!chart || !note) {
+    // The soft stroke before a flam may be the one that was heard.
+    if (!chart || !note || note.graceNotes?.length) {
       return;
     }
 
@@ -265,6 +274,10 @@ export class Engine {
   };
 
   private syncPlaybackRate(): void {
+    if (this.hasSteadyHitWindow) {
+      this.judge.setPlaybackSpeed(this.transport.playbackSpeed);
+    }
+
     this.renderer.setPlaybackRate(
       this.transport.getSnapshot().isPlaying ? this.transport.playbackSpeed : 0,
     );
