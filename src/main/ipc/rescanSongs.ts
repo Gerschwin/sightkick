@@ -1,12 +1,8 @@
 import { IpcMainEvent, dialog } from 'electron';
 import { SongData, StorageSchema } from '../../types';
+import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
-import {
-  buildSongFromDir,
-  chartGlobPattern,
-  isUnderDirectory,
-  toSong,
-} from '../util';
+import { buildSongFromDir, chartGlobPattern, isUnderDirectory } from '../util';
 import { glob } from 'glob';
 import path from 'path';
 
@@ -110,7 +106,7 @@ async function runRescan(event: IpcMainEvent, newDir: boolean) {
   appState.store.set('songs', { ...otherSongs, ...rescannedSongs });
 
   event.reply('rescan-songs', {
-    songs: Object.values(rescannedSongs).map((s) => toSong(s)),
+    songs: Object.values(rescannedSongs).map((s) => toPlayersSong(s)),
     lastOpenedPath: selectedPath,
   });
 }

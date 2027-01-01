@@ -2,8 +2,9 @@ import { spawn } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { StorageSchema } from '../../types';
+import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
-import { assetUrlToFilePath, buildSongFromDir, toSong } from '../util';
+import { assetUrlToFilePath, buildSongFromDir } from '../util';
 import { getBinaryPath } from '../stemTools';
 
 class CancelledError extends Error {}
@@ -143,7 +144,11 @@ async function doSplit(event: Electron.IpcMainEvent, id: string) {
     }
 
     appState.store.set(`songs.${id}`, updatedSong);
-    event.reply('split-song', { id, success: true, song: toSong(updatedSong) });
+    event.reply('split-song', {
+      id,
+      success: true,
+      song: toPlayersSong(updatedSong),
+    });
   } catch (err) {
     removeActiveStems();
 

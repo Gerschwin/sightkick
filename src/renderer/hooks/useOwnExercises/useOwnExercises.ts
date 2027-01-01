@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { isOwnExercise, OwnExercise } from '../../../exercises';
+import { saveValue } from '../../services/personal-storage';
 
 const KEY = 'exercises.own';
 
@@ -20,7 +21,7 @@ function read(): OwnExercise[] {
 export function useOwnExercises() {
   const [own, setOwn] = useState(read);
   const write = useCallback((next: OwnExercise[]) => {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    saveValue(KEY, next);
     setOwn(next);
   }, []);
   const save = useCallback(

@@ -236,3 +236,38 @@ export interface StorageSchema {
     [key: string]: SongData;
   };
 }
+
+export interface Profile {
+  id: string;
+  name: string;
+}
+
+export interface ProfileListing {
+  profiles: Profile[];
+  /** Where they are kept, if not just on this computer. */
+  syncedFolder?: string;
+  isFolderMissing: boolean;
+  /** Who played last. */
+  lastId?: string;
+}
+
+export interface OpenProfile extends Profile {
+  /** What is remembered for them, by the key it is used under. */
+  values: Record<string, unknown>;
+}
+
+export type PracticeLogEntry =
+  | {
+      kind: 'exercise';
+      id: string;
+      name: string;
+      bpm: number;
+      seconds: number;
+    }
+  | { kind: 'song'; song: string; seconds: number }
+  | {
+      kind: 'result';
+      song: string;
+      difficulty: Difficulty;
+      score: ScoreData;
+    };

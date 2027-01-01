@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FullScreenButton } from '../../components/FullScreenButton';
+import { ProfileButton } from '../../components/ProfileButton';
 import { Spin } from 'antd';
 import { Outlet, useNavigate, useOutlet } from 'react-router-dom';
 import { SongFilter } from '../../components/SongFilter';
@@ -208,6 +209,7 @@ export function SongListView() {
               onOpenChange={setIsSortOpen}
               focusedIndex={isSortOpen ? focusedSortIndex : undefined}
             />
+            <ProfileButton />
             <FullScreenButton />
             <SettingsButton page="song-list" scanPercent={scanPercent} />
           </div>

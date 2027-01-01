@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { StorageSchema } from '../../types';
-import { isUnderDirectory, toSong } from '../util';
+import { isUnderDirectory } from '../util';
+import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
 
 export async function loadSongList(event: Electron.IpcMainEvent) {
@@ -22,7 +23,7 @@ export async function loadSongList(event: Electron.IpcMainEvent) {
       ? Object.values(allSongs)
           .filter((s) => isUnderDirectory(s.dir, lastOpenedPath))
           .filter((s) => fs.existsSync(s.dir))
-          .map((s) => toSong(s))
+          .map((s) => toPlayersSong(s))
       : [];
 
     event.reply('load-song-list', { songs, lastOpenedPath });

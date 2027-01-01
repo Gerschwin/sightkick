@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { saveDefault, saveValue } from '../services/personal-storage';
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -12,9 +13,14 @@ function load<T>(key: string, fallback: T): T {
 
 export function usePersisted<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => load(key, fallback));
+  const initialRef = useRef(value);
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
+    if (value === initialRef.current && localStorage.getItem(key) === null) {
+      saveDefault(key, value);
+    } else {
+      saveValue(key, value);
+    }
   }, [key, value]);
 
   return [value, setValue] as const;

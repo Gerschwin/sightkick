@@ -14,6 +14,7 @@ import {
   toExercise,
 } from '../../../exercises';
 import { FullScreenButton } from '../../components/FullScreenButton';
+import { ProfileButton } from '../../components/ProfileButton';
 import { SectionTabs } from '../../components/SectionTabs';
 import { SettingsButton } from '../../components/SettingsButton';
 import { useInput } from '../../context/InputContext';
@@ -198,6 +199,7 @@ export function ExerciseListView() {
       >
         <SectionTabs section="exercises" />
         <div className="grow" />
+        <ProfileButton />
         <FullScreenButton />
         <SettingsButton page="song-list" />
       </div>

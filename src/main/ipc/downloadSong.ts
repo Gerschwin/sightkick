@@ -1,14 +1,10 @@
 import { SngStream } from '@eliwhite/parse-sng';
 import path from 'path';
 import fs from 'fs';
+import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
 import { StorageSchema } from '../../types';
-import {
-  buildSongFromDir,
-  isUnderDirectory,
-  toSong,
-  writeSongIdFile,
-} from '../util';
+import { buildSongFromDir, isUnderDirectory, writeSongIdFile } from '../util';
 
 type Props = {
   url: string;
@@ -134,7 +130,7 @@ export async function downloadSong(
     event.reply('download-song', {
       success: true,
       md5,
-      song: toSong(songData),
+      song: toPlayersSong(songData),
     });
   } catch (err) {
     event.reply('download-song', {

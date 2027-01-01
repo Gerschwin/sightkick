@@ -24,12 +24,19 @@ import { listenMidi, loadMidiDeviceList, stopListenMidi } from './ipc/midi';
 import { updateSong } from './ipc/updateSong';
 import { rescanSongs } from './ipc/rescanSongs';
 import { exportPdf } from './ipc/exportPdf';
+import { setupProfilesIpc } from './ipc/profiles';
+import { Profiles } from './profiles';
 
 class AppState {
   private static instance: AppState;
   private mainWindow: BrowserWindow | null = null;
   private powerSaveBlockerId: number = -1;
   readonly store = new Store();
+  readonly profiles = new Profiles(
+    this.store,
+    path.join(app.getPath('userData'), 'profiles'),
+    () => this.mainWindow?.webContents.send('profile-not-saved'),
+  );
   private libraryRoot = this.store.get('lastOpenedPath') as string | undefined;
 
   static getInstance(): AppState {
@@ -122,9 +129,7 @@ class AppState {
     ipcMain.on('check-dev', (event) => {
       event.reply('check-dev', isDebug);
     });
-    ipcMain.on('like-song', (event, id, liked) => {
-      this.store.set(`songs.${id}.liked`, liked);
-    });
+    setupProfilesIpc();
     ipcMain.on('prevent-sleep', () => this.preventSleep());
     ipcMain.on('resume-sleep', () => this.resumeSleep());
   }
@@ -196,6 +201,7 @@ class AppState {
   }
 
   cleanup(): void {
+    this.profiles.flush();
     this.resumeSleep();
     stopListenMidi();
     killActiveSplit();

@@ -26,7 +26,18 @@ export type Channels =
   | 'download-update'
   | 'install-update'
   | 'update-song'
-  | 'export-pdf';
+  | 'export-pdf'
+  | 'profiles'
+  | 'list-profiles'
+  | 'create-profile'
+  | 'rename-profile'
+  | 'delete-profile'
+  | 'choose-profiles-folder'
+  | 'keep-profiles-here'
+  | 'open-profile'
+  | 'save-profile-value'
+  | 'profile-not-saved'
+  | 'log-practice';
 
 const electronHandler = {
   ipcRenderer: {

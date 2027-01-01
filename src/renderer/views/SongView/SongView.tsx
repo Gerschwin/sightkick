@@ -20,6 +20,7 @@ import { useInput } from '../../context/InputContext';
 import { useSongViewSettings } from '../../context/SongViewSettingsContext';
 import { useNoteColors } from '../../context/NoteColorsContext';
 import { ClickControls } from '../../components/ClickControls';
+import { logPractice, useLogPractice } from '../../hooks/useLogPractice';
 import { usePersisted } from '../../hooks/usePersisted';
 import { useSongLoader } from '../../hooks/useSongLoader';
 import { useEngine } from '../../hooks/useEngine';
@@ -169,6 +170,10 @@ export function SongView() {
         calculateAccuracy(score) > calculateAccuracy(previousScore);
       const isAttempt = (score.hitNotes ?? 0) > 0;
 
+      if (id && isAttempt) {
+        logPractice({ kind: 'result', song: id, difficulty, score });
+      }
+
       if (id && isHighScore && isAttempt) {
         window.electron.ipcRenderer.sendMessage('update-song', {
           id,
@@ -177,6 +182,9 @@ export function SongView() {
       }
     },
   });
+
+  useLogPractice(isPlaying, id ? { kind: 'song', song: id } : undefined);
+
   const { volumeSliders } = useVolumeControls(
     trackData,
     setStemVolume,

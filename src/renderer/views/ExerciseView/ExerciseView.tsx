@@ -48,6 +48,7 @@ import {
 import { useFavouriteExercises } from '../../hooks/useFavouriteExercises';
 import { useFitZoom } from '../../hooks/useFitZoom';
 import { useInputControls } from '../../hooks/useInputControls';
+import { useLogPractice } from '../../hooks/useLogPractice';
 import { useMuteToggle } from '../../hooks/useMuteToggle';
 import { useOwnExercises } from '../../hooks/useOwnExercises';
 import { usePersisted } from '../../hooks/usePersisted';
@@ -206,6 +207,14 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   });
   const round = Math.floor(plays / playsPerRound(exercise));
   const timer = usePracticeTimer(isPlaying, pause);
+
+  useLogPractice(isPlaying, {
+    kind: 'exercise',
+    id: exercise.id,
+    name: exercise.name,
+    bpm: speed.bpm,
+  });
+
   const changeBpm = useFollowSpeed({
     exercise,
     speed,
