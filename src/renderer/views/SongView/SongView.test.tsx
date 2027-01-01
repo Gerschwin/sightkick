@@ -385,7 +385,12 @@ describe('drum kit', () => {
   });
 
   it('is off until switched on in settings', async () => {
-    const view = setupSongView({ route: '/song-1?gameMode=practice' });
+    animations = installAnimations();
+
+    const view = setupSongView({
+      route: '/song-1?gameMode=practice',
+      settings: { sheetLayout: 'Scrolling' },
+    });
 
     await view.loadSong();
     expect(screen.queryByTestId('drum-kit')).toBeNull();
@@ -398,48 +403,65 @@ describe('drum kit', () => {
     expect(screen.getByText(/Suggested hands/)).toBeInTheDocument();
   });
 
-  it.each(['Scrolling', 'Page'])(
-    'stands in for the key in the %s layout',
-    async (sheetLayout) => {
-      animations = installAnimations();
-
-      const view = setupSongView({
-        route: '/song-1?gameMode=practice',
-        settings: { sheetLayout, showReference: true, enableColors: true },
-      });
-
-      await view.loadSong();
-      expect(screen.getAllByTestId('reference-legend')).toHaveLength(1);
-
-      view.openSettings();
-      view.openMoreSettings();
-      view.toggleSetting('drum-kit');
-      expect(screen.queryByTestId('reference-legend')).toBeNull();
-    },
-  );
-
-  it.each([
-    ['above the scrolling staff', 'Scrolling', 'scrolling-sheet'],
-    ['below the pages', 'Page', 'playhead-cursor'],
-  ])('sits %s', async (_, sheetLayout, sheet) => {
+  it('stands in for the key', async () => {
     animations = installAnimations();
 
     const view = setupSongView({
       route: '/song-1?gameMode=practice',
-      settings: { sheetLayout, showDrumKit: true },
+      settings: {
+        sheetLayout: 'Scrolling',
+        showReference: true,
+        enableColors: true,
+      },
+    });
+
+    await view.loadSong();
+    expect(screen.getAllByTestId('reference-legend')).toHaveLength(1);
+
+    view.openSettings();
+    view.openMoreSettings();
+    view.toggleSetting('drum-kit');
+    expect(screen.queryByTestId('reference-legend')).toBeNull();
+  });
+
+  it('sits above the scrolling staff', async () => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      route: '/song-1?gameMode=practice',
+      settings: { sheetLayout: 'Scrolling', showDrumKit: true },
     });
 
     await view.loadSong();
 
-    const position = screen
-      .getByTestId(sheet)
-      .compareDocumentPosition(screen.getByTestId('drum-kit'));
-
-    expect(position).toBe(
-      sheetLayout === 'Scrolling'
-        ? Node.DOCUMENT_POSITION_PRECEDING
-        : Node.DOCUMENT_POSITION_FOLLOWING,
+    expect(
+      screen
+        .getByTestId('scrolling-sheet')
+        .compareDocumentPosition(screen.getByTestId('drum-kit')),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    expect(screen.getByTestId('timing-dial')).not.toHaveAttribute(
+      'data-compact',
     );
+  });
+
+  it('leaves the pages their room, and comes back with the layout', async () => {
+    animations = installAnimations();
+
+    const view = setupSongView({
+      route: '/song-1?gameMode=practice',
+      settings: { sheetLayout: 'Page', showDrumKit: true },
+    });
+
+    await view.loadSong();
+    expect(screen.queryByTestId('drum-kit')).toBeNull();
+    expect(screen.getByTestId('timing-dial')).toHaveAttribute('data-compact');
+
+    view.openSettings();
+    view.openMoreSettings();
+    expect(screen.getByTestId('setting-drum-kit')).toBeDisabled();
+    view.clickTestId('layout-Scrolling');
+    expect(screen.getByTestId('drum-kit')).toBeInTheDocument();
+    expect(screen.getByTestId('setting-drum-kit')).toBeEnabled();
   });
 
   it('lights drums as the chart plays them, and rings the ones you hit', async () => {
@@ -447,7 +469,11 @@ describe('drum kit', () => {
 
     const view = setupSongView({
       route: '/song-1?gameMode=practice',
-      settings: { countIn: false, showDrumKit: true },
+      settings: {
+        sheetLayout: 'Scrolling',
+        countIn: false,
+        showDrumKit: true,
+      },
       keyboard: { kit: { hihat: ['keyboard:KeyH'] } },
     });
     const played = () => animations!.running().map(({ target }) => target);

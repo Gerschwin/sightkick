@@ -325,13 +325,14 @@ export function SongViewSettings({
                 <div className="flex items-center justify-between gap-3">
                   <SettingLabel
                     label="Show drum kit"
-                    tooltip="A kit in practice that plays along with sticks for each hand, and rings the drums you hit."
+                    tooltip="A kit in practice that plays along with sticks for each hand, and rings the drums you hit. Shows in the Scrolling and Grid layouts, as a page needs the room."
                   />
                   <Switch
                     size="small"
                     data-testid="setting-drum-kit"
                     aria-label="Show drum kit"
                     checked={showDrumKit}
+                    disabled={!isScrollingLayout(sheetLayout)}
                     onChange={setShowDrumKit}
                   />
                 </div>

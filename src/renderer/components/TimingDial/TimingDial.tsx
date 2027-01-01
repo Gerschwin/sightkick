@@ -6,10 +6,13 @@ import {
   ON_TIME_MS,
   TimingFeedback,
 } from '../../services/timing-feedback';
+import { cn } from '../../cn';
 import themedark from '../../theme';
 
 interface TimingDialProps {
   timing: TimingFeedback;
+  /** Small and in the corner, to leave a page of music the room. */
+  isCompact?: boolean;
 }
 
 /** Offset at either end of the dial; anything beyond sits at the end. */
@@ -17,6 +20,7 @@ const RANGE_MS = 60;
 const MAX_ANGLE = 75;
 const CENTER = { x: 100, y: 98 };
 const RADIUS = 78;
+const COMPACT_ZOOM = 0.65;
 
 /** Degrees from 12 o'clock. Rushing leans right, and dragging left. */
 function angleOf(offsetMs: number): number {
@@ -47,7 +51,7 @@ function verdict(offsetMs: number): string {
 }
 
 /** How the player sits against the beat overall, over their latest hits. */
-export function TimingDial({ timing }: TimingDialProps) {
+export function TimingDial({ timing, isCompact = false }: TimingDialProps) {
   const { hits, offsetMs } = useSyncExternalStore(
     timing.subscribe,
     timing.getSummary,
@@ -60,7 +64,13 @@ export function TimingDial({ timing }: TimingDialProps) {
   return (
     <div
       data-testid="timing-dial"
-      className="shrink-0 w-50 flex flex-col items-center gap-1 font-ui text-text-muted"
+      data-compact={isCompact ? 'true' : undefined}
+      className={cn(
+        'shrink-0 w-50 flex flex-col items-center gap-1 font-ui text-text-muted',
+        isCompact &&
+          'absolute bottom-6 right-2 z-10 w-58 px-4 py-3 rounded-2xl bg-bg/90 border border-divider pointer-events-none',
+      )}
+      style={{ zoom: isCompact ? COMPACT_ZOOM : undefined }}
     >
       <svg viewBox="0 0 200 122" width={200} height={122} aria-hidden>
         <g fill="none" strokeWidth={10}>

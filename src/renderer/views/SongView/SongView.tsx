@@ -80,8 +80,10 @@ export function SongView() {
   const policy = useMemo(() => resolveModePolicy(gameMode), [gameMode]);
   const navigate = useNavigate();
   const { fileData, format, songData, trackData } = useSongLoader(id);
-  // Performing is a test of reading the staff, which the kit would give away.
-  const hasDrumKit = showDrumKit && gameMode === 'practice';
+  const isScrolling = isScrollingLayout(sheetLayout);
+  // Performing is a test of reading the staff, which the kit would give away,
+  // and a page is for reading ahead, which takes the room a kit would.
+  const hasDrumKit = showDrumKit && gameMode === 'practice' && isScrolling;
   const {
     chart,
     parsedMidi,
@@ -377,7 +379,6 @@ export function SongView() {
     play,
   ]);
 
-  const isScrolling = isScrollingLayout(sheetLayout);
   const {
     zoom: sheetZoom,
     maxSetting: maxZoom,
@@ -395,11 +396,11 @@ export function SongView() {
     showReference && !hasDrumKit && sheetLayout !== 'Grid';
   const shownKit = hasDrumKit ? sticking : undefined;
   const showDial = engine && gameMode === 'practice' && showTiming;
-  const companions = (shownKit || showDial) && (
+  const companions = isScrolling && (shownKit || showDial) && (
     <div
       ref={companionsRef}
       className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
-      style={{ zoom: isScrolling ? sheetZoom : undefined }}
+      style={{ zoom: sheetZoom }}
     >
       {shownKit && (
         <DrumKit
@@ -581,7 +582,7 @@ export function SongView() {
             // Centres the staff and what goes with it, as one group.
             className={isScrolling ? 'w-full my-auto' : 'contents'}
           >
-            {isScrolling && companions}
+            {companions}
             {songData && chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
@@ -624,15 +625,15 @@ export function SongView() {
             <Spin size="large" />
           </div>
         )}
+        {!isScrolling && showDial && (
+          <TimingDial timing={engine.timing} isCompact />
+        )}
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
 
-      {isScrolling
-        ? enableColors &&
-          isReferenceShown && (
-            <Reference className="shrink-0 self-center mb-6" />
-          )
-        : companions}
+      {isScrolling && enableColors && isReferenceShown && (
+        <Reference className="shrink-0 self-center mb-6" />
+      )}
     </Layout>
   );
 }

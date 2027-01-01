@@ -96,7 +96,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
       stemDirection,
       showCounts,
       layout: sheetLayout,
-      needsSticking: showDrumKit,
+      needsSticking: showDrumKit && isScrolling,
       extras,
     });
   const measures = useMemo(
@@ -251,13 +251,14 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     renderData,
     playhead: PLAYHEAD_LEFT[playheadPosition],
   });
-  const shownKit = showDrumKit ? sticking : undefined;
+  // A page is for reading ahead, which takes the room a kit would.
+  const shownKit = showDrumKit && isScrolling ? sticking : undefined;
   const shownTiming = showTiming ? engine?.timing : undefined;
-  const companions = (shownKit || shownTiming) && (
+  const companions = isScrolling && (shownKit || shownTiming) && (
     <div
       ref={companionsRef}
       className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
-      style={{ zoom: isScrolling ? sheetZoom : undefined }}
+      style={{ zoom: sheetZoom }}
     >
       {shownKit && (
         <DrumKit
@@ -364,7 +365,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
             ref={contentRef}
             className={isScrolling ? 'w-full my-auto' : 'contents'}
           >
-            {isScrolling && companions}
+            {companions}
             {chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
@@ -387,10 +388,11 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
             )}
           </div>
         </Layout.Content>
+        {!isScrolling && shownTiming && (
+          <TimingDial timing={shownTiming} isCompact />
+        )}
         <CountIn count={countInBeat} beatMs={countInBeatMs} />
       </div>
-
-      {!isScrolling && companions}
     </Layout>
   );
 }

@@ -83,6 +83,14 @@ describe('practising exercises', () => {
     expect(screen.getByTestId('song-search')).toBeInTheDocument();
   });
 
+  it('keeps a page clear of the kit, with a small dial', async () => {
+    localStorage.setItem('settings.showDrumKit', 'true');
+    await openExercise('basic-rock');
+
+    expect(screen.queryByTestId('drum-kit')).toBeNull();
+    expect(screen.getByTestId('timing-dial')).toHaveAttribute('data-compact');
+  });
+
   it('remembers the speed chosen for each exercise', async () => {
     await openExercise('basic-rock');
     typeInto('exercise-bpm', '120');
