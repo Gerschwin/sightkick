@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { range } from 'es-toolkit';
 import { App, Button, Divider, Popconfirm } from 'antd';
 import type { ButtonProps } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -11,6 +12,8 @@ import {
 import { HardPartDialog } from '../../components/HardPartDialog';
 import { NumberField } from '../../components/NumberField';
 import { SpeedBuilderControls } from '../../components/SpeedBuilder';
+import { Tooltip } from '../../components/Tooltip';
+import themedark from '../../theme';
 import { useInput } from '../../context/InputContext';
 import {
   MIN_BPM,
@@ -23,6 +26,7 @@ import { HardPart } from '../../hooks/useHardParts';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useLogPractice } from '../../hooks/useLogPractice';
 import { Engine } from '../../services/engine';
+import { LOOPS_TO_MASTER, MASTERY_ACCURACY, useMastery } from './useMastery';
 
 const FULL_SPEED = 100;
 const MAX_SPEED = 200;
@@ -65,6 +69,16 @@ export function HardPartControls({
   }));
   const speed = useExerciseSpeed(paced);
   const { bpm, bpmRef, bestBpm, builder, setBuilder, targetBpm } = speed;
+  const { lastAccuracy, streak, restart } = useMastery(engine, () => {
+    if (part.isMastered) {
+      return;
+    }
+
+    onChange({ ...part, isMastered: true });
+    message.success(
+      `Mastered! ${LOOPS_TO_MASTER} clean loops in a row at full speed`,
+    );
+  });
   const round = Math.floor(plays / playsPerRound(paced));
   const changeSpeed = useFollowSpeed({
     exercise: paced,
@@ -135,6 +149,50 @@ export function HardPartControls({
       />
 
       <div className="ml-auto flex items-center gap-2">
+        <Tooltip
+          title={`Play ${LOOPS_TO_MASTER} loops in a row at full speed, each with ${
+            MASTERY_ACCURACY * 100
+          }% or more, and it is marked as mastered. Extra hits count against you.`}
+        >
+          <div
+            data-testid="mastery"
+            className="flex items-center gap-2 mr-2 text-sm"
+          >
+            {lastAccuracy !== undefined && (
+              <span>
+                Last loop:{' '}
+                <strong className="text-text-body">
+                  {Math.round(lastAccuracy * 100)}%
+                </strong>
+              </span>
+            )}
+            {!part.isMastered && (
+              <>
+                <span
+                  role="img"
+                  aria-label={`${streak} of ${LOOPS_TO_MASTER} clean loops`}
+                  className="flex gap-1"
+                >
+                  {range(LOOPS_TO_MASTER).map((index) => (
+                    <span
+                      key={index}
+                      className="size-2.5 rounded-full border border-text-faint"
+                      style={
+                        index < streak
+                          ? {
+                              background: themedark.color.green,
+                              borderColor: themedark.color.green,
+                            }
+                          : undefined
+                      }
+                    />
+                  ))}
+                </span>
+                <span>Clean loops</span>
+              </>
+            )}
+          </div>
+        </Tooltip>
         <Button
           data-testid="mastered-toggle"
           type={part.isMastered ? 'default' : 'primary'}
@@ -144,6 +202,7 @@ export function HardPartControls({
           onClick={(event) => {
             // Otherwise a drum mapped to Space or Enter would press it again.
             event.currentTarget.blur();
+            restart();
             onChange({ ...part, isMastered: !part.isMastered });
             message.success(
               part.isMastered

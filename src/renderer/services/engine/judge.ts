@@ -1,5 +1,5 @@
 import { Measure, Note, ParsedChart } from '../../../chart-parser/types';
-import { InputMapping } from '../../../types';
+import { InputMapping, ScoreData } from '../../../types';
 import { InputEvent } from '../../input/types';
 import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import {
@@ -31,6 +31,11 @@ export class Judge {
   private hitTotal = 0;
   private falseHitTicks: number[] = [];
   private hitListeners = new Set<JudgeHitHandler>();
+  private passListeners = new Set<(score: Required<ScoreData>) => void>();
+  /** Counted apart, as the ticks can't tell one time round from the next. */
+  private passFalseHits = 0;
+  /** Whether this time round began at the start of the loop. */
+  private isWholePass = false;
 
   setContext(context: JudgeContext): void {
     const chartChanged = this.chart !== context.chart;
@@ -60,6 +65,7 @@ export class Judge {
 
   setLoopRegion(region: LoopRegion | undefined): void {
     this.loopRegion = region;
+    this.isWholePass = false;
     this.buildNoteIndex();
   }
 
@@ -77,7 +83,10 @@ export class Judge {
       this.currentTick !== undefined &&
       effectiveTick < this.currentTick
     ) {
-      this.rewindTo(effectiveTick);
+      this.finishPass();
+      // All of them, even if the picture was late and it is past the first.
+      this.rewindTo(Math.min(effectiveTick, this.loopRegion.startTick));
+      this.currentTick = effectiveTick;
 
       return;
     }
@@ -95,6 +104,44 @@ export class Judge {
 
     this.falseHitTicks = this.falseHitTicks.filter((t) => t < tick);
     this.currentTick = tick;
+    this.passFalseHits = 0;
+    // Going from ticks to seconds and back can be off by a fraction of one.
+    this.isWholePass =
+      this.loopRegion !== undefined && tick < this.loopRegion.startTick + 1;
+  }
+
+  /** This time round won't count, such as when the speed changes halfway. */
+  spoilPass(): void {
+    this.isWholePass = false;
+  }
+
+  /** Called with the score of each whole time round the loop. */
+  onPass(listener: (score: Required<ScoreData>) => void): () => void {
+    this.passListeners.add(listener);
+
+    return () => {
+      this.passListeners.delete(listener);
+    };
+  }
+
+  private finishPass(): void {
+    if (!this.isWholePass) {
+      return;
+    }
+
+    const score = {
+      hitNotes: this.noteIndex.reduce(
+        (sum, { tick }) => sum + (this.hits.get(tick)?.size ?? 0),
+        0,
+      ),
+      totalNotes: this.noteIndex.reduce(
+        (sum, { note }) => sum + note.notes.length,
+        0,
+      ),
+      falseHits: this.passFalseHits,
+    };
+
+    this.passListeners.forEach((listener) => listener(score));
   }
 
   onHit(listener: JudgeHitHandler): () => void {
@@ -121,6 +168,8 @@ export class Judge {
     this.hits.clear();
     this.hitTotal = 0;
     this.falseHitTicks = [];
+    this.passFalseHits = 0;
+    this.isWholePass = false;
   }
 
   private buildNoteIndex(): void {
@@ -235,6 +284,7 @@ export class Judge {
       this.hasScoreableNoteNear(tick, toleranceTicks)
     ) {
       this.falseHitTicks.push(tick);
+      this.passFalseHits += 1;
     }
   }
 

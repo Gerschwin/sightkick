@@ -16,6 +16,7 @@ import {
   GameRendererRefs,
   EngineSettings,
   LoopRegion,
+  LoopScore,
   NotePos,
   PlaybackSnapshot,
 } from './types';
@@ -40,6 +41,10 @@ export class Engine {
   private transportUnsub: () => void;
   private inputUnsub: () => void;
   private hitUnsub: () => void;
+  private passUnsub: () => void;
+  private loopListeners = new Set<(score: LoopScore) => void>();
+  /** As of the last frame, when a loop that just ended was still going. */
+  private frameSpeed = 1;
 
   constructor(options: EngineOptions) {
     this.onEndedCb = options.onEnded;
@@ -83,6 +88,11 @@ export class Engine {
       this.recordTiming(pos, prefixes);
       this.renderer.paintHit(pos, prefixes);
     });
+    this.passUnsub = this.judge.onPass((score) =>
+      this.loopListeners.forEach((listener) =>
+        listener({ ...score, speed: this.frameSpeed }),
+      ),
+    );
   }
 
   get timeStore(): TimeStore {
@@ -91,6 +101,15 @@ export class Engine {
 
   subscribe = (listener: () => void): (() => void) =>
     this.transport.subscribe(listener);
+
+  /** Called with how each whole time round the loop went. */
+  onLoop = (listener: (score: LoopScore) => void): (() => void) => {
+    this.loopListeners.add(listener);
+
+    return () => {
+      this.loopListeners.delete(listener);
+    };
+  };
 
   getSnapshot = (): PlaybackSnapshot => this.transport.getSnapshot();
 
@@ -183,6 +202,10 @@ export class Engine {
   }
 
   setPlaybackSpeed(speed: number): void {
+    if (speed !== this.transport.playbackSpeed) {
+      this.judge.spoilPass();
+    }
+
     this.transport.setPlaybackSpeed(speed);
     this.timing.clear();
     this.syncPlaybackRate();
@@ -228,6 +251,7 @@ export class Engine {
     );
 
     this.judge.setTick(tick);
+    this.frameSpeed = this.transport.playbackSpeed;
     this.renderer.render(chartTime, tick);
   }
 
@@ -236,6 +260,8 @@ export class Engine {
     this.transportUnsub();
     this.inputUnsub();
     this.hitUnsub();
+    this.passUnsub();
+    this.loopListeners.clear();
     this.renderer.dispose();
     this.transport.dispose();
   }

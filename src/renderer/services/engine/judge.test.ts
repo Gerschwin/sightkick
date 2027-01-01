@@ -615,4 +615,64 @@ describe('Judge', () => {
       expect(engine.isHit(1920, 'c/5')).toBe(true);
     });
   });
+
+  describe('loops', () => {
+    const REGION = { startTick: 1920, endTick: 3840 };
+    const loop = () => {
+      const { engine } = setup({
+        measures: [
+          measure([note(['c/5'], 0)], { startTick: 0, endTick: 1920 }),
+          measure([note(['c/5'], 1920), note(['c/5', 'f/4'], 2880)], REGION),
+        ],
+        mapping: { snare: ['midi:38'], kick: ['midi:36'] },
+      });
+      const onPass = vi.fn();
+
+      engine.setLoopRegion(REGION);
+      engine.onPass(onPass);
+
+      const playAt = (tick: number, ...controls: string[]) => {
+        engine.setTick(tick);
+        controls.forEach((control) => engine.handleInput(hit(control)));
+      };
+
+      return { engine, onPass, playAt };
+    };
+
+    it('are each scored by themselves as they come round', () => {
+      const { engine, onPass, playAt } = loop();
+
+      engine.rewindTo(1920);
+      playAt(1920, 'midi:38');
+      playAt(2400, 'midi:36');
+      playAt(2880, 'midi:38', 'midi:36');
+      // A little early for the next time round, which is where it belongs.
+      playAt(3800, 'midi:38');
+      playAt(2880, 'midi:38');
+      playAt(1930);
+
+      expect(onPass.mock.calls.flat()).toEqual([
+        { hitNotes: 3, totalNotes: 3, falseHits: 1 },
+        { hitNotes: 2, totalNotes: 3, falseHits: 0 },
+      ]);
+    });
+
+    it('only count from start to end at one speed', () => {
+      const { engine, onPass, playAt } = loop();
+
+      engine.rewindTo(2880);
+      playAt(3000);
+      playAt(1950);
+      expect(onPass).not.toHaveBeenCalled();
+
+      playAt(3000);
+      engine.spoilPass();
+      playAt(1950);
+      expect(onPass).not.toHaveBeenCalled();
+
+      playAt(3000);
+      playAt(1950);
+      expect(onPass).toHaveBeenCalledTimes(1);
+    });
+  });
 });

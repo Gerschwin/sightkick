@@ -13,15 +13,16 @@ const PART: HardPart = {
   end: 1,
 };
 const saved = (key: string) => JSON.parse(localStorage.getItem(key) ?? 'null');
-const openPart = async (part: Partial<HardPart> = {}) => {
+const openPart = async (part: Partial<HardPart> = {}, bpm = 70) => {
   const view = setupSongView({
     route: '/song-1?gameMode=practice&part=p1',
     exercises: {
       hardParts: [{ ...PART, ...part }],
-      records: { p1: { bpm: 70 } },
+      records: { p1: { bpm } },
       speedBuilder: { isOn: true, stepBpm: 10, rounds: 1 },
     },
     settings: { countIn: false },
+    keyboard: { kit: { snare: ['keyboard:KeyS'] } },
   });
 
   await view.loadSong(SONG);
@@ -96,5 +97,43 @@ describe('hard parts', () => {
     await openPart({ start: 40, end: 44 });
 
     expect(screen.getByRole('alert')).toHaveTextContent('has changed');
+  });
+
+  // The bar has a snare on each beat, and lasts two seconds at full speed.
+  const playLoop = async (
+    view: Awaited<ReturnType<typeof openPart>>,
+    beats: number,
+    speed = 1,
+  ) => {
+    for (let beat = 0; beat < 4; beat += 1) {
+      await view.advancePlayback(0.05 / speed);
+
+      if (beat < beats) {
+        await view.pressKey('KeyS');
+      }
+
+      await view.advancePlayback(0.45 / speed);
+    }
+  };
+  const mastery = () =>
+    screen.getByRole('img', { name: /clean loops/ }).getAttribute('aria-label');
+
+  it('are mastered by three clean loops in a row at full speed', async () => {
+    const view = await openPart({}, 100);
+
+    await act(async () => view.clickPlay());
+    await view.advancePlayback(0.1);
+    await playLoop(view, 4);
+    expect(mastery()).toBe('1 of 3 clean loops');
+    await playLoop(view, 3);
+    expect(mastery()).toBe('0 of 3 clean loops');
+    expect(screen.getByTestId('mastery')).toHaveTextContent('75%');
+
+    await playLoop(view, 4);
+    await playLoop(view, 4);
+    expect(saved('exercises.hardParts')[0].isMastered).toBeUndefined();
+    await playLoop(view, 4);
+    expect(saved('exercises.hardParts')[0].isMastered).toBe(true);
+    expect(screen.queryByRole('img', { name: /clean loops/ })).toBeNull();
   });
 });

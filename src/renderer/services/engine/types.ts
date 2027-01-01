@@ -39,6 +39,12 @@ export interface EngineSettings {
 
 export type JudgeHitHandler = (pos: NotePos, prefixes: string[]) => void;
 
+/** How one time round the loop went. */
+export interface LoopScore extends ScoreData {
+  hitNotes: number;
+  speed: number;
+}
+
 export interface JudgeContext {
   chart: ParsedChart | undefined;
   measures: Measure[];
