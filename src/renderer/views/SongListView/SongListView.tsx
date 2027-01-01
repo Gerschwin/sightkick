@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { AddSongButton } from '../../components/AddSongButton';
 import { FullScreenButton } from '../../components/FullScreenButton';
+import { MoreSongs } from '../../components/MoreSongs';
 import { ProfileButton } from '../../components/ProfileButton';
 import { Spin } from 'antd';
 import { Outlet, useNavigate, useOutlet } from 'react-router-dom';
@@ -16,6 +18,7 @@ import { StemToolsProvider } from '../../context/StemToolsContext';
 import { useStemTools } from '../../hooks/useStemTools';
 import { useSongList } from '../../hooks/useSongList';
 import { useDownload } from '../../hooks/useDownload';
+import { useImportSongs } from '../../hooks/useImportSongs';
 import { useSongFilter } from '../../hooks/useSongFilter';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useGameModeSelector } from '../../hooks/useGameModeSelector';
@@ -64,6 +67,7 @@ export function SongListView() {
     onlineResults,
     addSong,
   );
+  const { importing, importSongs } = useImportSongs(difficulty, addSong);
   const [focusedSongIndex, setFocusedSongIndex] = useState<number | undefined>(
     undefined,
   );
@@ -213,6 +217,11 @@ export function SongListView() {
               onOpenChange={setIsSortOpen}
               focusedIndex={isSortOpen ? focusedSortIndex : undefined}
             />
+            <AddSongButton
+              hasFolder={currentPath !== null}
+              importing={importing}
+              onClick={importSongs}
+            />
             <ProfileButton />
             <FullScreenButton />
             <SettingsButton page="song-list" scanPercent={scanPercent} />
@@ -226,6 +235,7 @@ export function SongListView() {
 
         <div className="relative grow overflow-hidden w-full flex">
           <div className="relative w-full max-w-250 grow overflow-hidden mx-auto bg-bg flex flex-col">
+            {libraryMode === 'online' && <MoreSongs search={nameFilter} />}
             {filteredSongList.length > 0 ||
             (libraryMode === 'online' && onlineLoading) ? (
               <SongList

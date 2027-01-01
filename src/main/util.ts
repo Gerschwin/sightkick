@@ -25,6 +25,11 @@ function readSongIdFile(dir: string): string | undefined {
   }
 }
 
+/** Charts from elsewhere don't always spell it "True", as Encore's do. */
+function isOn(value: unknown): boolean {
+  return ['true', '1'].includes(String(value).trim().toLowerCase());
+}
+
 export function toSong(stored: SongData): Song {
   const rating = parseInt(stored.diff_drums ?? '', 10);
 
@@ -38,8 +43,8 @@ export function toSong(stored: SongData): Song {
     charter: stripColorMarkup(stored.charter ?? ''),
     genre: stored.genre ?? '',
     year: stored.year ?? '',
-    fiveLaneDrums: stored.five_lane_drums === 'True',
-    proDrums: stored.pro_drums === 'True',
+    fiveLaneDrums: isOn(stored.five_lane_drums),
+    proDrums: isOn(stored.pro_drums),
     delaySeconds: (Number(stored.delay) || 0) / 1000,
     drumDifficulty: Number.isNaN(rating) || rating < 0 ? 0 : rating,
     format: stored.format,
@@ -154,8 +159,8 @@ export function buildSongFromDir(
       : readDrumDifficulties(
           dir,
           format,
-          meta.pro_drums === 'True',
-          meta.five_lane_drums === 'True',
+          isOn(meta.pro_drums),
+          isOn(meta.five_lane_drums),
         );
   const audio: AudioData[] = fs
     .readdirSync(dir)

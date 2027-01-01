@@ -16,6 +16,7 @@ import { AppUpdater } from './AppUpdater';
 import { loadSong } from './ipc/loadSong';
 import { loadSongList } from './ipc/loadSongList';
 import { downloadSong } from './ipc/downloadSong';
+import { importSongs } from './ipc/importSongs';
 import { checkStemTools, checkStemToolsUpdate } from './ipc/checkStemTools';
 import { downloadStemTools, cancelStemTools } from './ipc/downloadStemTools';
 import { deleteStemTools } from './ipc/deleteStemTools';
@@ -107,6 +108,7 @@ class AppState {
     ipcMain.on('load-song-list', loadSongList);
     ipcMain.on('rescan-songs', rescanSongs);
     ipcMain.on('download-song', downloadSong);
+    ipcMain.on('import-songs', importSongs);
 
     ipcMain.on('check-stem-tools', checkStemTools);
     ipcMain.on('check-stem-tools-update', checkStemToolsUpdate);

@@ -9,6 +9,7 @@ export type Channels =
   | 'resume-sleep'
   | 'check-dev'
   | 'download-song'
+  | 'import-songs'
   | 'check-stem-tools'
   | 'check-stem-tools-update'
   | 'download-stem-tools'

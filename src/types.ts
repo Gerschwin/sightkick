@@ -228,6 +228,18 @@ export interface IpcLoadSongListResponse {
   downloadedEncoreMd5s: string[];
 }
 
+export type SongImportProblem =
+  | 'already-exists'
+  | 'no-drums'
+  | 'no-song'
+  | 'packed'
+  | 'failed';
+
+export interface IpcImportSongsResponse {
+  added: Song[];
+  skipped: { name: string; problem: SongImportProblem }[];
+}
+
 export interface IpcScanProgressResponse {
   current: number;
   total: number;

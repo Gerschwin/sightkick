@@ -373,6 +373,117 @@ describe('SongListView — online mode', () => {
   });
 });
 
+describe('SongListView — songs from elsewhere', () => {
+  it('asks Encore for every kind of drum chart', async () => {
+    const view = setupSongListView({ online: [makeEnchorChart('x')] });
+
+    view.loadSongs([]);
+    view.selectMode('online');
+    await screen.findByText('Name x');
+
+    const [, request] = vi.mocked(fetch).mock.calls[0];
+
+    expect(JSON.parse(String(request!.body))).toMatchObject({
+      instrument: 'drums',
+      drumType: null,
+    });
+  });
+
+  it('shows a song that nobody has rated as zero, not minus one', async () => {
+    const view = setupSongListView({
+      online: [makeEnchorChart('x', { diff_drums: -1 })],
+    });
+
+    view.loadSongs([]);
+    view.selectMode('online');
+    await screen.findByText('Name x');
+
+    expect(view.row('x').queryByText('-1')).not.toBeInTheDocument();
+    expect(view.row('x').getByText('0')).toBeInTheDocument();
+  });
+
+  it('opens RhythmVerse with the search ready to paste', async () => {
+    const view = setupSongListView({ online: [makeEnchorChart('x')] });
+    const writeText = vi.fn(() => Promise.resolve());
+    const open = vi.fn();
+
+    vi.stubGlobal('open', open);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    view.loadSongs([]);
+
+    expect(screen.queryByTestId('more-songs')).not.toBeInTheDocument();
+
+    view.selectMode('online');
+    view.search(' muse ');
+    fireEvent.click(screen.getByTestId('search-rhythmverse'));
+
+    expect(await screen.findByText('Copied "muse"')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('muse');
+    expect(open).toHaveBeenCalledWith(
+      'https://rhythmverse.co/songfiles/game/ch',
+    );
+  });
+
+  it('adds downloaded songs and says which could not be', () => {
+    const view = setupSongListView();
+
+    view.loadSongs([makeListSong('a')]);
+    fireEvent.click(screen.getByTestId('add-songs'));
+
+    expect(view.sentChannels()).toContain('import-songs');
+
+    view.emit('import-songs', {
+      added: [makeListSong('b')],
+      skipped: [
+        { name: 'Duet', problem: 'no-drums' },
+        { name: 'pack.rar', problem: 'packed' },
+      ],
+    });
+
+    expect(screen.getByTestId('song-item-b')).toBeInTheDocument();
+    expect(screen.getByText('Added "Name b"')).toBeInTheDocument();
+    expect(screen.getByText("2 songs weren't added")).toBeInTheDocument();
+    expect(screen.getByText('Duet: has no drum part')).toBeInTheDocument();
+    expect(
+      screen.getByText('pack.rar: unpack it first, then add it as a .zip'),
+    ).toBeInTheDocument();
+  });
+
+  it('says where an added song is when its difficulty is not shown', () => {
+    const view = setupSongListView();
+
+    view.loadSongs([]);
+    view.emit('import-songs', {
+      added: [makeListSong('b', { drumDifficulties: ['easy'] })],
+      skipped: [],
+    });
+
+    expect(screen.queryByTestId('song-item-b')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('To see it, choose easy at the top.'),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing when no file was chosen', () => {
+    const view = setupSongListView();
+
+    view.loadSongs([]);
+    fireEvent.click(screen.getByTestId('add-songs'));
+    view.emit('import-songs', { added: [], skipped: [] });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByTestId('add-songs')).toBeEnabled();
+  });
+
+  it('needs a folder to add songs to', () => {
+    const view = setupSongListView();
+
+    view.loadSongs([], null);
+
+    expect(screen.getByTestId('add-songs')).toBeDisabled();
+  });
+});
+
 describe('SongListView — charter search', () => {
   it('searches the user library for that charter', () => {
     const view = setupSongListView({ online: [makeEnchorChart('x')] });

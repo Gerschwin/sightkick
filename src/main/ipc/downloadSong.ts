@@ -1,10 +1,10 @@
-import { SngStream } from '@eliwhite/parse-sng';
 import path from 'path';
 import fs from 'fs';
 import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
 import { StorageSchema } from '../../types';
-import { buildSongFromDir, isUnderDirectory, writeSongIdFile } from '../util';
+import { readSng, songFolderName, writeSongFiles } from '../songFiles';
+import { buildSongFromDir, writeSongIdFile } from '../util';
 
 type Props = {
   url: string;
@@ -33,11 +33,10 @@ export async function downloadSong(
       return;
     }
 
-    const folderName = `${artist} - ${name} (${charter})`.replace(
-      /[\\/:*?"<>|]/g,
-      '',
+    const outputDir = path.join(
+      lastOpenedPath,
+      songFolderName({ name, artist, charter }),
     );
-    const outputDir = path.join(lastOpenedPath, folderName);
     const songs = (appState.store.get('songs') as StorageSchema['songs']) ?? {};
 
     if (songs[md5] || fs.existsSync(outputDir)) {
@@ -58,66 +57,9 @@ export async function downloadSong(
 
     const arrayBuffer = await response.arrayBuffer();
     const uint8 = new Uint8Array(arrayBuffer);
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(uint8);
-        controller.close();
-      },
-    });
-    const sngStream = new SngStream(stream, { generateSongIni: true });
-    const files: { name: string; data: Buffer }[] = [];
+    const files = await readSng(uint8);
 
-    await new Promise<void>((resolve, reject) => {
-      sngStream.on('error', reject);
-      sngStream.on(
-        'file',
-        async (
-          fileName: string,
-          fileStream: ReadableStream<Uint8Array>,
-          nextFile: (() => void) | null,
-        ) => {
-          const reader = fileStream.getReader();
-          const chunks: Uint8Array[] = [];
-          let result = await reader.read();
-
-          while (!result.done) {
-            chunks.push(result.value);
-            result = await reader.read();
-          }
-
-          const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
-          const merged = Buffer.alloc(totalLen);
-          let offset = 0;
-
-          for (const chunk of chunks) {
-            merged.set(chunk, offset);
-            offset += chunk.length;
-          }
-
-          files.push({ name: fileName, data: merged });
-
-          if (nextFile) {
-            nextFile();
-          } else {
-            resolve();
-          }
-        },
-      );
-      sngStream.start();
-    });
-
-    fs.mkdirSync(outputDir, { recursive: true });
-
-    for (const file of files) {
-      const dest = path.join(outputDir, file.name);
-
-      if (!isUnderDirectory(dest, outputDir)) {
-        throw new Error(`Unsafe file path in archive: ${file.name}`);
-      }
-
-      fs.writeFileSync(dest, new Uint8Array(file.data));
-    }
-
+    writeSongFiles(outputDir, files);
     writeSongIdFile(outputDir, md5);
 
     const songData = buildSongFromDir(outputDir, { id: md5 });

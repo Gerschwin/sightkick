@@ -57,8 +57,11 @@ function mapSongs(data: Record<string, unknown>[]): OnlineSong[] {
         name: stripColorMarkup(String(chart.name ?? '')),
         artist: stripColorMarkup(String(chart.artist ?? '')),
         charter: stripColorMarkup(String(chart.charter ?? '')),
+        // Encore gives -1 to songs that nobody has rated.
         drumDifficulty:
-          typeof chart.diff_drums === 'number' ? chart.diff_drums : 0,
+          typeof chart.diff_drums === 'number'
+            ? Math.max(0, chart.diff_drums)
+            : 0,
       }),
     ),
     (song) => song.id,
@@ -81,7 +84,8 @@ async function fetchEnchorePage(
       search: query,
       page,
       instrument: 'drums',
-      drumType: 'fourLanePro',
+      // Every kind: four lanes with or without cymbals, and five lanes.
+      drumType: null,
       difficulty,
       source: 'website',
       drumsReviewed: false,

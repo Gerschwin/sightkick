@@ -395,6 +395,7 @@ export interface EnchorChart {
   name: string;
   artist: string;
   charter: string;
+  diff_drums?: number;
   noteCounts: { instrument: string; difficulty: string; count: number }[];
 }
 
