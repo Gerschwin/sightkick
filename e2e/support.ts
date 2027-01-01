@@ -77,6 +77,18 @@ function seedUserData(seed: Record<string, unknown>): string {
     JSON.stringify(seed, undefined, 2),
   );
 
+  // With nobody set up yet, it would ask who is playing first.
+  const profileDir = path.join(userDataDir, 'profiles', 'tester');
+
+  mkdirSync(profileDir, { recursive: true });
+  writeFileSync(
+    path.join(profileDir, 'computer.json'),
+    JSON.stringify({
+      version: 1,
+      entries: { name: { value: 'Tester', at: 1 } },
+    }),
+  );
+
   return userDataDir;
 }
 
@@ -88,7 +100,12 @@ export async function launchApp(
     options.seedLibrary ? { lastOpenedPath: libraryDir } : {},
   );
   const app = await electron.launch({
-    args: [MAIN_ENTRY, `--user-data-dir=${userDataDir}`],
+    // It would be heard on the computer that runs the tests.
+    args: [
+      MAIN_ENTRY,
+      `--user-data-dir=${userDataDir}`,
+      '--disable-audio-output',
+    ],
     env: {
       ...process.env,
       NODE_ENV: 'production',
