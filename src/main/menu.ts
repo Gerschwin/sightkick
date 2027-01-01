@@ -35,6 +35,11 @@ export default class MenuBuilder {
 
   setupDevelopmentEnvironment(): void {
     this.mainWindow.webContents.on('context-menu', (_, props) => {
+      // It would only be in the way of somebody who is here to play.
+      if (!this.mainWindow.webContents.isDevToolsOpened()) {
+        return;
+      }
+
       const { x, y } = props;
 
       Menu.buildFromTemplate([
@@ -47,7 +52,12 @@ export default class MenuBuilder {
       ]).popup({ window: this.mainWindow });
     });
     this.mainWindow.webContents.on('before-input-event', (_, input) => {
-      if (input.meta && input.shift && input.key.toLowerCase() === 'i') {
+      if (
+        input.type === 'keyDown' &&
+        (input.meta || input.control) &&
+        input.shift &&
+        input.key.toLowerCase() === 'i'
+      ) {
         this.mainWindow.webContents.toggleDevTools();
       }
     });
