@@ -47,6 +47,9 @@ export function SongFilter({
         prefix={
           <FontAwesomeIcon icon={faSearch} color="var(--color-text-dim)" />
         }
+        // As tall as the buttons beside it, so that the tabs stay where they are
+        // on the other pages.
+        className="h-10 py-0!"
         data-testid="song-search"
         placeholder="Enter song name"
         value={nameFilter}
