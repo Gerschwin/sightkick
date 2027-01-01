@@ -1,11 +1,8 @@
+import { RUDIMENTS } from './rudiments';
 import { Exercise, ExerciseBar } from './types';
 
 const times = (count: number, ...bars: ExerciseBar[]): ExerciseBar[] =>
   Array.from({ length: count }, () => bars).flat();
-const snare = (hits: string, hands: string): ExerciseBar => ({
-  snare: hits,
-  hands,
-});
 const ROCK: ExerciseBar = {
   hihat: 'x-x- x-x- x-x- x-x-',
   snare: '---- x--- ---- x---',
@@ -21,102 +18,6 @@ const ROCK_AFTER_CRASH: ExerciseBar = {
 export const GROOVE_BARS: ExerciseBar[] = [ROCK_AFTER_CRASH, ROCK, ROCK];
 
 const fill = (bar: ExerciseBar): ExerciseBar[] => [...GROOVE_BARS, bar];
-// Two bars each, so that all of one can stay in view while it goes round.
-const RUDIMENTS: Omit<Exercise, 'group'>[] = [
-  {
-    id: 'single-stroke-roll',
-    name: 'Single stroke roll',
-    description: 'Hands take turns. Keep both sounding the same.',
-    bpm: 80,
-    bars: times(2, snare('xxxx xxxx xxxx xxxx', 'RLRL RLRL RLRL RLRL')),
-  },
-  {
-    id: 'double-stroke-roll',
-    name: 'Double stroke roll',
-    description: 'Two with each hand. The second is the one that gets lost.',
-    bpm: 70,
-    bars: times(2, snare('xxxx xxxx xxxx xxxx', 'RRLL RRLL RRLL RRLL')),
-  },
-  {
-    id: 'triple-stroke-roll',
-    name: 'Triple stroke roll',
-    description: 'Three with each hand, as triplets.',
-    bpm: 70,
-    bars: times(2, snare('xxx xxx xxx xxx', 'RRR LLL RRR LLL')),
-  },
-  {
-    id: 'single-paradiddle',
-    name: 'Single paradiddle',
-    description: 'Two singles and a double, so the leading hand swaps.',
-    bpm: 75,
-    bars: times(2, snare('Xxxx Xxxx Xxxx Xxxx', 'RLRR LRLL RLRR LRLL')),
-  },
-  {
-    id: 'double-paradiddle',
-    name: 'Double paradiddle',
-    description: 'Four singles and a double, six to a beat.',
-    bpm: 50,
-    bars: times(
-      2,
-      snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'RLRLRR LRLRLL RLRLRR LRLRLL'),
-    ),
-  },
-  {
-    id: 'paradiddle-diddle',
-    name: 'Paradiddle-diddle',
-    description: 'Always leads with the same hand, so practise it both ways.',
-    bpm: 50,
-    bars: times(
-      2,
-      snare('Xxxxxx Xxxxxx Xxxxxx Xxxxxx', 'RLRRLL RLRRLL RLRRLL RLRRLL'),
-    ),
-  },
-  {
-    id: 'five-stroke-roll',
-    name: 'Five stroke roll',
-    description: 'Two quick doubles into an accent.',
-    bpm: 50,
-    bars: times(
-      2,
-      snare(
-        'xxxxX--- xxxxX--- xxxxX--- xxxxX---',
-        'RRLLR--- LLRRL--- RRLLR--- LLRRL---',
-      ),
-    ),
-  },
-  {
-    id: 'seven-stroke-roll',
-    name: 'Seven stroke roll',
-    description: 'Three quick doubles into an accent on the next beat.',
-    bpm: 60,
-    bars: times(
-      1,
-      snare('xxxxxx X----- xxxxxx X-----', 'RRLLRR L----- RRLLRR L-----'),
-      snare('xxxxxx X----- xxxxxx X-----', 'LLRRLL R----- LLRRLL R-----'),
-    ),
-  },
-  {
-    id: 'flam',
-    name: 'Flam',
-    description: 'A soft stroke just before the main one, swapping hands.',
-    bpm: 70,
-    bars: times(2, snare('ffff', 'RLRL')),
-  },
-  {
-    id: 'flam-accent',
-    name: 'Flam accent',
-    description: 'A flam to start each triplet, leading with each hand.',
-    bpm: 65,
-    bars: times(2, snare('Fxx Fxx Fxx Fxx', 'RLR LRL RLR LRL')),
-  },
-  {
-    id: 'single-drag-tap',
-    name: 'Single drag tap',
-    description: 'Two soft strokes into a tap, then an accent.',
-    bpm: 65,
-    bars: times(2, snare('dXdX dXdX', 'RLLR RLLR')),
-  },
-];
 // Their hands are tied to the drums, so that neither has to cross the other.
 const KIT_RUDIMENTS: Omit<Exercise, 'group'>[] = [
   {
@@ -408,10 +309,7 @@ const FILLS: Omit<Exercise, 'group'>[] = [
 ];
 
 export const EXERCISES: Exercise[] = [
-  ...RUDIMENTS.map((exercise) => ({
-    ...exercise,
-    group: 'Rudiments' as const,
-  })),
+  ...RUDIMENTS,
   ...KIT_RUDIMENTS.map((exercise) => ({
     ...exercise,
     group: 'Rudiments around the kit' as const,

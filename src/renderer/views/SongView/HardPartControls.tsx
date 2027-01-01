@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { range } from 'es-toolkit';
 import { App, Button, Divider, Popconfirm } from 'antd';
 import type { ButtonProps } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -10,10 +9,9 @@ import {
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import { HardPartDialog } from '../../components/HardPartDialog';
+import { MasteryMeter } from '../../components/MasteryMeter';
 import { NumberField } from '../../components/NumberField';
 import { SpeedBuilderControls } from '../../components/SpeedBuilder';
-import { Tooltip } from '../../components/Tooltip';
-import themedark from '../../theme';
 import { useInput } from '../../context/InputContext';
 import {
   MIN_BPM,
@@ -25,8 +23,12 @@ import {
 import { HardPart } from '../../hooks/useHardParts';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useLogPractice } from '../../hooks/useLogPractice';
+import {
+  LOOPS_TO_MASTER,
+  MASTERY_ACCURACY,
+  useMastery,
+} from '../../hooks/useMastery';
 import { Engine } from '../../services/engine';
-import { LOOPS_TO_MASTER, MASTERY_ACCURACY, useMastery } from './useMastery';
 
 const FULL_SPEED = 100;
 const MAX_SPEED = 200;
@@ -149,50 +151,14 @@ export function HardPartControls({
       />
 
       <div className="ml-auto flex items-center gap-2">
-        <Tooltip
-          title={`Play ${LOOPS_TO_MASTER} loops in a row at full speed, each with ${
+        <MasteryMeter
+          lastAccuracy={lastAccuracy}
+          streak={streak}
+          isDone={part.isMastered ?? false}
+          explanation={`Play ${LOOPS_TO_MASTER} loops in a row at full speed, each with ${
             MASTERY_ACCURACY * 100
           }% or more, and it is marked as mastered. Extra hits count against you.`}
-        >
-          <div
-            data-testid="mastery"
-            className="flex items-center gap-2 mr-2 text-sm"
-          >
-            {lastAccuracy !== undefined && (
-              <span>
-                Last loop:{' '}
-                <strong className="text-text-body">
-                  {Math.round(lastAccuracy * 100)}%
-                </strong>
-              </span>
-            )}
-            {!part.isMastered && (
-              <>
-                <span
-                  role="img"
-                  aria-label={`${streak} of ${LOOPS_TO_MASTER} clean loops`}
-                  className="flex gap-1"
-                >
-                  {range(LOOPS_TO_MASTER).map((index) => (
-                    <span
-                      key={index}
-                      className="size-2.5 rounded-full border border-text-faint"
-                      style={
-                        index < streak
-                          ? {
-                              background: themedark.color.green,
-                              borderColor: themedark.color.green,
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                </span>
-                <span>Clean loops</span>
-              </>
-            )}
-          </div>
-        </Tooltip>
+        />
         <Button
           data-testid="mastered-toggle"
           type={part.isMastered ? 'default' : 'primary'}

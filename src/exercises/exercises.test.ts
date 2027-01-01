@@ -12,6 +12,7 @@ import {
   swapHands,
 } from './chart';
 import { EXERCISES, findExercise } from './exercises';
+import { lockedBehind, rudimentAfter, RUDIMENTS } from './rudiments';
 import { EXERCISE_DRUMS, Exercise } from './types';
 
 function read(exercise: Exercise) {
@@ -122,5 +123,41 @@ describe('exercises', () => {
 
     expect(notes.find(({ accents }) => accents)?.accents).toEqual(['c/5']);
     expect(notes.find(({ ghosts }) => ghosts)?.ghosts).toEqual(['c/5']);
+  });
+
+  it('have all 40 rudiments, each ending where it can go round again', () => {
+    expect(RUDIMENTS).toHaveLength(40);
+
+    RUDIMENTS.forEach(({ bars }) => {
+      const strokes = exerciseStrokes(bars);
+
+      expect(strokes[0].tick).toBe(0);
+      expect(strokes.every(({ drum }) => drum === 'snare')).toBe(true);
+    });
+  });
+
+  it('carry a rudiment that is longer than a bar across the lines', () => {
+    const { bars } = exercise('double-ratamacue');
+    const strokes = exerciseStrokes(bars);
+    const labels = [...exerciseHandLabels(bars, strokes).values()];
+
+    expect(labels).toHaveLength(8 * 5);
+    expect(labels.slice(0, 10).join(' ')).toBe('llR llR L R L rrL rrL R L R');
+    expect(labels.slice(30)).toEqual(labels.slice(0, 10));
+  });
+
+  it('unlock rudiments in order', () => {
+    const [first, second, third] = RUDIMENTS;
+
+    expect(rudimentAfter(first.id)).toBe(second);
+    expect(rudimentAfter(RUDIMENTS[39].id)).toBeUndefined();
+    expect(lockedBehind(first.id, {})).toBeUndefined();
+    expect(lockedBehind(second.id, {})).toBe(first);
+    expect(lockedBehind(second.id, { [first.id]: {} })).toBe(first);
+    expect(
+      lockedBehind(second.id, { [first.id]: { isCompleted: true } }),
+    ).toBeUndefined();
+    expect(lockedBehind(third.id, { [third.id]: {} })).toBeUndefined();
+    expect(lockedBehind('basic-rock', {})).toBeUndefined();
   });
 });

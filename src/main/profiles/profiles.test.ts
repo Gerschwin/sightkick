@@ -146,7 +146,7 @@ describe('Profiles', () => {
 
     a.profiles.saveValue('exercises.favourites', ['flam', 'drag', 'shuffle']);
     a.profiles.saveValue('exercises.records', {
-      flam: { bpm: 120, bestBpm: 120 },
+      flam: { bpm: 120, bestBpm: 120, isCompleted: true },
     });
     a.profiles.saveScores(song(), { expert: score(95) });
     vi.advanceTimersByTime(1000);
@@ -170,7 +170,7 @@ describe('Profiles', () => {
       );
       expect(values['exercises.favourites']).toHaveLength(2);
       expect(values['exercises.records']).toEqual({
-        flam: { bpm: 100, bestBpm: 120 },
+        flam: { bpm: 100, bestBpm: 120, isCompleted: true },
         drag: { bpm: 70 },
       });
       expect(profiles.personalise(song()).scoreData).toEqual({

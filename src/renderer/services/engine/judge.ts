@@ -30,6 +30,8 @@ export class Judge {
   private hits = new Map<number, Set<string>>();
   private hitTotal = 0;
   private falseHitTicks: number[] = [];
+  /** How many extra hits each flam or drag has had for its quiet strokes. */
+  private graceHits = new Map<number, number>();
   private hitListeners = new Set<JudgeHitHandler>();
   private passListeners = new Set<(score: Required<ScoreData>) => void>();
   /** Counted apart, as the ticks can't tell one time round from the next. */
@@ -102,6 +104,12 @@ export class Judge {
       }
     }
 
+    for (const graceTick of this.graceHits.keys()) {
+      if (graceTick >= tick) {
+        this.graceHits.delete(graceTick);
+      }
+    }
+
     this.falseHitTicks = this.falseHitTicks.filter((t) => t < tick);
     this.currentTick = tick;
     this.passFalseHits = 0;
@@ -166,6 +174,7 @@ export class Judge {
 
   reset(): void {
     this.hits.clear();
+    this.graceHits.clear();
     this.hitTotal = 0;
     this.falseHitTicks = [];
     this.passFalseHits = 0;
@@ -278,10 +287,58 @@ export class Judge {
     return entry !== undefined && entry.tick <= tick + toleranceTicks;
   }
 
-  private maybeRecordFalseHit(tick: number, toleranceTicks: number): void {
+  /**
+   * Whether an extra hit is the quiet start of a flam or drag. Either that or
+   * its main stroke has the note already, so it can be just after as well. A
+   * drag starts earlier than a note can be hit.
+   */
+  private isGraceHit(
+    tick: number,
+    toleranceTicks: number,
+    expectedPrefixes: Set<string>,
+  ): boolean {
+    const graceCount = ({ note }: NoteEntry) =>
+      (note.graceNotes ?? []).filter((keys) =>
+        keys.some((key) => expectedPrefixes.has(keyPrefix(key))),
+      ).length;
+
+    for (
+      let i = this.firstNoteAtOrAfter(tick - toleranceTicks);
+      i < this.noteIndex.length &&
+      this.noteIndex[i].tick <= tick + 2 * toleranceTicks;
+      i += 1
+    ) {
+      const entry = this.noteIndex[i];
+      const used = this.graceHits.get(entry.tick) ?? 0;
+
+      if (used < graceCount(entry)) {
+        this.graceHits.set(entry.tick, used + 1);
+
+        return true;
+      }
+    }
+
+    const loop = this.loopRegion;
+    const first = this.noteIndex[0];
+
+    // The first note of the next time round has its own before the end of this.
+    return (
+      loop !== undefined &&
+      first !== undefined &&
+      graceCount(first) > 0 &&
+      tick + 2 * toleranceTicks >= loop.endTick + first.tick - loop.startTick
+    );
+  }
+
+  private maybeRecordFalseHit(
+    tick: number,
+    toleranceTicks: number,
+    expectedPrefixes: Set<string>,
+  ): void {
     if (
-      !this.isInSilentRegion(tick) ||
-      this.hasScoreableNoteNear(tick, toleranceTicks)
+      (!this.isInSilentRegion(tick) ||
+        this.hasScoreableNoteNear(tick, toleranceTicks)) &&
+      !this.isGraceHit(tick, toleranceTicks, expectedPrefixes)
     ) {
       this.falseHitTicks.push(tick);
       this.passFalseHits += 1;
@@ -350,7 +407,7 @@ export class Judge {
     }
 
     if (!bestNote || !bestPos) {
-      this.maybeRecordFalseHit(tick, toleranceTicks);
+      this.maybeRecordFalseHit(tick, toleranceTicks, expectedPrefixes);
 
       return;
     }
@@ -380,7 +437,7 @@ export class Judge {
       );
 
     if (newPrefixes.length === 0) {
-      this.maybeRecordFalseHit(tick, toleranceTicks);
+      this.maybeRecordFalseHit(tick, toleranceTicks, expectedPrefixes);
 
       return;
     }

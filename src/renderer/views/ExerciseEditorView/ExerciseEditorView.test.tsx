@@ -119,10 +119,10 @@ describe('the exercise editor', () => {
   it('leaves nothing behind when nothing was added', async () => {
     await openNew();
     await click('back-button');
-    await click('exercise-single-paradiddle');
+    await click('exercise-paradiddle-toms');
     await click('copy-exercise');
     expect(screen.getByTestId('exercise-name')).toHaveValue(
-      'Single paradiddle (copy)',
+      'Paradiddle, accents on the toms (copy)',
     );
     await click('back-button');
 

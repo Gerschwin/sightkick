@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faStar as faStarOutline } from '@fortawesome/free-regular-svg-icons';
-import { faPlus, faStar } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCheck,
+  faLock,
+  faPlus,
+  faStar,
+} from '@fortawesome/free-solid-svg-icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { clamp } from 'es-toolkit';
 import { cn } from '../../cn';
@@ -11,6 +16,8 @@ import {
   ExerciseGroup,
   EXERCISES,
   isEmpty,
+  lockedBehind,
+  RUDIMENT_LEVELS,
   toExercise,
 } from '../../../exercises';
 import { FullScreenButton } from '../../components/FullScreenButton';
@@ -30,16 +37,19 @@ import {
 } from '../../hooks/useHardParts';
 import { useInputControls } from '../../hooks/useInputControls';
 import { useOwnExercises } from '../../hooks/useOwnExercises';
+import themedark from '../../theme';
 import { HardPartCard } from './HardPartCard';
 
 const INTROS: Record<ExerciseGroup, string> = {
   'My exercises':
     'Your favourites, and ones you have made. To add bars from a song, select them in its practice mode.',
-  Rudiments: 'The building blocks of sticking. All on the snare.',
+  Rudiments:
+    'The building blocks of sticking, in the order to learn them. Complete each one to unlock the next.',
   'Rudiments around the kit': 'The same sticking, moving between the drums.',
   Grooves: 'Beats to settle into, from simple to busy.',
   Fills: 'Three bars of groove and one of fill, so you practise both ways.',
 };
+const GRID = 'grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]';
 
 interface ExerciseEntry {
   exercise: Exercise;
@@ -79,6 +89,8 @@ interface ExerciseCardProps {
   /** The section this card is in, as favourites have one in two. */
   listedIn: ExerciseGroup;
   isFavourite: boolean;
+  /** What has to be completed first, if anything. */
+  lockedBy: Exercise | undefined;
   isFocused: boolean;
   onOpen: () => void;
   onToggleFavourite: () => void;
@@ -89,6 +101,7 @@ function ExerciseCard({
   record,
   listedIn,
   isFavourite,
+  lockedBy,
   isFocused,
   onOpen,
   onToggleFavourite,
@@ -114,10 +127,13 @@ function ExerciseCard({
         type="button"
         data-testid={`exercise-${testId}`}
         data-focused={isFocused ? 'true' : undefined}
+        disabled={lockedBy !== undefined}
         onClick={onOpen}
         className={cn(
-          'grow min-w-0 flex flex-col gap-1 text-left rounded-[11px] p-4 cursor-pointer bg-surface border border-divider font-ui',
-          'hover:bg-accent-medium-bg hover:border-accent-soft-border',
+          'grow min-w-0 flex flex-col gap-1 text-left rounded-[11px] p-4 bg-surface border border-divider font-ui',
+          lockedBy
+            ? 'opacity-50'
+            : 'cursor-pointer hover:bg-accent-medium-bg hover:border-accent-soft-border',
           isFocused && 'bg-accent-medium-bg border-accent-soft-border',
         )}
       >
@@ -130,11 +146,32 @@ function ExerciseCard({
               Yours
             </span>
           )}
+          {lockedBy && (
+            <FontAwesomeIcon
+              icon={faLock}
+              className="mt-1 text-sm text-text-faint"
+              title="Locked"
+            />
+          )}
+          {record?.isCompleted && (
+            <FontAwesomeIcon
+              icon={faCheck}
+              className="mt-1 text-sm"
+              color={themedark.color.green}
+              title="Completed"
+            />
+          )}
         </span>
         <span className="text-text-muted text-sm grow">{description}</span>
         <span className="text-text-faint text-xs pt-1">
-          {record?.bpm ?? bpm} BPM
-          {record?.bestBpm !== undefined && ` · Fastest: ${record.bestBpm}`}
+          {lockedBy ? (
+            `Complete ${lockedBy.name} first`
+          ) : (
+            <>
+              {record?.bpm ?? bpm} BPM
+              {record?.bestBpm !== undefined && ` · Fastest: ${record.bestBpm}`}
+            </>
+          )}
         </span>
       </button>
       {canBeFavourite && (
@@ -227,13 +264,34 @@ export function ExerciseListView() {
       state: { listedIn },
     });
   };
-  const moveFocus = (delta: number) =>
+  const moveFocus = (delta: number) => {
+    const stops = entries.filter(
+      (entry) => isPart(entry) || !lockedBehind(entry.exercise.id, records),
+    );
+    const index = stops.findIndex((entry) => isSame(entry, focused));
+
     setFocused(
-      entries[
-        focusedIndex < 0
-          ? 0
-          : clamp(focusedIndex + delta, 0, entries.length - 1)
-      ],
+      stops[index < 0 ? 0 : clamp(index + delta, 0, stops.length - 1)],
+    );
+  };
+  const showCards = (group: ExerciseGroup, level?: string) =>
+    entries.map(
+      (entry, index) =>
+        !isPart(entry) &&
+        entry.listedIn === group &&
+        (group !== 'Rudiments' || entry.exercise.level === level) && (
+          <ExerciseCard
+            key={entry.exercise.id}
+            exercise={entry.exercise}
+            record={records[entry.exercise.id]}
+            listedIn={group}
+            isFavourite={favourites.includes(entry.exercise.id)}
+            lockedBy={lockedBehind(entry.exercise.id, records)}
+            isFocused={index === focusedIndex}
+            onOpen={() => open(entry)}
+            onToggleFavourite={() => toggle(entry.exercise.id)}
+          />
+        ),
     );
 
   useInputControls(controlMapping, {
@@ -270,23 +328,8 @@ export function ExerciseListView() {
                 {group}
               </h2>
               <p className="mt-1 mb-4 text-text-muted">{INTROS[group]}</p>
-              <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-                {entries.map(
-                  (entry, index) =>
-                    !isPart(entry) &&
-                    entry.listedIn === group && (
-                      <ExerciseCard
-                        key={entry.exercise.id}
-                        exercise={entry.exercise}
-                        record={records[entry.exercise.id]}
-                        listedIn={group}
-                        isFavourite={favourites.includes(entry.exercise.id)}
-                        isFocused={index === focusedIndex}
-                        onOpen={() => open(entry)}
-                        onToggleFavourite={() => toggle(entry.exercise.id)}
-                      />
-                    ),
-                )}
+              <div className={GRID}>
+                {showCards(group)}
                 {group === 'My exercises' && (
                   <button
                     type="button"
@@ -299,6 +342,23 @@ export function ExerciseListView() {
                   </button>
                 )}
               </div>
+              {group === 'Rudiments' &&
+                RUDIMENT_LEVELS.map(({ title, intro, rudiments }) => (
+                  <div key={title} data-testid={`level-${title}`}>
+                    <h3 className="mt-6 mb-0 text-text-body text-base font-semibold">
+                      {title}
+                      <span className="ml-2 text-sm font-normal text-text-faint">
+                        {
+                          rudiments.filter(({ id }) => records[id]?.isCompleted)
+                            .length
+                        }{' '}
+                        of {rudiments.length} completed
+                      </span>
+                    </h3>
+                    <p className="mt-1 mb-3 text-text-muted">{intro}</p>
+                    <div className={GRID}>{showCards(group, title)}</div>
+                  </div>
+                ))}
               {group === 'My exercises' &&
                 PART_LISTS.map(({ title, intro, isMastered }) => {
                   const listed = entries.flatMap((entry, index) =>
@@ -315,7 +375,7 @@ export function ExerciseListView() {
                           {title}
                         </h3>
                         <p className="mt-1 mb-3 text-text-muted">{intro}</p>
-                        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+                        <div className={GRID}>
                           {listed.map(({ entry, index }) => (
                             <HardPartCard
                               key={entry.part.id}

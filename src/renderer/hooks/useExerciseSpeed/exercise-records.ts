@@ -8,6 +8,8 @@ export interface ExerciseRecord {
   bestBpm?: number;
   /** Where the speed builder stops. */
   targetBpm?: number;
+  /** Played cleanly enough to go on to the next rudiment. */
+  isCompleted?: boolean;
 }
 
 const KEY = 'exercises.records';

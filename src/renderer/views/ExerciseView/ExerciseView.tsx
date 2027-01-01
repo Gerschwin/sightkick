@@ -19,6 +19,7 @@ import { Hand } from '../../../chart-parser/sticking';
 import {
   Exercise,
   findExercise,
+  lockedBehind,
   movesAroundKit,
   swapHands,
   toExercise,
@@ -42,6 +43,7 @@ import { useSongViewSettings } from '../../context/SongViewSettingsContext';
 import { useEngine } from '../../hooks/useEngine';
 import {
   playsPerRound,
+  useExerciseRecords,
   useExerciseSpeed,
   useFollowSpeed,
 } from '../../hooks/useExerciseSpeed';
@@ -59,6 +61,7 @@ import { MODE_POLICIES } from '../../modes';
 import { TrackConfig } from '../../services/audio-player';
 import { DRUM_SOUNDS_TRACK } from '../../services/exercise-player';
 import { isScrollingLayout, PracticeRange } from '../../types';
+import { RudimentProgress } from './RudimentProgress';
 import { SpeedControls } from './SpeedControls';
 import { StartingHand } from './StartingHand';
 import { TimerControls } from './TimerControls';
@@ -83,9 +86,20 @@ export function ExerciseView() {
   }, [own, exerciseId]);
 
   return exercise ? (
-    <ExercisePractice key={exercise.id} exercise={exercise} />
+    <UnlockedExercise key={exercise.id} exercise={exercise} />
   ) : (
     <Navigate to="/exercises" replace />
+  );
+}
+
+/** Looks afresh for each one, as the one before may have just unlocked it. */
+function UnlockedExercise({ exercise }: { exercise: Exercise }) {
+  const [records] = useExerciseRecords();
+
+  return lockedBehind(exercise.id, records) ? (
+    <Navigate to="/exercises" replace />
+  ) : (
+    <ExercisePractice exercise={exercise} />
   );
 }
 
@@ -485,6 +499,22 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
         round={round}
         hasDrumSounds={hasDrumSounds}
         onDrumSoundsChange={setHasDrumSounds}
+        end={
+          exercise.level && (
+            <RudimentProgress
+              rudiment={exercise}
+              isCompleted={speed.isCompleted}
+              onComplete={() =>
+                speed.updateRecord((record) => ({
+                  ...record,
+                  isCompleted: true,
+                }))
+              }
+              engine={engine}
+              isWhole={practiceRange === undefined}
+            />
+          )
+        }
       >
         {isRudiment && (
           <StartingHand hand={startingHand} onChange={setStartingHand} />

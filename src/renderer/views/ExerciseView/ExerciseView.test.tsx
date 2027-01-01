@@ -57,6 +57,11 @@ describe('practising exercises', () => {
     installIpcMock();
     audio = installWebAudio();
     localStorage.setItem('settings.countIn', 'false');
+    // Practised before, so they are open.
+    localStorage.setItem(
+      'exercises.records',
+      JSON.stringify({ 'single-paradiddle': {}, flam: {} }),
+    );
   });
 
   afterEach(() => {
@@ -256,5 +261,100 @@ describe('practising exercises', () => {
     expect(screen.queryByText('Looping Section')).toBeNull();
     fireEvent.mouseDown(bars[3]);
     expect(screen.getByText('Looping Section')).toBeInTheDocument();
+  });
+
+  describe('of rudiments', () => {
+    const mastery = () =>
+      screen
+        .getByRole('img', { name: /clean loops/ })
+        .getAttribute('aria-label');
+    const useKeyboard = () => {
+      localStorage.setItem(
+        'settings.selectedDevice',
+        JSON.stringify({
+          id: 'keyboard',
+          name: 'Keyboard',
+          sourceId: 'keyboard',
+        }),
+      );
+      localStorage.setItem(
+        'settings.inputMappings',
+        JSON.stringify({ keyboard: { snare: ['keyboard:KeyS'] } }),
+      );
+    };
+    /** At 150 a sixteenth is as long as one step. */
+    const drum = async (strokes: number, isHit = true) => {
+      for (let i = 0; i < strokes; i += 1) {
+        if (isHit) {
+          await act(async () => {
+            fireEvent.keyDown(window, { code: 'KeyS' });
+            fireEvent.keyUp(window, { code: 'KeyS' });
+          });
+        }
+
+        await playFor(0.1);
+      }
+    };
+
+    it('unlocks the next after three clean loops in a row', async () => {
+      useKeyboard();
+      localStorage.removeItem('exercises.records');
+      await openExercise('single-stroke-roll');
+      typeInto('exercise-bpm', '150');
+      await act(async () => click('play-toggle'));
+      // The sound starts half a step in, so this is just after the beat.
+      await act(async () => {
+        audio.currentTime += 0.06;
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      await drum(33);
+      expect(mastery()).toBe('1 of 3 clean loops');
+      await drum(8, false);
+      await drum(24);
+      expect(mastery()).toBe('0 of 3 clean loops');
+      await drum(64);
+      expect(mastery()).toBe('2 of 3 clean loops');
+      expect(records()['single-stroke-roll'].isCompleted).toBeUndefined();
+      await drum(32);
+      expect(records()['single-stroke-roll'].isCompleted).toBe(true);
+
+      await act(async () => click('next-rudiment'));
+      expect(screen.getAllByText('Double stroke roll')).not.toHaveLength(0);
+      expect(bpm().value).toBe('70');
+      expect(mastery()).toBe('0 of 3 clean loops');
+    });
+
+    it('only counts them at the speed it starts at, or faster', async () => {
+      useKeyboard();
+      await openExercise('single-stroke-roll');
+      typeInto('exercise-bpm', '75');
+      await act(async () => click('play-toggle'));
+      await playFor(0.1);
+
+      for (let i = 0; i < 33; i += 1) {
+        await drum(1);
+        await playFor(0.1);
+      }
+
+      expect(mastery()).toBe('0 of 3 clean loops');
+      expect(screen.getByTestId('mastery')).toHaveTextContent('100%');
+    });
+
+    it('can be marked as completed by hand', async () => {
+      localStorage.removeItem('exercises.records');
+      await openExercise('single-stroke-roll');
+      await act(async () => click('complete-rudiment'));
+
+      expect(screen.queryByTestId('complete-rudiment')).toBeNull();
+      click('back-button');
+      expect(screen.getByTestId('exercise-double-stroke-roll')).toBeEnabled();
+      expect(screen.getByTestId('exercise-single-paradiddle')).toBeDisabled();
+    });
+
+    it('has none of this for anything else', async () => {
+      await openExercise('paradiddle-toms');
+      expect(screen.queryByTestId('mastery')).toBeNull();
+    });
   });
 });

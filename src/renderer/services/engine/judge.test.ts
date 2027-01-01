@@ -12,7 +12,12 @@ const CHART = {
 function note(
   keys: string[],
   tick: number,
-  marks: { isRest?: boolean; accents?: string[]; ghosts?: string[] } = {},
+  marks: {
+    isRest?: boolean;
+    accents?: string[];
+    ghosts?: string[];
+    graceNotes?: string[][];
+  } = {},
 ): Note {
   return {
     notes: keys,
@@ -20,6 +25,7 @@ function note(
     isRest: marks.isRest ?? false,
     accents: marks.accents,
     ghosts: marks.ghosts,
+    graceNotes: marks.graceNotes,
   } as unknown as Note;
 }
 
@@ -613,6 +619,80 @@ describe('Judge', () => {
 
       engine.setTick(1920);
       expect(engine.isHit(1920, 'c/5')).toBe(true);
+    });
+  });
+
+  describe('flams and drags', () => {
+    // 96 ticks are a tenth of a second, which is as far off as a hit can be.
+    const SNARE = ['c/5'];
+    const flam = { graceNotes: [SNARE] };
+    const drag = { graceNotes: [SNARE, SNARE] };
+    const play = (notes: Note[], hits: [tick: number, value?: number][]) => {
+      const { engine } = setup({
+        measures: [measure(notes, { startTick: 0, endTick: 1920 })],
+      });
+
+      hits.forEach(([tick, value]) => {
+        engine.setTick(tick);
+        engine.handleInput(hit('midi:38', value));
+      });
+
+      return [engine.hitCount, engine.falseHitCount];
+    };
+
+    it('can have their quiet strokes played', () => {
+      expect(play([note(SNARE, 480, flam)], [[450], [482]])).toEqual([1, 0]);
+      expect(
+        play(
+          [note(SNARE, 480, { ...flam, accents: SNARE })],
+          [
+            [450, 40],
+            [482, 110],
+          ],
+        ),
+      ).toEqual([1, 0]);
+      expect(
+        play(
+          [note(SNARE, 360), note(SNARE, 480, drag)],
+          [[360], [390], [440], [480]],
+        ),
+      ).toEqual([2, 0]);
+    });
+
+    it('have no more than they should', () => {
+      expect(play([note(SNARE, 480, flam)], [[440], [460], [480]])).toEqual([
+        1, 1,
+      ]);
+      expect(play([note(SNARE, 480)], [[450], [482]])).toEqual([1, 1]);
+    });
+
+    it('are forgiven again the next time round, even across the join', () => {
+      const { engine } = setup({
+        measures: [
+          measure([note(SNARE, 0, drag), note(SNARE, 1800)], {
+            startTick: 0,
+            endTick: 1920,
+          }),
+        ],
+      });
+      const onPass = vi.fn();
+
+      engine.setLoopRegion({ startTick: 0, endTick: 1920 });
+      engine.onPass(onPass);
+      engine.rewindTo(0);
+
+      for (let round = 0; round < 2; round += 1) {
+        [0, 1800, 1810, 1880].forEach((tick) => {
+          engine.setTick(tick);
+          engine.handleInput(hit('midi:38'));
+        });
+      }
+
+      engine.setTick(5);
+      expect(onPass.mock.calls.flat()).toEqual([
+        { hitNotes: 2, totalNotes: 2, falseHits: 0 },
+        { hitNotes: 2, totalNotes: 2, falseHits: 0 },
+      ]);
     });
   });
 

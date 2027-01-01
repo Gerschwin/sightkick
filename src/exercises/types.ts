@@ -49,6 +49,10 @@ export interface Exercise {
   /** The speed it starts at until the player picks their own. */
   bpm: number;
   bars: ExerciseBar[];
+  /** Which part of its group it is in, where that is in parts. */
+  level?: string;
+  /** Each stroke bounces, so that more hits than are written is right. */
+  hasBounces?: boolean;
   /** Made in the editor, whichever group it is in. */
   isOwn?: boolean;
 }

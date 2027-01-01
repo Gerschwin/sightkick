@@ -103,6 +103,74 @@ describe('favourite exercises', () => {
   });
 });
 
+describe('rudiments', () => {
+  const progress = (records: Record<string, object>) =>
+    localStorage.setItem('exercises.records', JSON.stringify(records));
+
+  beforeEach(() => {
+    installLocalStorage();
+    installIpcMock();
+    installWebAudio();
+  });
+
+  it('are locked until the one before is completed', async () => {
+    await openList();
+
+    expect(screen.getByTestId('exercise-single-stroke-roll')).toBeEnabled();
+    expect(screen.getByTestId('exercise-double-stroke-roll')).toBeDisabled();
+    expect(screen.getByTestId('exercise-double-stroke-roll')).toHaveTextContent(
+      'Complete Single stroke roll first',
+    );
+    // The rest of the practice section is as open as ever.
+    expect(screen.getByTestId('exercise-singles-around-the-kit')).toBeEnabled();
+    expect(screen.getByTestId('exercise-basic-rock')).toBeEnabled();
+  });
+
+  it('count what is completed, and keep open what was practised', async () => {
+    progress({
+      'single-stroke-roll': { isCompleted: true },
+      'five-stroke-roll': { bestBpm: 60 },
+      'flam-drag': { bpm: 40 },
+    });
+    await openList();
+
+    expect(screen.getByTestId('level-The first five')).toHaveTextContent(
+      '1 of 5 completed',
+    );
+    expect(screen.getByTestId('exercise-double-stroke-roll')).toBeEnabled();
+    expect(screen.getByTestId('exercise-single-paradiddle')).toBeDisabled();
+    expect(screen.getByTestId('exercise-five-stroke-roll')).toBeEnabled();
+    expect(screen.getByTestId('exercise-flam-drag')).toBeEnabled();
+    expect(screen.getByTestId('exercise-multiple-bounce-roll')).toBeDisabled();
+  });
+
+  it('are passed over by the pads while they are locked', async () => {
+    localStorage.setItem(
+      'settings.selectedDevice',
+      JSON.stringify({ id: 'keyboard', name: 'K', sourceId: 'keyboard' }),
+    );
+    localStorage.setItem(
+      'settings.controlMappings',
+      JSON.stringify({ keyboard: { down: ['keyboard:ArrowDown'] } }),
+    );
+    await openList();
+
+    const down = () =>
+      act(async () => {
+        fireEvent.keyDown(window, { code: 'ArrowDown' });
+      });
+
+    await down();
+    expect(screen.getByTestId('exercise-single-stroke-roll')).toHaveAttribute(
+      'data-focused',
+    );
+    await down();
+    expect(
+      screen.getByTestId('exercise-singles-around-the-kit'),
+    ).toHaveAttribute('data-focused');
+  });
+});
+
 describe('hard parts', () => {
   const part = (id: string, song: string, isMastered?: boolean): HardPart => ({
     id,

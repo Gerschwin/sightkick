@@ -92,13 +92,21 @@ export function pick(key: string, a: Entry, b: Entry): Entry {
   }
 
   if (key.startsWith(RECORD)) {
-    const bests = [older, newer].flatMap(
-      ({ value }) => (value as { bestBpm?: number }).bestBpm ?? [],
+    const records = [older, newer].map(
+      ({ value }) => value as { bestBpm?: number; isCompleted?: boolean },
     );
+    const bests = records.flatMap(({ bestBpm }) => bestBpm ?? []);
 
-    return bests.length > 0
-      ? { ...newer, value: { ...newer.value, bestBpm: Math.max(...bests) } }
-      : newer;
+    return {
+      ...newer,
+      value: {
+        ...newer.value,
+        ...(bests.length > 0 && { bestBpm: Math.max(...bests) }),
+        ...(records.some(({ isCompleted }) => isCompleted) && {
+          isCompleted: true,
+        }),
+      },
+    };
   }
 
   return newer;

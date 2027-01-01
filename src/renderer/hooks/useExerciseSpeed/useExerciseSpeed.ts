@@ -80,6 +80,7 @@ export function useExerciseSpeed(exercise: Paced) {
     setBuilder,
     targetBpm,
     bestBpm: record?.bestBpm,
+    isCompleted: record?.isCompleted ?? false,
     ramp,
     updateRecord,
   };
