@@ -92,6 +92,20 @@ describe('practising exercises', () => {
     expect(screen.getByTestId('timing-dial')).toHaveAttribute('data-compact');
   });
 
+  it('shows the kit only for exercises that move around it', async () => {
+    localStorage.setItem('settings.showDrumKit', 'true');
+    localStorage.setItem('settings.sheetLayout', '"Scrolling"');
+    await openExercise('single-paradiddle');
+    expect(screen.queryByTestId('drum-kit')).toBeNull();
+    expect(screen.getByTestId('timing-dial')).toBeInTheDocument();
+
+    for (const id of ['paradiddle-toms', 'basic-rock']) {
+      click('back-button');
+      await act(async () => click(`exercise-${id}`));
+      expect(screen.getByTestId('drum-kit')).toBeInTheDocument();
+    }
+  });
+
   it('remembers the speed chosen for each exercise', async () => {
     await openExercise('basic-rock');
     typeInto('exercise-bpm', '120');

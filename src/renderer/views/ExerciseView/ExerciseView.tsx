@@ -8,7 +8,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Hand } from '../../../chart-parser/sticking';
-import { Exercise, findExercise, swapHands } from '../../../exercises';
+import {
+  Exercise,
+  findExercise,
+  movesAroundKit,
+  swapHands,
+} from '../../../exercises';
 import { AudioVolume } from '../../components/AudioVolume';
 import { ClickControls } from '../../components/ClickControls';
 import { CountIn } from '../../components/CountIn';
@@ -84,7 +89,12 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   const isScrolling = isScrollingLayout(sheetLayout);
   const isRudiment = exercise.group === 'Rudiments';
   // A rudiment is the same over and over, so there is nothing to scroll to.
-  const isStill = isScrolling && isRudiment;
+  const isStill =
+    isScrolling &&
+    (isRudiment || exercise.group === 'Rudiments around the kit');
+  // A page is for reading ahead, which takes the room a kit would. On a single
+  // drum the kit says nothing that the letters under the notes don't.
+  const hasDrumKit = showDrumKit && isScrolling && movesAroundKit(exercise);
   const [startingHand, setStartingHand] = usePersisted<Hand>(
     'exercises.startingHand',
     'right',
@@ -122,7 +132,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
       stemDirection,
       showCounts,
       layout: sheetLayout,
-      needsSticking: showDrumKit && isScrolling,
+      needsSticking: hasDrumKit,
       extras,
       barCount: isStill ? barCount : undefined,
     });
@@ -290,8 +300,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     playhead: PLAYHEAD_LEFT[playheadPosition],
     stillWidth,
   });
-  // A page is for reading ahead, which takes the room a kit would.
-  const shownKit = showDrumKit && isScrolling ? sticking : undefined;
+  const shownKit = hasDrumKit ? sticking : undefined;
   const shownTiming = showTiming ? engine?.timing : undefined;
   const companions = isScrolling && (shownKit || shownTiming) && (
     <div

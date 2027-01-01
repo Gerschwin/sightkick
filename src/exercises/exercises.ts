@@ -119,6 +119,71 @@ const RUDIMENTS: Omit<Exercise, 'group'>[] = [
     bars: times(2, snare('dXdX dXdX', 'RLLR RLLR')),
   },
 ];
+// Their hands are tied to the drums, so that neither has to cross the other.
+const KIT_RUDIMENTS: Omit<Exercise, 'group'>[] = [
+  {
+    id: 'singles-around-the-kit',
+    name: 'Singles around the kit',
+    description: 'Hands take turns, with four strokes on each drum.',
+    bpm: 70,
+    bars: times(2, {
+      snare: 'Xxxx ---- ---- ----',
+      tom1: '---- Xxxx ---- ----',
+      tom2: '---- ---- Xxxx ----',
+      tom3: '---- ---- ---- Xxxx',
+      hands: 'RLRL RLRL RLRL RLRL',
+    }),
+  },
+  {
+    id: 'doubles-around-the-kit',
+    name: 'Doubles around the kit',
+    description: 'Two with each hand before moving to the next drum.',
+    bpm: 60,
+    bars: times(2, {
+      snare: 'xxxx ---- ---- ----',
+      tom1: '---- xxxx ---- ----',
+      tom2: '---- ---- xxxx ----',
+      tom3: '---- ---- ---- xxxx',
+      hands: 'RRLL RRLL RRLL RRLL',
+    }),
+  },
+  {
+    id: 'paradiddle-toms',
+    name: 'Paradiddle, accents on the toms',
+    description: 'The accents move to the toms. The rest stays on the snare.',
+    bpm: 65,
+    bars: times(2, {
+      snare: '-xxx -xxx -xxx -xxx',
+      tom1: '---- X--- ---- X---',
+      tom3: 'X--- ---- X--- ----',
+      hands: 'RLRR LRLL RLRR LRLL',
+    }),
+  },
+  {
+    id: 'paradiddle-hats',
+    name: 'Paradiddle, hi-hat and snare',
+    description: 'Right on the hi-hat, left on the snare: it becomes a groove.',
+    bpm: 70,
+    bars: times(2, {
+      hihat: 'x-xx -x-- x-xx -x--',
+      snare: '-x-- X-xx -x-- X-xx',
+      kick: 'x--- ---- x--- ----',
+      hands: 'RLRR LRLL RLRR LRLL',
+    }),
+  },
+  {
+    id: 'six-stroke-roll-toms',
+    name: 'Six stroke roll, accents on the toms',
+    description: 'Doubles on the snare between an accent for each hand.',
+    bpm: 50,
+    bars: times(2, {
+      snare: '-xxxx- -xxxx- -xxxx- -xxxx-',
+      tom1: '-----X -----X -----X -----X',
+      tom3: 'X----- X----- X----- X-----',
+      hands: 'RLLRRL RLLRRL RLLRRL RLLRRL',
+    }),
+  },
+];
 const GROOVES: Omit<Exercise, 'group'>[] = [
   {
     id: 'basic-rock',
@@ -348,6 +413,10 @@ export const EXERCISES: Exercise[] = [
   ...RUDIMENTS.map((exercise) => ({
     ...exercise,
     group: 'Rudiments' as const,
+  })),
+  ...KIT_RUDIMENTS.map((exercise) => ({
+    ...exercise,
+    group: 'Rudiments around the kit' as const,
   })),
   ...GROOVES.map((exercise) => ({ ...exercise, group: 'Grooves' as const })),
   ...FILLS.map((exercise) => ({ ...exercise, group: 'Fills' as const })),

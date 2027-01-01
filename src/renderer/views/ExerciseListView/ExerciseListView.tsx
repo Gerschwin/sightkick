@@ -20,6 +20,7 @@ import { useInputControls } from '../../hooks/useInputControls';
 
 const INTROS: Record<ExerciseGroup, string> = {
   Rudiments: 'The building blocks of sticking. All on the snare.',
+  'Rudiments around the kit': 'The same sticking, moving between the drums.',
   Grooves: 'Beats to settle into, from simple to busy.',
   Fills: 'Three bars of groove and one of fill, so you practise both ways.',
 };

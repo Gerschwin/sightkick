@@ -1,6 +1,11 @@
 import { Hand } from '../chart-parser/sticking';
 
-export const EXERCISE_GROUPS = ['Rudiments', 'Grooves', 'Fills'] as const;
+export const EXERCISE_GROUPS = [
+  'Rudiments',
+  'Rudiments around the kit',
+  'Grooves',
+  'Fills',
+] as const;
 
 export type ExerciseGroup = (typeof EXERCISE_GROUPS)[number];
 

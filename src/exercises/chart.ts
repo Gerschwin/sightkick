@@ -86,6 +86,11 @@ export function exerciseStrokes(bars: ExerciseBar[]): ExerciseStroke[] {
   return bars.flatMap((bar, index) => barStrokes(bar, index * BAR_TICKS));
 }
 
+/** Whether there is anything to see on a kit, rather than one drum. */
+export function movesAroundKit({ bars }: Exercise): boolean {
+  return new Set(exerciseStrokes(bars).map(({ drum }) => drum)).size > 1;
+}
+
 /** The exercise as a chart file, to be read and drawn as a song would be. */
 export function exerciseChart(
   { name, bpm }: Pick<Exercise, 'name' | 'bpm'>,
