@@ -39,8 +39,8 @@ export const alpha = (color: string, value: number) => {
   return `rgba(${r}, ${g}, ${b}, ${value})`;
 };
 
-const accent = '#d54b30';
-const accentBright = '#ff5a3c';
+const accent = '#7c5ce0';
+const accentBright = '#9d7bff';
 const accentHover = lighten(accent, 0.14);
 const accentDeep = darken(accent, 0.16);
 const accentText = lighten(accent, 0.15);

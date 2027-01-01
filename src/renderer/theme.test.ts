@@ -105,7 +105,7 @@ describe('themedark accent derivation', () => {
   const accent = themedark.color.accent;
 
   it('keeps the accent base as the configured value', () => {
-    expect(accent).toBe('#d54b30');
+    expect(accent).toBe('#7c5ce0');
   });
 
   it('derives the hover, deep and text shades from the accent base', () => {

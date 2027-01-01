@@ -18,8 +18,8 @@
   --color-text-dim: #615c50;
   --color-text-dimmer: #5f5a4e;
 
-  --color-accent: #d54b30;
-  --color-accent-bright: #ff5a3c;
+  --color-accent: #7c5ce0;
+  --color-accent-bright: #9d7bff;
   --color-accent-hover: color-mix(in srgb, var(--color-accent), white 14%);
   --color-accent-deep: color-mix(in srgb, var(--color-accent), black 16%);
   --color-accent-text: color-mix(in srgb, var(--color-accent), white 15%);
