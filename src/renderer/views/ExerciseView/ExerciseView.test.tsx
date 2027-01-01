@@ -193,6 +193,14 @@ describe('practising exercises', () => {
     },
   );
 
+  it('starts with space as soon as it opens', async () => {
+    await openExercise('four-on-the-floor');
+    await act(async () => {
+      fireEvent.keyDown(document.body, { code: 'Space' });
+    });
+    expect(screen.getByTestId('play-toggle')).toHaveAccessibleName('Pause');
+  });
+
   it('swaps the hands to start with the left, without stopping', async () => {
     await openExercise('single-paradiddle');
     await act(async () => click('play-toggle'));

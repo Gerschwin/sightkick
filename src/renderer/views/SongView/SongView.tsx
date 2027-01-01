@@ -46,6 +46,7 @@ import { resolveModePolicy } from '../../modes';
 import { HardPartDialog } from '../../components/HardPartDialog';
 import { startExerciseRecord } from '../../hooks/useExerciseSpeed';
 import { describeBars, useHardParts } from '../../hooks/useHardParts';
+import { useSpaceToPlay } from '../../hooks/useSpaceToPlay';
 import { HardPartControls } from './HardPartControls';
 
 export function SongView() {
@@ -407,6 +408,10 @@ export function SongView() {
     }
   }, [engine, isReady, partSeconds]);
 
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+
+  useSpaceToPlay(playButtonRef);
+
   useEffect(() => {
     window.electron.ipcRenderer.sendMessage('prevent-sleep');
 
@@ -537,6 +542,7 @@ export function SongView() {
           loading={audioLoading}
           disabled={hasFailed}
           data-testid="play-toggle"
+          ref={playButtonRef}
           onClick={() => {
             if (isCounting) {
               cancel();

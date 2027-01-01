@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button, Layout } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faStar as faStarOutline } from '@fortawesome/free-regular-svg-icons';
@@ -59,6 +59,7 @@ import { usePersisted } from '../../hooks/usePersisted';
 import { usePracticeSession } from '../../hooks/usePracticeSession';
 import { usePracticeTimer } from '../../hooks/usePracticeTimer';
 import { useSheetMusic } from '../../hooks/useSheetMusic';
+import { useSpaceToPlay } from '../../hooks/useSpaceToPlay';
 import { MODE_POLICIES } from '../../modes';
 import { TrackConfig } from '../../services/audio-player';
 import { DRUM_SOUNDS_TRACK } from '../../services/exercise-player';
@@ -303,6 +304,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     100,
   );
   const masterMute = useMuteToggle(masterVolume, setMasterVolume, 100);
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+
+  useSpaceToPlay(playButtonRef);
 
   useEffect(() => {
     window.electron.ipcRenderer.sendMessage('prevent-sleep');
@@ -408,6 +412,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           }
           aria-label={isPlaying || isCounting ? 'Pause' : 'Play'}
           data-testid="play-toggle"
+          ref={playButtonRef}
           onClick={() => {
             if (isCounting) {
               cancel();

@@ -840,6 +840,39 @@ describe('transport controls', () => {
     expect(view.audio.state).toBe('suspended');
   });
 
+  it('plays and pauses with space before anything has been clicked', async () => {
+    const view = setupSongView({ settings: { countIn: false } });
+    const pressSpace = async (target: Element, repeat = false) =>
+      act(async () => {
+        fireEvent.keyDown(target, { code: 'Space', repeat });
+      });
+
+    await view.loadSong();
+    await pressSpace(screen.getByTestId('back-button'));
+    expect(view.startedSources()).toHaveLength(0);
+
+    await pressSpace(document.body);
+    expect(view.startedSources().length).toBeGreaterThan(0);
+    await pressSpace(document.body, true);
+    expect(view.audio.state).toBe('running');
+
+    await pressSpace(document.body);
+    expect(view.audio.state).toBe('suspended');
+  });
+
+  it('leaves space to what it has been assigned to', async () => {
+    const view = setupSongView({
+      settings: { countIn: false },
+      keyboard: { controls: { faster: ['keyboard:Space'] } },
+    });
+
+    await view.loadSong();
+    await act(async () => {
+      fireEvent.keyDown(document.body, { code: 'Space' });
+    });
+    expect(view.startedSources()).toHaveLength(0);
+  });
+
   it('returns to the library from the back control while stopped', async () => {
     const view = setupSongView({
       keyboard: { controls: { back: ['keyboard:Escape'] } },
