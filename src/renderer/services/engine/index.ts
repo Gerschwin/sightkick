@@ -5,6 +5,7 @@ export type {
   EngineOptions,
   EngineSettings,
   LoopRegion,
+  LoopScore,
   PlaybackSnapshot,
   PlaybackState,
 } from './types';

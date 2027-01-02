@@ -8,7 +8,7 @@ Learn drums with sheet music for thousands of songs. Mute the drum track, play a
 
 * **Profiles**: everyone has their own progress, favorites and saved parts
 * **Practice section**: rudiments that unlock in order, grooves, fills, and an editor for making your own
-* **One limb at a time**: build a groove up from one hand until you play it all
+* **One limb at a time**: build a groove up from one hand, adding the next limb once you play it cleanly
 * **Hard parts**: save the tricky bars of a song and practise them until they're mastered
 * **Timing dial**: see whether you're rushing or dragging as you practise
 * **More ways to read**: scrolling staff, scrolling grid, and a drum kit that shows what to hit

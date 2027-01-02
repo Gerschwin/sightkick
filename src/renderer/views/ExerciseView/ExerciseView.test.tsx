@@ -100,6 +100,8 @@ describe('practising exercises', () => {
     const rounds = () => screen.getByTestId('limbs-progress').textContent;
     // Basic rock is four bars of four beats, at 80 BPM.
     const ROUND_SECONDS = 12;
+    const saveSettings = (settings: object) =>
+      localStorage.setItem('exercises.limbBuilder', JSON.stringify(settings));
 
     it('is not offered on a single drum', async () => {
       await openExercise('single-paradiddle');
@@ -108,12 +110,12 @@ describe('practising exercises', () => {
     });
 
     it('adds them while playing, and only then remembers the speed', async () => {
+      saveSettings({ addNext: 'rounds', rounds: 1 });
       await openExercise('basic-rock');
 
       const whole = noteCount();
 
       await act(async () => click('limbs-toggle'));
-      typeInto('limbs-rounds', '1');
       expect(pressed()).toEqual(['rightHand']);
       expect(noteCount()).toBeLessThan(whole);
       expect(screen.getAllByTestId('measure-overlay')).toHaveLength(4);
@@ -135,12 +137,12 @@ describe('practising exercises', () => {
     });
 
     it('lets any of them be picked, but not none', async () => {
+      saveSettings({ addNext: 'byHand' });
       await openExercise('basic-rock');
 
       const whole = noteCount();
 
       await act(async () => click('limbs-toggle'));
-      await act(async () => click('limbs-auto'));
       await act(async () => click('limb-rightHand'));
       expect(pressed()).toEqual(['rightHand']);
 
@@ -150,6 +152,92 @@ describe('practising exercises', () => {
 
       await act(async () => click('limbs-toggle'));
       expect(noteCount()).toBe(whole);
+    });
+
+    it('adds them in the order that was chosen', async () => {
+      saveSettings({
+        addNext: 'rounds',
+        rounds: 1,
+        order: ['kick', 'leftHand', 'rightHand'],
+      });
+      await openExercise('basic-rock');
+      await act(async () => click('limbs-toggle'));
+
+      expect(pressed()).toEqual(['kick']);
+
+      await act(async () => click('play-toggle'));
+      await playFor(ROUND_SECONDS + 1);
+      expect(pressed()).toEqual(['leftHand', 'kick']);
+    });
+
+    describe('when played well', () => {
+      const clean = () =>
+        screen
+          .getByRole('img', { name: /clean loops/ })
+          .getAttribute('aria-label');
+      const press = async (code: string) =>
+        act(async () => {
+          fireEvent.keyDown(window, { code });
+          fireEvent.keyUp(window, { code });
+        });
+      /** At 150 an eighth is two steps, and a round is 32 of them. */
+      const playRound = async (hands: { left?: boolean; isHit?: boolean }) => {
+        for (let eighth = 0; eighth < 32; eighth += 1) {
+          if (hands.isHit !== false) {
+            await press('KeyH');
+
+            if (hands.left && eighth % 4 === 2) {
+              await press('KeyS');
+            }
+          }
+
+          await playFor(0.2);
+        }
+      };
+
+      beforeEach(() => {
+        localStorage.setItem(
+          'settings.selectedDevice',
+          JSON.stringify({ id: 'keyboard', name: 'K', sourceId: 'keyboard' }),
+        );
+        localStorage.setItem(
+          'settings.inputMappings',
+          JSON.stringify({
+            keyboard: {
+              hihat: ['keyboard:KeyH'],
+              snare: ['keyboard:KeyS'],
+              kick: ['keyboard:KeyK'],
+            },
+          }),
+        );
+      });
+
+      it('waits for two clean rounds, and then one to see it coming', async () => {
+        await openExercise('basic-rock');
+        typeInto('exercise-bpm', '150');
+        await act(async () => click('limbs-toggle'));
+        await act(async () => click('play-toggle'));
+        await playFor(0.1);
+
+        await playRound({});
+        expect(clean()).toBe('1 of 2 clean loops');
+
+        await playRound({ isHit: false });
+        expect(clean()).toBe('0 of 2 clean loops');
+
+        await playRound({});
+        await playRound({});
+        expect(rounds()).toBe('Left hand joins next round');
+        expect(pressed()).toEqual(['rightHand']);
+
+        await playRound({});
+        expect(pressed()).toEqual(['rightHand', 'leftHand']);
+        expect(clean()).toBe('0 of 2 clean loops');
+
+        // The very first round with the new one counts.
+        await playRound({ left: true });
+        expect(clean()).toBe('1 of 2 clean loops');
+      }, 15_000);
     });
   });
 

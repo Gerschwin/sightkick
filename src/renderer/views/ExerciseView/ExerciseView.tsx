@@ -228,6 +228,10 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     mapping: inputMapping,
     onEnded: ignore,
   });
+  const { onLoop } = limbs;
+
+  useEffect(() => engine?.onLoop(onLoop), [engine, onLoop]);
+
   const round = Math.floor(plays / playsPerRound(exercise));
   const timer = usePracticeTimer(isPlaying, pause);
 

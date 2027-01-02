@@ -1,3 +1,4 @@
+import { isEqual } from 'es-toolkit';
 import { Measure, Note, ParsedChart } from '../../../chart-parser/types';
 import { InputMapping, ScoreData } from '../../../types';
 import { CROSS_STICK_KEY } from '../../../chart-parser/constants';
@@ -68,8 +69,25 @@ export class Judge {
     }
 
     if (chartChanged) {
-      this.reset();
+      if (this.isJustStarting) {
+        // Notes that are added as the loop comes round are part of this time
+        // round, and a hit on one of them may have come before it was there.
+        this.falseHitTicks = [];
+        this.passFalseHits = 0;
+      } else {
+        this.reset();
+      }
     }
+  }
+
+  private get isJustStarting(): boolean {
+    return (
+      this.isWholePass &&
+      this.loopRegion !== undefined &&
+      this.chart !== undefined &&
+      this.currentTick !== undefined &&
+      this.currentTick - this.loopRegion.startTick < this.chart.resolution
+    );
   }
 
   setEnabled(enabled: boolean): void {
@@ -82,8 +100,12 @@ export class Judge {
   }
 
   setLoopRegion(region: LoopRegion | undefined): void {
+    // The same one is set again when the music is drawn again.
+    if (!isEqual(region, this.loopRegion)) {
+      this.isWholePass = false;
+    }
+
     this.loopRegion = region;
-    this.isWholePass = false;
     this.buildNoteIndex();
   }
 

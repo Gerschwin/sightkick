@@ -6,6 +6,8 @@ import { Tooltip } from '../Tooltip';
 interface Props {
   lastAccuracy: number | undefined;
   streak: number;
+  /** How many clean ones in a row are needed. */
+  needed?: number;
   isDone: boolean;
   /** What has to be done, and how it is counted. */
   explanation: string;
@@ -15,6 +17,7 @@ interface Props {
 export function MasteryMeter({
   lastAccuracy,
   streak,
+  needed = LOOPS_TO_MASTER,
   isDone,
   explanation,
 }: Props) {
@@ -36,10 +39,10 @@ export function MasteryMeter({
           <>
             <span
               role="img"
-              aria-label={`${streak} of ${LOOPS_TO_MASTER} clean loops`}
+              aria-label={`${streak} of ${needed} clean loops`}
               className="flex gap-1"
             >
-              {range(LOOPS_TO_MASTER).map((index) => (
+              {range(needed).map((index) => (
                 <span
                   key={index}
                   className="size-2.5 rounded-full border border-text-faint"

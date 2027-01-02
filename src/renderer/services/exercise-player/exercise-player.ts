@@ -15,6 +15,8 @@ export const DRUM_SOUNDS_TRACK = 'drums';
 const SCHEDULER_INTERVAL_MS = 50;
 const LOOKAHEAD_SECONDS = 0.3;
 const START_LEAD_SECONDS = 0.05;
+// The picture, and so the score, is this far ahead of the sound at most.
+const ROUND_END_SECONDS = 0.25;
 const GRACE_SPACING_SECONDS = 0.035;
 const STRENGTH = { ghost: 0.18, grace: 0.25, normal: 0.6, accent: 1 };
 
@@ -154,7 +156,8 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     if (isEqual(plan?.limbs, this.limbPlan?.limbs)) {
       // What is on its way is right already, so the music isn't touched.
       this.limbPlan = plan;
-      this.earlierPlays = -this.now().round;
+      // A round that is as good as over isn't one of those to come.
+      this.earlierPlays = -this.now().round - (this.isRoundEnding ? 1 : 0);
     } else {
       this.rebase(() => {
         this.limbPlan = plan;
@@ -245,6 +248,15 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     change();
     this.silence();
     this.begin(position, startAt);
+  }
+
+  private get isRoundEnding(): boolean {
+    return (
+      this.startedAt >= 0 &&
+      this.activeLoop !== undefined &&
+      this.activeLoop.end - this.currentTime <
+        ROUND_END_SECONDS * this.playbackSpeed
+    );
   }
 
   /** As the rounds are about to be counted from the start again. */

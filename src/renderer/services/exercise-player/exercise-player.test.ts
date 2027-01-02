@@ -98,6 +98,22 @@ describe('ExercisePlayer', () => {
       expectTimes([0, 2, 4, 6, 8, 8, 10, 12, 12]);
     });
 
+    it('leaves a whole round before the next when the last is as good as over', () => {
+      const player = makeLimbed();
+
+      player.setLimbPlan({ limbs: ['rightHand'], plays: 1 });
+      player.start(0);
+      runTo(8);
+      player.setLimbPlan({ limbs: ['rightHand'], next: 'kick', plays: 1 });
+      runTo(11.9);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, undefined);
+
+      runTo(12.5);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, 'kick');
+    });
+
     it('counts from when other limbs are picked', () => {
       const player = makeLimbed();
 
