@@ -534,6 +534,23 @@ describe('counts', () => {
     expect(draw(quarters).data.counts).toBeUndefined();
   });
 
+  it('keeps a tempo clear of the bar number beside it', () => {
+    const div = container();
+    const bar = { ...measure(quarters), tempo: { duration: 'q', bpm: 139 } };
+
+    renderMusic(div, song(Array(12).fill(bar)), COLORS, true, false, true);
+
+    const texts = [...div.querySelectorAll('text')];
+    const last = (content: string) =>
+      texts.filter((text) => text.textContent?.trim() === content).at(-1)!;
+    const at = (text: Element, name: string) => Number(text.getAttribute(name));
+    const number = last('12');
+    const tempo = last('= 139');
+
+    expect(at(number, 'y')).toBe(at(tempo, 'y'));
+    expect(at(tempo, 'x') - at(number, 'x')).toBeGreaterThan(20);
+  });
+
   it('adds less room for counts with stems up, and none to tall rows', () => {
     const rowHeight = (
       stemDirection: StemDirection,

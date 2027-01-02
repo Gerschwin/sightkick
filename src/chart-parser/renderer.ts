@@ -3,6 +3,8 @@ import {
   Renderer,
   Stave,
   StaveNote,
+  StaveTempo,
+  StaveText,
   TextJustification,
   Formatter,
   Fraction,
@@ -47,6 +49,12 @@ const COUNT_ROW_HEIGHT_STEMS_DOWN = 30;
 const COUNT_ROW_HEIGHT_STEMS_UP = 12;
 const COUNT_GAP_STEMS_DOWN = 64;
 const COUNT_GAP_STEMS_UP = 28;
+const MARK_FONT_SIZE = 10;
+const TEMPO_NOTE_SCALE = 21;
+const TEMPO_GAP = 10;
+const BAR_NUMBER_DIGIT_WIDTH = 7;
+// Brings bar numbers down to the line that tempos are on.
+const BAR_NUMBER_DROP = 6;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const ACCENT_SCALE = Flow.NOTATION_FONT_SCALE;
 const ACCENT_SCALE_RIGHT = Flow.NOTATION_FONT_SCALE * 0.8;
@@ -754,7 +762,8 @@ function renderMeasure(
   xAt?: (tick: number) => number,
 ) {
   const stave = new Stave(xOffset, yOffset, width);
-  const textYOffset = stemDirection === 1 ? -45 : 0;
+  // Clear of the stems, or of a crash.
+  const textYOffset = stemDirection === 1 ? -45 : -5;
 
   if (endMeasure) {
     stave.setEndBarType(Barline.type.END);
@@ -768,15 +777,25 @@ function renderMeasure(
     stave.addTimeSignature(`${measure.timeSig[0]}/${measure.timeSig[1]}`);
   }
 
+  const barNumber = showBarNumbers ? `${index + 1}` : '';
+
   if (showTempo && measure.tempo) {
-    stave.setTempo(measure.tempo, textYOffset);
+    const tempo = new StaveTempo(measure.tempo, xOffset, textYOffset);
+
+    tempo.render_options.glyph_font_scale = TEMPO_NOTE_SCALE;
+    tempo.setFontSize(MARK_FONT_SIZE);
+    tempo.setShiftX(TEMPO_GAP + barNumber.length * BAR_NUMBER_DIGIT_WIDTH);
+    stave.addModifier(tempo);
   }
 
-  if (showBarNumbers) {
-    stave.setText(`${index + 1}`, ModifierPosition.ABOVE, {
+  if (barNumber) {
+    const text = new StaveText(barNumber, ModifierPosition.ABOVE, {
       justification: TextJustification.LEFT,
-      shift_y: textYOffset,
+      shift_y: textYOffset + BAR_NUMBER_DROP,
     });
+
+    text.setFontSize(MARK_FONT_SIZE);
+    stave.addModifier(text);
   }
 
   stave
