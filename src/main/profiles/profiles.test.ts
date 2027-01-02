@@ -180,7 +180,7 @@ describe('Profiles', () => {
     });
     // One file each, so a sync service never finds two versions of one.
     expect(
-      fs.readdirSync(path.join(synced, 'SightKick profiles', id)),
+      fs.readdirSync(path.join(synced, 'AX Drums profiles', id)),
     ).toHaveLength(2);
   });
 
@@ -239,11 +239,11 @@ describe('Profiles', () => {
     b.profiles.log({ kind: 'song', song: 'one', seconds: 30 });
     b.profiles.create('Alexander');
     // Choosing the folder itself is as good as choosing what it is in.
-    b.profiles.moveTo(path.join(synced, 'SightKick profiles'));
+    b.profiles.moveTo(path.join(synced, 'AX Drums profiles'));
 
     const { profiles, syncedFolder } = b.profiles.list();
 
-    expect(syncedFolder).toBe(path.join(synced, 'SightKick profiles'));
+    expect(syncedFolder).toBe(path.join(synced, 'AX Drums profiles'));
     expect(profiles).toHaveLength(2);
     expect(b.profiles.open(profiles[1].id).values).toEqual({
       'exercises.records': { flam: { bpm: 90 }, drag: { bpm: 70 } },

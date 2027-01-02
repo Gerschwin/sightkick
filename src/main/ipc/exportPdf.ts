@@ -30,7 +30,7 @@ export async function exportPdf(
 
   const tempHtmlPath = path.join(
     os.tmpdir(),
-    `sightkick-export-${Date.now()}.html`,
+    `ax-drums-export-${Date.now()}.html`,
   );
   const printWindow = new BrowserWindow({ show: false });
 

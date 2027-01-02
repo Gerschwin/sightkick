@@ -65,7 +65,7 @@ export default class MenuBuilder {
 
   buildDarwinTemplate(): MenuItemConstructorOptions[] {
     const subMenuAbout: DarwinMenuItemConstructorOptions = {
-      label: 'SightKick',
+      label: 'AX Drums',
       submenu: [
         {
           label: 'Quit',

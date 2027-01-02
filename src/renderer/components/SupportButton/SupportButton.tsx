@@ -22,7 +22,7 @@ export function SupportButton() {
           icon={<FontAwesomeIcon icon={faMugHot} />}
           onClick={() => window.open(KOFI_URL)}
         >
-          Support the project
+          Support SightKick
         </Button>
         <Popconfirm
           title="Hide the support button?"

@@ -229,7 +229,7 @@ describe('profiles', () => {
       filePaths: [root],
     });
     expect(await ask(ipc.chooseProfilesFolder)).toMatchObject({
-      syncedFolder: path.join(root, 'SightKick profiles'),
+      syncedFolder: path.join(root, 'AX Drums profiles'),
       profiles: [{ name: 'Neil' }],
     });
     expect((await ask(ipc.keepProfilesHere, true)).profiles).toHaveLength(1);

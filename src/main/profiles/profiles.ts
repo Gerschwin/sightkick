@@ -38,7 +38,7 @@ interface ActiveProfile {
   all: Entries;
 }
 
-export const FOLDER_NAME = 'SightKick profiles';
+export const FOLDER_NAME = 'AX Drums profiles';
 
 const HISTORY = '.history.jsonl';
 const UNREADABLE = 'Damaged profile';

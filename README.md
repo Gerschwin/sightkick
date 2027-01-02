@@ -1,15 +1,18 @@
-# <img width="64" height="64" alt="SightKick Logo Github" src="https://cdn.sightkick.dev/images/sightkick-logo.png" /> SightKick
+# AX Drums
 
-A free, open source game for learning drums with sheet music for thousands of songs. Mute the drum track, play along on your electronic drum kit, and chase your best score.
+Learn drums with sheet music for thousands of songs. Mute the drum track, play along on your electronic drum kit, practise the hard parts and chase your best score.
 
-<h1 align="center">
-  <a href="https://sightkick.dev">Guide</a> |
-  <a href="https://sightkick.dev/alternatives.html">Compare</a> |
-  <a href="https://github.com/tonygoldcrest/sightkick/releases">Download</a> |
-  <a href="https://discord.gg/mqVSKx5N6K">Discord</a>
-</h1>
+**Based on [SightKick](https://github.com/tonygoldcrest/sightkick) by Anton Korolkov**, a free, open source game for learning drums. AX Drums is a separate version of it, and not an official one. SightKick has its own [guide](https://sightkick.dev) and [Discord](https://discord.gg/mqVSKx5N6K).
 
-<img width="1478" height="880" alt="image" src="https://cdn.sightkick.dev/images/hero.png" />
+## What AX Drums adds
+
+* **Profiles**: everyone has their own progress, favorites and saved parts
+* **Practice section**: rudiments that unlock in order, grooves, fills, and an editor for making your own
+* **Hard parts**: save the tricky bars of a song and practise them until they're mastered
+* **Timing dial**: see whether you're rushing or dragging as you practise
+* **More ways to read**: scrolling staff, scrolling grid, and a drum kit that shows what to hit
+* **Hit strength**: see how hard each note of an exercise was hit
+* **Progress page**: songs completed, rudiment speeds and time spent practising
 
 ## Requirements
 
@@ -31,7 +34,7 @@ A free, open source game for learning drums with sheet music for thousands of so
 
 ## For developers
 
-SightKick is an Electron + React 19 desktop app. Drum charts are parsed from Clone Hero `.mid`/`.chart` files and rendered as sheet music with VexFlow; the UI uses Tailwind CSS v4 and Ant Design v6.
+AX Drums is an Electron + React 19 desktop app. Drum charts are parsed from Clone Hero `.mid`/`.chart` files and rendered as sheet music with VexFlow; the UI uses Tailwind CSS v4 and Ant Design v6.
 
 Requires [Node.js](https://nodejs.org/) and [Yarn](https://yarnpkg.com/) v4 (Berry). This project uses `yarn` exclusively (don't use `npm`).
 

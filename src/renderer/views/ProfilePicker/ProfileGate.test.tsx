@@ -154,7 +154,7 @@ describe('choosing who is playing', () => {
     start();
     await list({
       isFolderMissing: true,
-      syncedFolder: '/home/neil/Dropbox/SightKick profiles',
+      syncedFolder: '/home/neil/Dropbox/AX Drums profiles',
     });
     expect(screen.getByRole('alert')).toHaveTextContent('/home/neil/Dropbox');
     expect(screen.queryByTestId('add-profile')).toBeNull();
