@@ -21,7 +21,7 @@ interface UseFitZoomParams {
 
 const MIN_CHANGE = 0.005;
 
-/** Sizes `contentRef` to fill `viewportRef`, following it as it is resized. */
+/** Sizes `contentRef`, and the companions above it, to fill `viewportRef`, following it as it is resized. */
 export function useFitZoom({
   isEnabled,
   zoom,
@@ -45,6 +45,7 @@ export function useFitZoom({
       return;
     }
 
+    const companions = companionsRef.current?.getBoundingClientRect();
     const style = getComputedStyle(viewport);
     const padding = (...sides: string[]) =>
       sides.reduce((sum, side) => sum + (parseFloat(side) || 0), 0);
@@ -57,10 +58,10 @@ export function useFitZoom({
           padding(style.paddingTop, style.paddingBottom),
       },
       natural: {
-        width:
-          (companionsRef.current?.getBoundingClientRect().width ?? 0) /
+        width: (companions?.width ?? 0) / appliedZoom.current,
+        height:
+          ((companions?.height ?? 0) + content.getBoundingClientRect().height) /
           appliedZoom.current,
-        height: content.getBoundingClientRect().height / appliedZoom.current,
       },
       barWidth: averageBarWidth(renderData),
       playhead,
@@ -91,11 +92,13 @@ export function useFitZoom({
 
     const observer = new ResizeObserver(measure);
 
-    [viewportRef.current, contentRef.current].forEach((el) => {
-      if (el) {
-        observer.observe(el);
-      }
-    });
+    [viewportRef.current, contentRef.current, companionsRef.current].forEach(
+      (el) => {
+        if (el) {
+          observer.observe(el);
+        }
+      },
+    );
 
     return () => observer.disconnect();
   }, [isEnabled, measure]);

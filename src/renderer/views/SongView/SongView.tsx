@@ -33,7 +33,7 @@ import { useSheetMusic } from '../../hooks/useSheetMusic';
 import { useInputControls } from '../../hooks/useInputControls';
 import { ScoreSummary } from '../../components/ScoreSummary';
 import { DrumKit } from '../../components/DrumKit';
-import { Companions, SheetFill } from '../../components/PracticeStage';
+import { Companions, SheetBed } from '../../components/PracticeStage';
 import { CountIn } from '../../components/CountIn';
 import { ScoreData } from '../../../types';
 import { buildSheetPdfHtml } from '../../services/pdf-export';
@@ -491,6 +491,7 @@ export function SongView() {
   const companions = isScrolling && (shownKit || showDial) && (
     <Companions
       ref={companionsRef}
+      className={shownKit ? undefined : 'mt-auto'}
       zoom={sheetZoom}
       kit={
         shownKit && (
@@ -725,17 +726,16 @@ export function SongView() {
           ref={viewportRef}
           className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink"
         >
-          <div
+          {companions}
+          <SheetBed
             ref={contentRef}
-            // Keeps the staff and what goes with it as one group, in the middle or
-            // below the kit, which is tall enough to start from the top.
-            className={
-              isScrolling
-                ? `w-full relative z-1 ${shownKit ? '' : 'my-auto'}`
-                : 'contents'
-            }
+            zoom={sheetZoom}
+            isScrolling={isScrolling}
+            isGrid={sheetLayout === 'Grid'}
+            isFilling={!!shownKit}
+            isCentred
+            hasCompanions={!!companions}
           >
-            {companions}
             {songData && chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
@@ -782,10 +782,7 @@ export function SongView() {
                 }}
               />
             )}
-          </div>
-          {isScrolling && shownKit && (
-            <SheetFill zoom={sheetZoom} isGrid={sheetLayout === 'Grid'} />
-          )}
+          </SheetBed>
         </Content>
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/70 z-10 backdrop-blur-xs">

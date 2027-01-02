@@ -1,1 +1,1 @@
-export { Companions, SheetFill } from './PracticeStage';
+export { Companions, SheetBed } from './PracticeStage';

@@ -29,7 +29,7 @@ import { AudioVolume } from '../../components/AudioVolume';
 import { ClickControls } from '../../components/ClickControls';
 import { CountIn } from '../../components/CountIn';
 import { DrumKit } from '../../components/DrumKit';
-import { Companions, SheetFill } from '../../components/PracticeStage';
+import { Companions, SheetBed } from '../../components/PracticeStage';
 import { FullScreenButton } from '../../components/FullScreenButton';
 import { HandComparison, HitStrengthBars } from '../../components/HitStrength';
 import { SettingsButton } from '../../components/SettingsButton';
@@ -374,6 +374,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   const companions = isScrolling && (shownKit || shownTiming) && (
     <Companions
       ref={companionsRef}
+      className={shownKit ? undefined : 'mt-auto'}
       zoom={sheetZoom}
       kit={
         shownKit && (
@@ -551,15 +552,15 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
           ref={viewportRef}
           className="grow p-6 m-0 overflow-auto flex flex-col items-center font-display text-ink"
         >
-          <div
+          {companions}
+          <SheetBed
             ref={contentRef}
-            className={
-              isScrolling
-                ? `w-full relative z-1 ${shownKit ? '' : 'my-auto'}`
-                : 'contents'
-            }
+            zoom={sheetZoom}
+            isScrolling={isScrolling}
+            isGrid={sheetLayout === 'Grid'}
+            isFilling={!!shownKit}
+            hasCompanions={!!companions}
           >
-            {companions}
             {chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
@@ -591,10 +592,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
                 onSelectMeasure={ignore}
               />
             )}
-          </div>
-          {isScrolling && shownKit && (
-            <SheetFill zoom={sheetZoom} isGrid={sheetLayout === 'Grid'} />
-          )}
+          </SheetBed>
         </Layout.Content>
         {!isScrolling && shownTiming && (
           <TimingDial timing={shownTiming} isCompact />

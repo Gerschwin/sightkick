@@ -1,6 +1,7 @@
+import { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Companions, SheetFill } from './PracticeStage';
+import { Companions, SheetBed } from './PracticeStage';
 
 const show = (kit?: string, dial?: string) => {
   render(<Companions ref={null} zoom={1} kit={kit} dial={dial} />);
@@ -40,12 +41,46 @@ describe('Companions', () => {
   });
 });
 
-describe('SheetFill', () => {
-  it('matches the sheet above it', () => {
-    const { rerender } = render(<SheetFill zoom={1} isGrid={false} />);
+describe('SheetBed', () => {
+  const bed = (props: Partial<ComponentProps<typeof SheetBed>>) => (
+    <SheetBed
+      ref={null}
+      zoom={1}
+      isScrolling
+      isGrid={false}
+      isFilling
+      hasCompanions
+      {...props}
+    >
+      music
+    </SheetBed>
+  );
 
-    expect(screen.getByTestId('sheet-fill')).toHaveClass('bg-paper');
-    rerender(<SheetFill zoom={1} isGrid />);
-    expect(screen.getByTestId('sheet-fill')).toHaveClass('bg-surface');
+  it('fills the window in the color of the sheet on it', () => {
+    const { rerender } = render(bed({}));
+
+    expect(screen.getByTestId('sheet-bed')).toHaveClass('grow', 'bg-paper');
+    rerender(bed({ isGrid: true }));
+    expect(screen.getByTestId('sheet-bed')).toHaveClass('grow', 'bg-surface');
+  });
+
+  it('puts room above the music as well only when centred', () => {
+    const { rerender } = render(bed({}));
+
+    expect(screen.getByTestId('sheet-bed').children).toHaveLength(1);
+    rerender(bed({ isCentred: true }));
+    expect(screen.getByTestId('sheet-bed').children[1]).toHaveTextContent(
+      'music',
+    );
+  });
+
+  it('keeps the element the music is drawn in through every layout', () => {
+    const { rerender } = render(bed({ isCentred: true }));
+    const music = screen.getByText('music');
+
+    rerender(bed({ isFilling: false }));
+    expect(screen.getByText('music')).toBe(music);
+    rerender(bed({ isScrolling: false }));
+    expect(screen.getByText('music')).toBe(music);
   });
 });
