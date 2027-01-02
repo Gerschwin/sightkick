@@ -10,6 +10,7 @@ import {
   KIT_PIECES,
   KIT_WIDTH,
   KitPiece,
+  PIECE_BY_ID,
   pieceIdOf,
   SECOND_CRASH_ID,
 } from './constants';
@@ -37,7 +38,8 @@ const HIT_FLASH_MS = 220;
 const RING_MS = 280;
 const SWAY_MS = 700;
 const BEATER_TRAVEL = 22;
-const PEDAL = { x: 280, y: 292, beaterY: 278 };
+// In line with the middle of the kick drum.
+const PEDAL = { x: PIECE_BY_ID.get('kick')!.x - 10, y: 292, beaterY: 278 };
 
 /** Shows where the stick landed. */
 function ripple(el: SVGElement | null | undefined) {

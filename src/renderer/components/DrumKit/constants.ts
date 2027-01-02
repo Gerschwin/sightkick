@@ -29,11 +29,11 @@ export const KIT_PIECES: KitPiece[] = [
     id: 'kick',
     element: 'kick',
     label: 'Kick',
-    x: 272,
+    x: 286,
     y: 226,
     rx: 66,
     ry: 46,
-    labelX: 314,
+    labelX: 328,
     labelY: 250,
   },
   {
