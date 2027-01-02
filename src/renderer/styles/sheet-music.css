@@ -1,5 +1,8 @@
 .vf-notehead {
   transition: transform 0.12s ease-out;
+  /* Always, or a note flies off to one side as it shrinks back. */
+  transform-box: fill-box;
+  transform-origin: center;
 
   & path {
     stroke-linejoin: round;
