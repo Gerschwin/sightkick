@@ -41,11 +41,12 @@ const REST_NOTE_CLASS = 'vf-note-rest';
 const REST_KEY = 'b/4';
 const COUNT_CLASS = 'vf-count';
 const COUNT_FONT_SIZE = 13;
-const COUNT_ROW_HEIGHT = 30;
 const HAND_ROW_HEIGHT = 20;
-// How far below the bottom staff line counts sit, clear of downward stems.
+const FIRST_NOTE_OFFSET = 18;
+const COUNT_ROW_HEIGHT_STEMS_DOWN = 30;
+const COUNT_ROW_HEIGHT_STEMS_UP = 12;
 const COUNT_GAP_STEMS_DOWN = 64;
-const COUNT_GAP_STEMS_UP = 34;
+const COUNT_GAP_STEMS_UP = 28;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const ACCENT_SCALE = Flow.NOTATION_FONT_SCALE;
 const ACCENT_SCALE_RIGHT = Flow.NOTATION_FONT_SCALE * 0.8;
@@ -69,9 +70,10 @@ export function renderMusic(
 
   container.replaceChildren();
 
+  const isTallRow = showBarNumbers || (stemDirection === 1 && showTempo);
   const lineHeight =
-    (showBarNumbers || (stemDirection === 1 && showTempo) ? 180 : 130) +
-    (showCounts ? COUNT_ROW_HEIGHT : 0) +
+    (isTallRow ? 180 : 130) +
+    (showCounts ? countRowHeight(stemDirection, isTallRow) : 0) +
     (handLabels ? HAND_ROW_HEIGHT : 0) +
     (hasStrengthRow ? STRENGTH_ROW_HEIGHT : 0);
 
@@ -159,6 +161,17 @@ export function renderMusic(
   });
 
   return renderData;
+}
+
+function countRowHeight(
+  stemDirection: StemDirection,
+  isTallRow: boolean,
+): number {
+  if (stemDirection === -1) {
+    return COUNT_ROW_HEIGHT_STEMS_DOWN;
+  }
+
+  return isTallRow ? 0 : COUNT_ROW_HEIGHT_STEMS_UP;
 }
 
 /** The whole song on one row, with every beat given the same width. */
@@ -590,10 +603,6 @@ function drawAccents(
   context.restore();
 }
 
-/**
- * Where each count goes: under its note, or for a beat inside a longer note or
- * rest, proportionally between the symbols on either side.
- */
 function countPositioner(
   stave: Stave,
   measure: Measure,
@@ -601,7 +610,12 @@ function countPositioner(
 ) {
   const isMeasureRest = measure.notes.every((note) => note.isRest);
   const anchors = isMeasureRest
-    ? [{ tick: measure.startTick, x: stave.getNoteStartX() }]
+    ? [
+        {
+          tick: measure.startTick,
+          x: stave.getNoteStartX() + FIRST_NOTE_OFFSET,
+        },
+      ]
     : staveNotes.map((staveNote, index) => ({
         tick: measure.notes[index].tick,
         x: (staveNote.getNoteHeadBeginX() + staveNote.getNoteHeadEndX()) / 2,
@@ -641,7 +655,6 @@ function drawLabel(
   label: string,
   x: number,
   y: number,
-  isBold: boolean,
   color: string,
 ): SVGTextElement {
   const text = document.createElementNS(SVG_NAMESPACE, 'text');
@@ -652,7 +665,7 @@ function drawLabel(
   text.setAttribute('text-anchor', 'middle');
   text.setAttribute('font-family', 'sans-serif');
   text.setAttribute('font-size', `${COUNT_FONT_SIZE}`);
-  text.setAttribute('font-weight', isBold ? 'bold' : 'normal');
+  text.setAttribute('font-weight', 'bold');
   text.setAttribute('fill', color);
   text.setAttribute('stroke', 'none');
 
@@ -684,7 +697,6 @@ function drawHands(
         label,
         centreOf(staveNotes[index]),
         y,
-        true,
         colors.note,
       );
 
@@ -709,14 +721,8 @@ function drawCounts(
 ): RenderedCount[] {
   const y = labelRowY(stave, stemDirection) + gap;
   const group = context.openGroup('counts') as SVGGElement;
-  const counts = getMeasureCounts(measure).map(({ tick, label, isHit }) => {
-    const text = drawLabel(
-      label,
-      xAt(tick),
-      y,
-      isHit,
-      isHit ? colors.note : colors.stave,
-    );
+  const counts = getMeasureCounts(measure).map(({ tick, label }) => {
+    const text = drawLabel(label, xAt(tick), y, colors.note);
 
     text.classList.add(COUNT_CLASS);
     group.appendChild(text);

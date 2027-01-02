@@ -2,7 +2,6 @@ import { RenderData, RenderedCount } from '../../../chart-parser/types';
 import { lowerBound } from '../../helpers';
 import { COUNT_ACTIVE_CLASS, COUNT_PAST_CLASS } from './constants';
 
-/** Lights the count being played, rests included, and greys those before it. */
 export class CountHighlighter {
   private counts: RenderedCount[] = [];
   private activeIdx = -1;

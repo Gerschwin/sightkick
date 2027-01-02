@@ -7,6 +7,7 @@ import { renderMusic } from '../../../chart-parser/renderer';
 import { RenderData } from '../../../chart-parser/types';
 import { Song } from '../../../types';
 import { SHEET_MUSIC_COLORS } from '../../constants';
+import { NoteColorsProvider } from '../../context/NoteColorsContext';
 import { StemDirection } from '../../types';
 
 const STORY_SONG = {
@@ -101,6 +102,43 @@ res=480
 240 snare
 320 snare
 400 snare
+
+# 16th-triplet on the first half of the beat, then the second
+res=480
+0 snare
+80 snare
+160 snare
+240 snare
+480 snare
+720 snare
+800 snare
+880 snare
+
+# 32nd-triplet on a quarter of the beat
+res=480
+0 snare
+40 snare
+80 snare
+120 snare
+240 snare
+360 snare
+
+# sextuplet on half of the beat
+res=480
+0 snare
+240 snare
+280 snare
+320 snare
+360 snare
+400 snare
+440 snare
+
+# triplet with a rest inside
+res=480
+0 snare
+320 snare
+640 snare
+800 snare
 
 # quintuplet
 res=480
@@ -197,6 +235,60 @@ res=480 ts=6/8
 960 snare
 1200 snare
 
+# 6/8 sixteenths
+res=480 ts=6/8
+0 snare
+120 snare
+240 snare
+360 snare
+480 snare
+600 snare
+720 snare
+840 snare
+960 snare
+1080 snare
+1200 snare
+1320 snare
+
+# 6/8 dotted sixteenths, then dotted eighths
+res=480 ts=6/8
+0 snare
+180 snare
+360 snare
+540 snare
+720 snare
+1080 snare
+
+# 6/8 with rests
+res=480 ts=6/8
+240 snare
+480 snare
+720 snare
+1200 snare
+
+# 9/8
+res=480 ts=9/8
+0 snare
+240 snare
+480 snare
+720 snare
+960 snare
+1200 snare
+1440 snare
+1680 snare
+1920 snare
+
+# 12/8 shuffle
+res=480 ts=12/8
+0 snare
+480 snare
+720 snare
+1200 snare
+1440 snare
+1920 snare
+2160 snare
+2640 snare
+
 # 5/4
 res=480 ts=5/4
 0 snare
@@ -271,9 +363,13 @@ res=480 ts=4/4
 function SheetHarness({
   dsl,
   stemDirection,
+  showCounts,
+  enableColors,
 }: {
   dsl: string;
   stemDirection: StemDirection;
+  showCounts: boolean;
+  enableColors: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderData, setRenderData] = useState<RenderData[]>([]);
@@ -296,12 +392,13 @@ function SheetHarness({
         parser,
         SHEET_MUSIC_COLORS,
         false,
-        true,
+        enableColors,
         true,
         stemDirection,
+        showCounts,
       ),
     );
-  }, [parser, stemDirection]);
+  }, [parser, stemDirection, showCounts, enableColors]);
 
   if (!parser) {
     return null;
@@ -313,7 +410,7 @@ function SheetHarness({
       songData={STORY_SONG}
       renderData={renderData}
       vexflowContainerRef={containerRef}
-      enableColors={true}
+      enableColors={enableColors}
       showReference={false}
       isDev={false}
       zoom={1}
@@ -325,13 +422,22 @@ function SheetHarness({
 function Sheet({
   dsl,
   stemDirection = -1,
+  showCounts = true,
+  enableColors = true,
 }: {
   dsl: string;
   stemDirection?: StemDirection;
+  showCounts?: boolean;
+  enableColors?: boolean;
 }) {
   return (
     <div style={{ padding: 24, background: '#fff', overflow: 'auto' }}>
-      <SheetHarness dsl={dsl} stemDirection={stemDirection} />
+      <SheetHarness
+        dsl={dsl}
+        stemDirection={stemDirection}
+        showCounts={showCounts}
+        enableColors={enableColors}
+      />
     </div>
   );
 }
@@ -342,13 +448,23 @@ const meta: Meta<typeof Sheet> = {
   args: {
     dsl: DSL,
     stemDirection: -1,
+    showCounts: true,
+    enableColors: true,
   },
   argTypes: {
     stemDirection: {
       control: { type: 'inline-radio', labels: { '-1': 'Down', '1': 'Up' } },
       options: [-1, 1],
     },
+    enableColors: { control: 'boolean' },
   },
+  decorators: [
+    (Story) => (
+      <NoteColorsProvider>
+        <Story />
+      </NoteColorsProvider>
+    ),
+  ],
 };
 
 export default meta;

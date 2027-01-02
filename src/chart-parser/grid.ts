@@ -27,12 +27,19 @@ const CYMBALS = new Set(['crash', 'hihat', 'ride']);
 // How many boxes a beat can be split into, in the order they are tried.
 const BEAT_SPLITS = [4, 3, 6, 8, 5, 7, 12, 16, 24];
 const SHORT_BEAT_SPLITS = [2, ...BEAT_SPLITS];
+// A dotted beat is three eighths, or four dotted sixteenths.
+const COMPOUND_BEAT_SPLITS = [6, 4, 12, 8, 24, 9, 18, 5, 7];
 const SPLIT_LABELS: Record<number, string[]> = {
   2: ['&'],
   3: ['trip', 'let'],
   4: ['e', '&', 'a'],
   6: ['trip', 'let', '&', 'trip', 'let'],
   8: ['', 'e', '', '&', '', 'a', ''],
+};
+const COMPOUND_SPLIT_LABELS: Record<number, string[]> = {
+  ...SPLIT_LABELS,
+  6: ['&', 'trip', '&', 'let', '&'],
+  12: ['', '&', '', 'trip', '', '&', '', 'let', '', '&', ''],
 };
 // Notated ticks are rounded, so they can sit slightly off their exact position.
 const POSITION_TOLERANCE = 0.01;
@@ -70,9 +77,13 @@ export function gridRows(measures: Measure[]): string[] {
 
 /** Splits each beat into as many boxes as its notes need, usually four. */
 export function gridCells(measure: Measure): GridCell[] {
-  const [beats, beatValue] = measure.timeSig;
+  const { isCompound } = measure;
+  const [pulses, beatValue] = measure.timeSig;
+  const beats = isCompound ? pulses / 3 : pulses;
   const beatTicks = (measure.endTick - measure.startTick) / beats;
-  const splits = beatValue >= 8 ? SHORT_BEAT_SPLITS : BEAT_SPLITS;
+  const simpleSplits = beatValue >= 8 ? SHORT_BEAT_SPLITS : BEAT_SPLITS;
+  const splits = isCompound ? COMPOUND_BEAT_SPLITS : simpleSplits;
+  const splitLabels = isCompound ? COMPOUND_SPLIT_LABELS : SPLIT_LABELS;
   const hits = measure.notes
     .filter((note) => !note.isRest)
     .map((note) => (note.tick - measure.startTick) / beatTicks);
@@ -99,7 +110,7 @@ export function gridCells(measure: Measure): GridCell[] {
         tick: measure.startTick + (beat + index / split) * beatTicks,
         ticks: beatTicks / split,
         label:
-          index === 0 ? `${beat + 1}` : SPLIT_LABELS[split]?.[index - 1] ?? '',
+          index === 0 ? `${beat + 1}` : splitLabels[split]?.[index - 1] ?? '',
         isBeat: index === 0,
       }),
     );

@@ -84,16 +84,18 @@ describe('gridCells', () => {
     ).toBe('1 e & a 2 e & a 3 e & a 4 e & a');
   });
 
-  it('counts eighths in compound time', () => {
-    expect(
+  it('counts compound time in dotted beats, like the staff', () => {
+    const compound = (notes: Parameters<typeof bar>[0]) =>
       labels(
-        bar([note(0, [KICK])], {
-          timeSig: [6, 8],
-          isCompound: true,
-          endTick: BEAT * 3,
-        }),
-      ),
-    ).toBe('1 & 2 & 3 & 4 & 5 & 6 &');
+        bar(notes, { timeSig: [6, 8], isCompound: true, endTick: BEAT * 3 }),
+      );
+
+    expect(compound([note(0, [KICK])])).toBe(
+      '1 & trip & let & 2 & trip & let &',
+    );
+    expect(compound([note(0.375, [KICK]), note(1.5, [SNARE])])).toBe(
+      '1 e & a 2 & trip & let &',
+    );
   });
 });
 

@@ -135,15 +135,19 @@
 }
 
 .vf-note-rest path,
-.vf-note-uncolored path,
 .vf-note-pop path,
-.vf-note-miss path,
+.vf-note-miss:not(.vf-note-uncolored) path,
 .vf-note-hit path,
-.vf-note-missed path {
+.vf-note-missed:not(.vf-note-uncolored) path {
   stroke: none;
 }
 
-.vf-note-active {
+.vf-count-past {
+  fill: #a09890;
+}
+
+.vf-note-active,
+.vf-count-active {
   transform-box: fill-box;
   transform-origin: center;
   animation: sk-note-pulse 0.7s ease-in-out infinite;
@@ -208,16 +212,8 @@
   }
 }
 
-.vf-count-past {
-  fill: #a09890;
-}
-
 .vf-count-active {
   fill: var(--color-accent-bright);
-}
-
-.vf-count-active:not(.sheet-scrolling *) {
-  font-weight: bold;
 }
 
 /* Fitting letters to whole pixels changes their size as they move. */
@@ -229,6 +225,10 @@
 .sheet-scrolling .vf-note-active {
   animation: none;
   transform: scale(1.35);
+}
+
+.sheet-scrolling .vf-count-active {
+  animation: none;
 }
 
 .sheet-scrolling .vf-note-miss {
