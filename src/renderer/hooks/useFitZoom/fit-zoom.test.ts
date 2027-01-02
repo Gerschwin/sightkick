@@ -8,6 +8,8 @@ const ROOMY = {
   barWidth: 400,
   playhead: 0.3,
 };
+// Room for more than it should grow to by itself.
+const VAST = { ...ROOMY, natural: { width: 750, height: 500 } };
 
 describe('fitZoom', () => {
   it('fills the height of the window', () => {
@@ -20,7 +22,7 @@ describe('fitZoom', () => {
   });
 
   it('stops growing before the movement looks jerky', () => {
-    expect(fitZoom(ROOMY).fit).toBe(1.15);
+    expect(fitZoom(VAST).fit).toBe(1.5);
   });
 
   it('stays small enough to see two bars ahead', () => {
@@ -56,7 +58,7 @@ describe('fitZoom', () => {
     expect(
       fitZoom({ ...ROOMY, barWidth: 0, natural: { width: 0, height: 100 } })
         .fit,
-    ).toBe(1.15);
+    ).toBe(1.5);
     expect(
       fitZoom({ ...ROOMY, available: { width: 1800, height: 100 } }).fit,
     ).toBe(0.5);
@@ -76,7 +78,7 @@ describe('the most it can be zoomed', () => {
   });
 
   it('leaves room to grow when the window did not limit it', () => {
-    expect(maxZoomSetting(fitZoom(ROOMY))).toBe(1.3);
+    expect(maxZoomSetting(fitZoom(VAST))).toBe(1.2);
 
     const zoom = fitZoom({ ...ROOMY, barWidth: 2000 });
 

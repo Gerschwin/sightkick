@@ -6,8 +6,9 @@ export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM_SETTING = 2;
 
 // The bigger the staff, the further it moves with each picture on the screen,
-// and much beyond this it looks jerky at 60 Hz however even the movement is.
-const MAX_FIT = 1.15;
+// which can look jerky at 60 Hz however even the movement is. This fills most of
+// a full HD screen, with the kit showing.
+const MAX_FIT = 1.5;
 // A staff that stays put can't look jerky, but shouldn't be huge either.
 const MAX_STILL_FIT = 1.6;
 const MAX_ZOOM = 3;
