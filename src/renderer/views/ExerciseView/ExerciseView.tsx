@@ -564,6 +564,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
               <SheetMusic
                 engine={engine}
                 layout={sheetLayout}
+                isOnBed={!!shownKit}
                 isStill={isStill}
                 playheadPosition={playheadPosition}
                 isLooping={isLooping}

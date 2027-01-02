@@ -32,6 +32,8 @@ export interface SheetMusicProps {
   layout?: SheetLayout;
   /** Keeps a scrolling layout where it is, and moves the playhead instead. */
   isStill?: boolean;
+  /** Lies on more of the sheet, and so needs little room of its own. */
+  isOnBed?: boolean;
   /** Says so beneath the grid, where the hands are only suggested. */
   areHandsGuessed?: boolean;
   playheadPosition?: PlayheadPosition;
@@ -59,6 +61,7 @@ export function SheetMusic({
   engine,
   layout = 'Page',
   isStill = false,
+  isOnBed = false,
   areHandsGuessed,
   playheadPosition = 'Left',
   songData,
@@ -286,8 +289,11 @@ export function SheetMusic({
           key="scrolling"
           data-testid="scrolling-sheet"
           className={cn(
-            'sheet-scrolling w-full rounded-[11px] overflow-clip',
-            isGrid ? 'sheet-grid bg-surface py-4' : 'bg-paper pt-20 pb-10',
+            'sheet-scrolling w-full rounded-[11px]',
+            // A tempo can reach above, onto the rest of the sheet.
+            isOnBed ? 'overflow-x-clip' : 'overflow-clip',
+            isGrid && 'sheet-grid bg-surface py-4',
+            !isGrid && ['bg-paper', isOnBed ? 'pt-10 pb-4' : 'pt-20 pb-10'],
           )}
           onWheel={({ deltaX, deltaY }) =>
             engine?.pan(

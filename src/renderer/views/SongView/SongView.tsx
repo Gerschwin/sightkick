@@ -732,13 +732,14 @@ export function SongView() {
             isScrolling={isScrolling}
             isGrid={sheetLayout === 'Grid'}
             isFilling={!!shownKit}
-            isCentred
+            isStaffCentred
             hasCompanions={!!companions}
           >
             {songData && chart && parsedMidi && (
               <SheetMusic
                 engine={engine}
                 layout={sheetLayout}
+                isOnBed={!!shownKit}
                 areHandsGuessed={!shownKit && sticking?.isGuess}
                 playheadPosition={playheadPosition}
                 isLooping={isLooping}

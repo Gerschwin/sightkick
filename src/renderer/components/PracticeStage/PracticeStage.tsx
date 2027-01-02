@@ -15,9 +15,9 @@ const MAX_SCALE = 0.9;
 const CORNER = 11;
 // Of the window. The same in every layout, so that the kit stays put.
 const SHEET_HEIGHT = '51%';
-// Room below the music for each part above it. A staff is already low on its
-// own sheet, the notes that go above it having the most room there.
-const ROOM_BELOW = { staff: 3, grid: 1 };
+// From the top of the music to the middle of its staff, at a zoom of 1. Tempos,
+// counts and so on only add room after it, so they leave the staff in place.
+const STAFF_MIDDLE = 106;
 
 /** What sits above a scrolling sheet: the kit in the middle, the dial beside. */
 export function Companions({ ref, zoom, kit, dial }: CompanionsProps) {
@@ -55,8 +55,8 @@ interface SheetBedProps {
   isGrid: boolean;
   /** Takes a steady share of the window, for when the kit has the rest. */
   isFilling: boolean;
-  /** Puts the notes in the middle of that share, not at its top. */
-  isCentred?: boolean;
+  /** Goes by the staff to find the middle, not by all there is around it. */
+  isStaffCentred?: boolean;
   /** Something sits above, which the sheet is to stay next to. */
   hasCompanions: boolean;
 }
@@ -69,10 +69,11 @@ export function SheetBed({
   isScrolling,
   isGrid,
   isFilling,
-  isCentred = false,
+  isStaffCentred = false,
   hasCompanions,
 }: SheetBedProps) {
   const fills = isScrolling && isFilling;
+  const goesByStaff = isStaffCentred && !isGrid;
 
   // The same elements whatever the layout, as the music is drawn into them.
   return (
@@ -82,7 +83,11 @@ export function SheetBed({
         !isScrolling && 'contents',
         isScrolling && 'w-full',
         isScrolling && !fills && 'shrink-0',
-        fills && ['flex flex-col', isGrid ? 'bg-surface' : 'bg-paper'],
+        fills && [
+          'flex flex-col',
+          isGrid ? 'bg-surface' : 'bg-paper',
+          !goesByStaff && 'justify-center',
+        ],
         isScrolling && !fills && (hasCompanions ? 'mb-auto' : 'my-auto'),
       )}
       style={
@@ -91,15 +96,12 @@ export function SheetBed({
           : undefined
       }
     >
-      {fills && isCentred && <div className="grow" />}
+      {fills && goesByStaff && (
+        <div style={{ flexBasis: `calc(50% - ${STAFF_MIDDLE * zoom}px)` }} />
+      )}
       <div ref={ref} className={isScrolling ? 'w-full shrink-0' : 'contents'}>
         {children}
       </div>
-      {fills && isCentred && (
-        <div
-          style={{ flexGrow: isGrid ? ROOM_BELOW.grid : ROOM_BELOW.staff }}
-        />
-      )}
     </div>
   );
 }

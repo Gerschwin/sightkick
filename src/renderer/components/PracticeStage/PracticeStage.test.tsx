@@ -66,18 +66,21 @@ describe('SheetBed', () => {
     expect(screen.getByTestId('sheet-bed')).toHaveClass('bg-surface');
   });
 
-  it('puts room above the music as well only when centred', () => {
-    const { rerender } = render(bed({}));
+  it('holds the staff in the middle, whatever is shown around it', () => {
+    const { rerender } = render(bed({ isStaffCentred: true }));
+    const element = screen.getByTestId('sheet-bed');
 
-    expect(screen.getByTestId('sheet-bed').children).toHaveLength(1);
-    rerender(bed({ isCentred: true }));
-    expect(screen.getByTestId('sheet-bed').children[1]).toHaveTextContent(
-      'music',
-    );
+    expect(element.children[0]).toHaveStyle({
+      flexBasis: 'calc(50% - 106px)',
+    });
+    expect(element).not.toHaveClass('justify-center');
+    rerender(bed({ isStaffCentred: true, isGrid: true }));
+    expect(element.children).toHaveLength(1);
+    expect(element).toHaveClass('justify-center');
   });
 
   it('keeps the element the music is drawn in through every layout', () => {
-    const { rerender } = render(bed({ isCentred: true }));
+    const { rerender } = render(bed({ isStaffCentred: true }));
     const music = screen.getByText('music');
 
     rerender(bed({ isFilling: false }));
