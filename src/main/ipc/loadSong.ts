@@ -3,8 +3,9 @@ import path from 'path';
 import fs from 'fs';
 import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
+import { readScoreFile } from '../util';
 
-export function loadSong(event: Electron.IpcMainEvent, id: string) {
+export async function loadSong(event: Electron.IpcMainEvent, id: string) {
   try {
     const songData = (appState.store.get('songs') as StorageSchema['songs'])[
       id
@@ -14,11 +15,15 @@ export function loadSong(event: Electron.IpcMainEvent, id: string) {
       throw new Error(`Song "${id}" not found`);
     }
 
-    const notesFile = path.join(
-      songData.dir,
-      songData.format === 'mid' ? 'notes.mid' : 'notes.chart',
-    );
-    const fileData = fs.readFileSync(notesFile);
+    const fileData =
+      songData.format === 'musicxml'
+        ? await readScoreFile(songData.dir)
+        : fs.readFileSync(
+            path.join(
+              songData.dir,
+              songData.format === 'mid' ? 'notes.mid' : 'notes.chart',
+            ),
+          );
 
     event.reply('load-song', { data: toPlayersSong(songData), fileData });
   } catch (error) {

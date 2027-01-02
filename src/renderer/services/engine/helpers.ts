@@ -1,17 +1,29 @@
-import { DrawnNote } from '../../../chart-parser/types';
+import { KEY_TO_ELEMENT } from '../../../chart-parser/constants';
+import { DrawnNote, Note } from '../../../chart-parser/types';
 import { ELEMENT_TO_KEYS } from './constants';
 import { NotePos } from './types';
 
+/**
+ * What tells one pad's notes from another's. A piece without a pad keeps its
+ * whole key, as a cowbell is written in the same place as a tom.
+ */
 export function keyPrefix(key: string): string {
   const [pitch, octave] = key.split('/');
 
-  return `${pitch}/${octave}`;
+  return KEY_TO_ELEMENT[key] ? `${pitch}/${octave}` : key;
 }
 
 export function elementOf(prefix: string): string | undefined {
   return Object.keys(ELEMENT_TO_KEYS).find((element) =>
     ELEMENT_TO_KEYS[element].includes(prefix),
   );
+}
+
+/** The parts of a note that there are pads for, which are all that count. */
+export function scoredPrefixes(note: Note): string[] {
+  return note.isRest
+    ? []
+    : [...new Set(note.notes.map(keyPrefix))].filter(elementOf);
 }
 
 /**

@@ -1,6 +1,13 @@
 import { Difficulty, noteFlags, type NoteEvent } from 'scan-chart';
-import { ParsedChart, Measure, Note, TupletMeta } from './types';
-import { noteToKey } from './utils';
+import {
+  ParsedChart,
+  Measure,
+  Note,
+  Onset,
+  TupletMeta,
+  WrittenMusic,
+} from './types';
+import { noteToKey, sortKeys } from './utils';
 
 const DEFAULT_BPM = 120;
 
@@ -24,14 +31,6 @@ const DEFAULT_BPM = 120;
  *     regularized only when that buys enough readability. Tuplet groups are
  *     emitted as explicit metadata.
  */
-
-interface Onset {
-  tick: number;
-  keys: string[];
-  accents?: string[];
-  ghosts?: string[];
-  graceNotes?: string[][];
-}
 
 interface Meter {
   beatsPerMeasure: number;
@@ -120,7 +119,6 @@ const BASE_DURATIONS: Array<[number, string]> = [
 // Note/rest value sizes (in grid slots) we are willing to merge into a single
 // written duration, largest first.
 const CHUNK_SIZES = [16, 12, 8, 6, 4, 3, 2, 1];
-const KEY_LETTERS = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
 
 function approxEqual(a: number, b: number) {
   return Math.abs(a - b) < Math.max(a, b) * 1e-9;
@@ -200,16 +198,6 @@ function chunkSpan(
   }
 
   return chunks;
-}
-
-function keyPitch(key: string) {
-  const [letter, octave] = key.split('/');
-
-  return Number(octave) * 7 + KEY_LETTERS.indexOf(letter);
-}
-
-export function sortKeys(keys: string[]) {
-  return [...new Set(keys)].sort((a, b) => keyPitch(a) - keyPitch(b));
 }
 
 /**
@@ -314,6 +302,7 @@ function resolveCluster(cluster: Onset[]): Onset {
     accents: accents.size > 0 ? [...accents] : undefined,
     ghosts: ghosts.size > 0 ? [...ghosts] : undefined,
     graceNotes: graceNotes.length > 0 ? graceNotes : undefined,
+    hatMark: cluster.find(({ hatMark }) => hatMark)?.hatMark,
   };
 }
 
@@ -441,6 +430,7 @@ function mergedFill(
       graceNotes: merged.graceNotes,
       accents: merged.accents,
       ghosts: merged.ghosts,
+      hatMark: merged.hatMark,
     },
   ];
 
@@ -521,6 +511,7 @@ function buildGrid(
             graceNotes: isRest ? undefined : onset.graceNotes,
             accents: isRest ? undefined : onset.accents,
             ghosts: isRest ? undefined : onset.ghosts,
+            hatMark: isRest ? undefined : onset.hatMark,
           });
         }
 
@@ -836,17 +827,45 @@ export class ChartParser {
 
   private ppq: number;
 
+  /** How many of what the tempos count are in a dotted beat. */
+  private pulsesPerBeat = 3;
+
   private meters: Meter[] = [];
 
   private nextTupletId = 0;
+
+  private isExact: boolean;
 
   constructor(
     chart: ParsedChart,
     isFiveLane: boolean,
     difficulty: Difficulty = 'expert',
     /** Writes every note exactly where it is, however fiddly that looks. */
-    private isExact = false,
+    isExact = false,
+    /** The notes, if they are from a notation program and not the chart. */
+    written?: WrittenMusic,
   ) {
+    this.ppq = chart.resolution;
+    this.isExact = isExact || written !== undefined;
+
+    if (written) {
+      this.pulsesPerBeat = 1.5;
+    }
+
+    const { onsets, endTick } =
+      written ?? this.readTrack(chart, isFiveLane, difficulty);
+
+    this.endOfTrackTicks = endTick;
+    this.createMeasures(chart.timeSignatures);
+    this.buildMeasures(onsets);
+    this.assignTempos(chart.tempos);
+  }
+
+  private readTrack(
+    chart: ParsedChart,
+    isFiveLane: boolean,
+    difficulty: Difficulty,
+  ): Pick<WrittenMusic, 'onsets' | 'endTick'> {
     const drumTrack = chart.trackData.find(
       (t) => t.instrument === 'drums' && t.difficulty === difficulty,
     );
@@ -855,17 +874,12 @@ export class ChartParser {
       throw new Error('no drum part');
     }
 
-    this.ppq = chart.resolution;
-
     const allTicks = drumTrack.noteEventGroups.flat().map((e) => e.tick);
 
-    this.endOfTrackTicks = allTicks.length > 0 ? Math.max(...allTicks) + 1 : 0;
-
-    const onsets = this.collectOnsets(drumTrack.noteEventGroups, isFiveLane);
-
-    this.createMeasures(chart.timeSignatures);
-    this.buildMeasures(onsets);
-    this.assignTempos(chart.tempos);
+    return {
+      onsets: this.collectOnsets(drumTrack.noteEventGroups, isFiveLane),
+      endTick: allTicks.length > 0 ? Math.max(...allTicks) + 1 : 0,
+    };
   }
 
   private assignTempos(tempos: ParsedChart['tempos']) {
@@ -888,8 +902,10 @@ export class ChartParser {
 
         measure.tempo = {
           bpm:
-            Math.round((meter.isCompound ? pulseBpm / 3 : pulseBpm) * 100) /
-            100,
+            Math.round(
+              (meter.isCompound ? pulseBpm / this.pulsesPerBeat : pulseBpm) *
+                100,
+            ) / 100,
           duration: 'q',
           dots: meter.isCompound ? 1 : 0,
         };

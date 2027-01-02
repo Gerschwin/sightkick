@@ -1,6 +1,29 @@
 import { Stave, StaveNote } from 'vexflow';
 import { parseChartFile } from 'scan-chart';
 
+/** Whether the cymbals of a hi-hat are apart or together, where it matters. */
+export type HatMark = 'open' | 'closed';
+
+/** What is hit at one moment. */
+export interface Onset {
+  tick: number;
+  keys: string[];
+  accents?: string[];
+  ghosts?: string[];
+  graceNotes?: string[][];
+  hatMark?: HatMark;
+}
+
+/** Music from a notation program, which is already where it should be. */
+export interface WrittenMusic {
+  resolution: number;
+  /** In quarter notes a minute. */
+  tempos: { tick: number; bpm: number }[];
+  timeSignatures: { tick: number; numerator: number; denominator: number }[];
+  onsets: Onset[];
+  endTick: number;
+}
+
 export interface Note {
   notes: string[];
   duration: string;
@@ -11,6 +34,7 @@ export interface Note {
   graceNotes?: string[][];
   accents?: string[];
   ghosts?: string[];
+  hatMark?: HatMark;
 }
 
 export interface TempoMark {

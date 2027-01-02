@@ -237,6 +237,39 @@ describe('renderMusic', () => {
     expect(textOf(withoutNumbers)).not.toContain('1');
   });
 
+  it('marks the pieces that have no colour of their own', () => {
+    const target = ref(container());
+
+    render(
+      target,
+      song([measure([note({ notes: ['c/5/ci', 'e/5/tu'] })])]),
+      false,
+      true,
+    );
+
+    expect(
+      target.current!.querySelectorAll('.vf-note-snare.vf-note-ringed'),
+    ).toHaveLength(1);
+    expect(target.current!.querySelectorAll('.vf-note-extra')).toHaveLength(1);
+  });
+
+  it('puts a sign over open and closed hi-hats', () => {
+    const target = ref(container());
+    const hat = (tick: number, hatMark?: Note['hatMark']) =>
+      note({ notes: ['g/5/x2'], tick, hatMark });
+
+    render(
+      target,
+      song([measure([hat(0, 'open'), hat(192, 'closed'), hat(384), hat(576)])]),
+    );
+
+    expect(
+      [...target.current!.querySelectorAll<SVGElement>('[data-mark]')].map(
+        ({ dataset }) => dataset.mark,
+      ),
+    ).toEqual(['open', 'closed']);
+  });
+
   it('renders flam grace notes without dropping the main note', () => {
     const div = container();
     const notes = [

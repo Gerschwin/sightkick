@@ -8,9 +8,9 @@ export const ELEMENT_TO_KEYS: Record<string, string[]> = {
   tom1: ['e/5'],
   ride: ['f/5'],
   tom2: ['d/5'],
-  // Both crashes play the same note, which is reported as the first.
-  crash: ['a/5'],
-  crash2: ['a/5'],
+  // Either crash will do for both, which are reported as the first.
+  crash: ['a/5', 'b/5'],
+  crash2: ['a/5', 'b/5'],
   tom3: ['a/4'],
 } satisfies Partial<Record<InputElement, string[]>>;
 

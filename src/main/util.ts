@@ -1,9 +1,10 @@
 import path from 'path';
 import fs from 'fs';
 import ini from 'ini';
+import JSZip from 'jszip';
 import { randomUUID } from 'crypto';
 import { Difficulty, parseChartFile } from 'scan-chart';
-import { AudioData, Song, SongData } from '../types';
+import { AudioData, Song, SongData, SongFormat } from '../types';
 import { ALL_DIFFICULTIES } from '../constants';
 import { stripColorMarkup } from '../colorMarkup';
 
@@ -58,10 +59,15 @@ export function toSong(stored: SongData): Song {
 
 function readDrumDifficulties(
   dir: string,
-  format: 'mid' | 'chart',
+  format: SongFormat,
   proDrums: boolean,
   fiveLaneDrums: boolean,
 ): Difficulty[] {
+  // A score is one piece of music, with nothing simpler to choose.
+  if (format === 'musicxml') {
+    return ['expert'];
+  }
+
   try {
     const file = path.join(dir, format === 'mid' ? 'notes.mid' : 'notes.chart');
     const chart = parseChartFile(
@@ -90,7 +96,51 @@ export function resolveHtmlPath(_htmlFileName: string) {
 }
 
 export function chartGlobPattern(rootDir: string): string {
-  return `${rootDir.replace(/\\/g, '/')}/**/{notes.mid,notes.chart}`;
+  return `${rootDir.replace(
+    /\\/g,
+    '/',
+  )}/**/{notes.mid,notes.chart,*.musicxml,*.mxl}`;
+}
+
+/** Notation programs name the file after the song, so any name will do. */
+export function isScoreFile(name: string): boolean {
+  return /^[^.].*\.(musicxml|mxl)$/i.test(name);
+}
+
+export function findScoreFile(dir: string): string | undefined {
+  const name = fs.readdirSync(dir).sort().find(isScoreFile);
+
+  return name && path.join(dir, name);
+}
+
+/** The music itself, which an `.mxl` has zipped up with other files. */
+export async function readScoreFile(dir: string): Promise<Uint8Array> {
+  const file = findScoreFile(dir);
+
+  if (!file) {
+    throw new Error('No score found');
+  }
+
+  const bytes = new Uint8Array(await fs.promises.readFile(file));
+
+  if (path.extname(file).toLowerCase() !== '.mxl') {
+    return bytes;
+  }
+
+  const zip = await JSZip.loadAsync(bytes);
+  const container = await zip.file('META-INF/container.xml')?.async('string');
+  const name =
+    /<rootfile[^>]*full-path\s*=\s*["']([^"']+)/.exec(container ?? '')?.[1] ??
+    Object.keys(zip.files).find((item) =>
+      /^[^/]+\.(musicxml|xml)$/i.test(item),
+    );
+  const score = name ? zip.file(name) : null;
+
+  if (!score) {
+    throw new Error('No score found');
+  }
+
+  return score.async('uint8array');
 }
 
 export const ASSET_PROTOCOL = 'sightkick';
@@ -122,6 +172,19 @@ export function resolveAssetFilePath(
   return filePath;
 }
 
+/** A chart that came with the song goes before a score added to it. */
+function findFormat(dir: string): SongFormat | undefined {
+  if (fs.existsSync(path.join(dir, 'notes.mid'))) {
+    return 'mid';
+  }
+
+  if (fs.existsSync(path.join(dir, 'notes.chart'))) {
+    return 'chart';
+  }
+
+  return findScoreFile(dir) ? 'musicxml' : undefined;
+}
+
 export function buildSongFromDir(
   dir: string,
   existing?: {
@@ -144,14 +207,12 @@ export function buildSongFromDir(
   const albumCoverPath = supportedImageExtensions
     .map((ext) => path.join(dir, `album.${ext}`))
     .find((p) => fs.existsSync(p));
-  const hasMid = fs.existsSync(path.join(dir, 'notes.mid'));
-  const hasChart = fs.existsSync(path.join(dir, 'notes.chart'));
+  const format = findFormat(dir);
 
-  if (!hasMid && !hasChart) {
+  if (!format) {
     return null;
   }
 
-  const format: 'mid' | 'chart' = hasMid ? 'mid' : 'chart';
   const meta = info.song ?? info.Song ?? info;
   const drumDifficulties =
     existing?.drumDifficulties && existing.drumDifficulties.length > 0

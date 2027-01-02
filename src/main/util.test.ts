@@ -118,6 +118,27 @@ describe('buildSongFromDir drum difficulties', () => {
   });
 });
 
+describe('buildSongFromDir with a score', () => {
+  const INI = '[Song]\nname = Test\n';
+
+  it('takes a score under any name, as one difficulty', () => {
+    fs.writeFileSync(path.join(dir, 'song.ini'), INI);
+    fs.writeFileSync(path.join(dir, 'My Song.mxl'), 'zip');
+
+    expect(buildSongFromDir(dir)).toMatchObject({
+      format: 'musicxml',
+      drumDifficulties: ['expert'],
+    });
+  });
+
+  it('keeps to the chart where there is one', () => {
+    writeSong(CHART_WITH_HARD_AND_EXPERT);
+    fs.writeFileSync(path.join(dir, 'My Song.musicxml'), '<score-partwise/>');
+
+    expect(buildSongFromDir(dir)?.format).toBe('chart');
+  });
+});
+
 describe('buildSongFromDir guards', () => {
   it('returns null when there is no song.ini', () => {
     expect(buildSongFromDir(dir)).toBeNull();
@@ -292,13 +313,13 @@ describe('toSong', () => {
 describe('chartGlobPattern', () => {
   it('keeps forward-slash roots intact', () => {
     expect(chartGlobPattern('/songs/rock')).toBe(
-      '/songs/rock/**/{notes.mid,notes.chart}',
+      '/songs/rock/**/{notes.mid,notes.chart,*.musicxml,*.mxl}',
     );
   });
 
   it('converts Windows backslash roots to forward slashes', () => {
     expect(chartGlobPattern('D:\\a\\sightkick\\library')).toBe(
-      'D:/a/sightkick/library/**/{notes.mid,notes.chart}',
+      'D:/a/sightkick/library/**/{notes.mid,notes.chart,*.musicxml,*.mxl}',
     );
   });
 });

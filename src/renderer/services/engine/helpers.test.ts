@@ -22,7 +22,11 @@ describe('keyPrefix', () => {
 
   it('drops any modifier suffix after the octave', () => {
     expect(keyPrefix('g/5/x2')).toBe('g/5');
-    expect(keyPrefix('a/4/x3/extra')).toBe('a/4');
+    expect(keyPrefix('f/5/d')).toBe('f/5');
+  });
+
+  it('keeps the whole key of a piece without a pad', () => {
+    expect(keyPrefix('e/5/tu')).toBe('e/5/tu');
   });
 });
 

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import JSZip from 'jszip';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -94,5 +95,45 @@ describe('loadSong', () => {
     };
 
     expect(payload.error).toContain('ENOENT');
+  });
+
+  it('unpacks the music from a compressed score', async () => {
+    const zip = new JSZip();
+
+    zip.file(
+      'META-INF/container.xml',
+      '<container><rootfiles><rootfile full-path="my song.xml"/></rootfiles></container>',
+    );
+    zip.file('my song.xml', 'SCORE');
+    zip.file('other.xml', 'OTHER');
+    fs.writeFileSync(
+      path.join(dir, 'My Song.mxl'),
+      await zip.generateAsync({ type: 'uint8array' }),
+    );
+    storeHolder.current = makeStore({
+      songs: { abc: { id: 'abc', dir, format: 'musicxml' } },
+    });
+
+    const event = makeEvent();
+
+    await loadSong(event as never, 'abc');
+
+    const { fileData } = lastReply(event, 'load-song')!.args[0] as {
+      fileData: Uint8Array;
+    };
+
+    expect(Buffer.from(fileData).toString()).toBe('SCORE');
+  });
+
+  it('replies with an error when the score has gone', async () => {
+    storeHolder.current = makeStore({
+      songs: { abc: { id: 'abc', dir, format: 'musicxml' } },
+    });
+
+    const event = makeEvent();
+
+    await loadSong(event as never, 'abc');
+
+    expect(lastReply(event, 'load-song')!.args[0]).toHaveProperty('error');
   });
 });

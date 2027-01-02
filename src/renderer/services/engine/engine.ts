@@ -12,7 +12,7 @@ import { HitStrength } from '../hit-strength';
 import { LiveScore } from '../live-score';
 import { TimingFeedback } from '../timing-feedback';
 import { HIT_TOLERANCE_SECONDS } from './constants';
-import { elementOf, loopedOffset } from './helpers';
+import { elementOf, loopedOffset, scoredPrefixes } from './helpers';
 import { lowerBound } from '../../helpers';
 import {
   EngineContext,
@@ -368,7 +368,6 @@ export class Engine {
   private totalNotes(): number {
     return this.measures
       .flatMap((measure) => measure.notes)
-      .filter((note) => !note.isRest)
-      .reduce((sum, note) => sum + note.notes.length, 0);
+      .reduce((sum, note) => sum + scoredPrefixes(note).length, 0);
   }
 }

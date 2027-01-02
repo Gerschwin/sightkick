@@ -1,5 +1,17 @@
 import { noteTypes, noteFlags } from 'scan-chart';
 
+const KEY_LETTERS = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
+
+function keyPitch(key: string) {
+  const [letter, octave] = key.split('/');
+
+  return Number(octave) * 7 + KEY_LETTERS.indexOf(letter);
+}
+
+export function sortKeys(keys: string[]) {
+  return [...new Set(keys)].sort((a, b) => keyPitch(a) - keyPitch(b));
+}
+
 export function noteToKey(
   type: number,
   flags: number,

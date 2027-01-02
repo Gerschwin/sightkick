@@ -89,6 +89,10 @@ export function SheetMusic({
     () => renderData.map(() => createRef<HTMLDivElement>()),
     [renderData],
   );
+  const measures = useMemo(
+    () => renderData.map(({ measure }) => measure),
+    [renderData],
+  );
   const isSelectable = gameMode === 'practice';
   const dragAnchorRef = useRef<number | undefined>(undefined);
   const handleMeasureMouseDown = useCallback(
@@ -367,7 +371,10 @@ export function SheetMusic({
       )}
 
       {!isScrolling && enableColors && showReference && (
-        <Reference className="fixed bottom-10 left-1/2 -translate-x-1/2" />
+        <Reference
+          className="fixed bottom-10 left-1/2 -translate-x-1/2"
+          measures={measures}
+        />
       )}
     </div>
   );

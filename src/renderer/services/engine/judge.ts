@@ -16,7 +16,7 @@ import {
   GHOST_VALUE_THRESHOLD,
   HIT_TOLERANCE_SECONDS,
 } from './constants';
-import { keyPrefix } from './helpers';
+import { keyPrefix, scoredPrefixes } from './helpers';
 import { lowerBound } from '../../helpers';
 
 export class Judge {
@@ -147,7 +147,7 @@ export class Judge {
         0,
       ),
       totalNotes: this.noteIndex.reduce(
-        (sum, { note }) => sum + note.notes.length,
+        (sum, { note }) => sum + scoredPrefixes(note).length,
         0,
       ),
       falseHits: this.passFalseHits,
@@ -196,7 +196,7 @@ export class Judge {
       }
 
       score.hitNotes += this.hits.get(entry.tick)?.size ?? 0;
-      score.totalNotes += entry.note.notes.length;
+      score.totalNotes += scoredPrefixes(entry.note).length;
     }
 
     return score;
@@ -231,7 +231,7 @@ export class Judge {
     this.measures.forEach((measure, measureIdx) => {
       measure.notes.forEach((note, noteIdx) => {
         if (
-          !note.isRest &&
+          scoredPrefixes(note).length > 0 &&
           (!hasLoop ||
             (note.tick >= loop.startTick && note.tick < loop.endTick))
         ) {
@@ -319,7 +319,7 @@ export class Judge {
       return true;
     }
 
-    return containing.notes.every((note) => note.isRest);
+    return containing.notes.every((note) => scoredPrefixes(note).length === 0);
   }
 
   private hasScoreableNoteNear(tick: number, toleranceTicks: number): boolean {

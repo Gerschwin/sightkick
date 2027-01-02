@@ -5,7 +5,7 @@ import {
   LEFT_TO_RIGHT,
   otherHand,
 } from '../chart-parser/sticking';
-import { sortKeys } from '../chart-parser/parser';
+import { sortKeys } from '../chart-parser/utils';
 import { KEY_TO_ELEMENT } from '../chart-parser/constants';
 import { Measure } from '../chart-parser/types';
 import {

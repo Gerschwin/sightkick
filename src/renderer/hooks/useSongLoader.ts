@@ -7,19 +7,20 @@ import {
   IpcResult,
   isIpcError,
   Song,
+  SongFormat,
 } from '../../types';
 import { TrackConfig } from '../services/audio-player/types';
 
 interface SongLoaderResult {
   fileData: Buffer | undefined;
-  format: 'mid' | 'chart';
+  format: SongFormat;
   songData: Song | undefined;
   trackData: TrackConfig[];
 }
 
 export function useSongLoader(id: string | undefined): SongLoaderResult {
   const [fileData, setFileData] = useState<Buffer>();
-  const [format, setFormat] = useState<'mid' | 'chart'>('mid');
+  const [format, setFormat] = useState<SongFormat>('mid');
   const [songData, setSongData] = useState<Song>();
   const [trackData, setTrackData] = useState<TrackConfig[]>([]);
   const { notification } = App.useApp();

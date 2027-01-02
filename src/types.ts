@@ -53,11 +53,14 @@ export interface SongData {
   year: string;
   liked?: boolean;
   updatedAt?: string;
-  format: 'mid' | 'chart';
+  format: SongFormat;
   audio: AudioData[];
   drumDifficulties?: Difficulty[];
   scoreData?: Partial<Record<Difficulty, ScoreData>>;
 }
+
+/** What a song's notes are kept in. A score is from a notation program. */
+export type SongFormat = 'mid' | 'chart' | 'musicxml';
 
 export interface Song {
   id: string;
@@ -75,7 +78,7 @@ export interface Song {
   proDrums: boolean;
   delaySeconds: number;
   drumDifficulty: number;
-  format: 'mid' | 'chart';
+  format: SongFormat;
   audio: AudioData[];
   drumDifficulties?: Difficulty[];
   liked?: boolean;

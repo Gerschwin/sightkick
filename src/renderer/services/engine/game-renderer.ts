@@ -21,6 +21,7 @@ import {
   POP_CLASS,
 } from './constants';
 import {
+  elementOf,
   flashClass,
   forEachNoteHead,
   getScrollParent,
@@ -325,6 +326,11 @@ export class GameRenderer {
       key: string,
       isRest: boolean,
     ) => {
+      // Nobody can hit or miss what there is no pad for.
+      if (!isRest && !elementOf(key)) {
+        return;
+      }
+
       const hit = this.isHit(tick, key);
 
       el.classList.remove(hit ? MISSED_CLASS : HIT_CLASS);

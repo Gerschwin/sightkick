@@ -126,6 +126,18 @@
   fill: var(--color-ink);
 }
 
+.vf-note-extra path {
+  stroke: var(--color-ink);
+  stroke-width: 1.5px;
+}
+
+.vf-note-ringed path {
+  stroke-width: 0;
+  transform: scale(1.35);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .vf-note-hit {
   fill: #00000000;
 }

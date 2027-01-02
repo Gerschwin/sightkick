@@ -10,7 +10,17 @@ import { App } from 'antd';
 import { Difficulty, parseChartFile } from 'scan-chart';
 import { ChartParser } from '../../chart-parser/parser';
 import { renderMusic } from '../../chart-parser/renderer';
-import { Measure, ParsedChart, RenderData } from '../../chart-parser/types';
+import {
+  Measure,
+  ParsedChart,
+  RenderData,
+  WrittenMusic,
+} from '../../chart-parser/types';
+import {
+  decodeXml,
+  readMusicXml,
+  timingChart,
+} from '../../chart-parser/musicxml';
 import { renderGrid } from '../../chart-parser/grid';
 import {
   buildSticking,
@@ -21,6 +31,7 @@ import {
 } from '../../chart-parser/sticking';
 import { ticksToSeconds } from '../../chart-parser/timing';
 import { SHEET_MUSIC_COLORS } from '../constants';
+import { SongFormat } from '../../types';
 import { SheetLayout, StemDirection } from '../types';
 
 export interface SheetMusicExtras {
@@ -32,7 +43,7 @@ export interface SheetMusicExtras {
 
 interface UseSheetMusicParams {
   fileData: Buffer | Uint8Array | undefined;
-  format: 'mid' | 'chart';
+  format: SongFormat;
   fiveLaneDrums: boolean;
   proDrums: boolean;
   songId: string | undefined;
@@ -63,6 +74,39 @@ interface UseSheetMusicResult {
   withPageLayout: (read: (container: HTMLElement) => void) => void;
 }
 
+interface Music {
+  chart: ParsedChart | null;
+  /** The notes, where they are not in the chart. */
+  written?: WrittenMusic;
+  isUnreadable?: boolean;
+}
+
+const NO_MUSIC: Music = { chart: null };
+
+function readMusic(
+  bytes: Uint8Array,
+  format: SongFormat,
+  proDrums: boolean,
+  fiveLaneDrums: boolean,
+): Music {
+  if (format !== 'musicxml') {
+    return {
+      chart: parseChartFile(bytes, format, {
+        pro_drums: proDrums,
+        five_lane_drums: fiveLaneDrums,
+      }),
+    };
+  }
+
+  try {
+    const written = readMusicXml(decodeXml(bytes));
+
+    return { chart: parseChartFile(timingChart(written), 'chart'), written };
+  } catch {
+    return { chart: null, isUnreadable: true };
+  }
+}
+
 export function useSheetMusic({
   fileData,
   format,
@@ -84,16 +128,13 @@ export function useSheetMusic({
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
   const [renderData, setRenderData] = useState<RenderData[]>([]);
-  const chart = useMemo(() => {
-    if (!fileData) {
-      return null;
-    }
-
-    return parseChartFile(new Uint8Array(fileData), format, {
-      pro_drums: proDrums,
-      five_lane_drums: fiveLaneDrums,
-    });
-  }, [fileData, format, proDrums, fiveLaneDrums]);
+  const { chart, written, isUnreadable } = useMemo(
+    () =>
+      fileData
+        ? readMusic(new Uint8Array(fileData), format, proDrums, fiveLaneDrums)
+        : NO_MUSIC,
+    [fileData, format, proDrums, fiveLaneDrums],
+  );
   const parsedMidi = useMemo(() => {
     if (!chart || !songId) {
       return null;
@@ -106,6 +147,7 @@ export function useSheetMusic({
         difficulty,
         // Anything that comes with extras was written for this, on a grid.
         extras !== undefined,
+        written,
       );
 
       extras?.amend(parser.measures);
@@ -114,7 +156,7 @@ export function useSheetMusic({
     } catch {
       return null;
     }
-  }, [chart, songId, fiveLaneDrums, difficulty, extras]);
+  }, [chart, written, songId, fiveLaneDrums, difficulty, extras]);
   const sticking = useMemo(
     () =>
       (needsSticking || layout === 'Grid') && chart && parsedMidi
@@ -136,7 +178,7 @@ export function useSheetMusic({
   const gridSticking = layout === 'Grid' ? sticking : undefined;
 
   useEffect(() => {
-    if (chart && songId && !parsedMidi) {
+    if (isUnreadable || (chart && songId && !parsedMidi)) {
       notification.error({
         title: 'Chart parse failed',
         description:
@@ -144,7 +186,7 @@ export function useSheetMusic({
         placement: 'bottomRight',
       });
     }
-  }, [chart, songId, parsedMidi, notification]);
+  }, [isUnreadable, chart, songId, parsedMidi, notification]);
 
   useEffect(() => {
     if (!vexflowContainerRef.current || !parsedMidi) {

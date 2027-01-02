@@ -796,7 +796,7 @@ export function SongView() {
       </div>
 
       {isScrolling && enableColors && isReferenceShown && (
-        <Reference className="shrink-0 self-center mb-6" />
+        <Reference className="shrink-0 self-center mb-6" measures={measures} />
       )}
     </Layout>
   );

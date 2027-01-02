@@ -21,7 +21,7 @@ import {
   Flow,
 } from 'vexflow';
 import { ChartParser } from './parser';
-import { Measure, RenderedCount, StaffRenderData } from './types';
+import { HatMark, Measure, RenderedCount, StaffRenderData } from './types';
 import { KEY_TO_ELEMENT, STRENGTH_ROW_HEIGHT } from './constants';
 import { getMeasureCounts } from './counts';
 import { planStrip } from './strip';
@@ -38,6 +38,10 @@ const MAX_MEASURES_PER_ROW = 2;
 const MIN_MEASURE_WIDTH = 300;
 const MEASURE_TRAILING_PAD = 20;
 const UNCOLORED_NOTE_CLASS = 'vf-note-uncolored';
+// Pieces without a colour of their own, among ones that have.
+const EXTRA_NOTE_CLASS = 'vf-note-extra';
+const RINGED_NOTE_CLASS = 'vf-note-ringed';
+const RINGED_HEADS = /\/(ci|cx)$/;
 const UNCOLORED_ACCENT_CLASS = 'vf-accent-uncolored';
 const REST_NOTE_CLASS = 'vf-note-rest';
 const REST_KEY = 'b/4';
@@ -56,6 +60,11 @@ const BAR_NUMBER_DIGIT_WIDTH = 7;
 // Brings bar numbers down to the line that tempos are on.
 const BAR_NUMBER_DROP = 6;
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const HAT_MARK_GLYPHS: Record<HatMark, string> = {
+  open: 'brassMuteOpen',
+  closed: 'brassMuteClosed',
+};
+const HAT_MARK_SCALE = Flow.NOTATION_FONT_SCALE * 0.9;
 const ACCENT_SCALE = Flow.NOTATION_FONT_SCALE;
 const ACCENT_SCALE_RIGHT = Flow.NOTATION_FONT_SCALE * 0.8;
 
@@ -467,14 +476,18 @@ function buildVoice(measure: Measure, stemDirection: StemDirection) {
   return { voice, beams, tuplets, staveNotes };
 }
 
-function noteClassFor(key: string, enableColors: boolean): string | undefined {
+function noteClassesFor(key: string, enableColors: boolean): string[] {
   const element = KEY_TO_ELEMENT[key];
+  // An outline would fill in the gap inside the ring.
+  const ringed = RINGED_HEADS.test(key) ? [RINGED_NOTE_CLASS] : [];
 
-  if (!element) {
-    return undefined;
+  if (!enableColors) {
+    return [UNCOLORED_NOTE_CLASS, ...ringed];
   }
 
-  return enableColors ? `vf-note-${element}` : UNCOLORED_NOTE_CLASS;
+  return element
+    ? [`vf-note-${element}`, ...ringed]
+    : [UNCOLORED_NOTE_CLASS, EXTRA_NOTE_CLASS, ...ringed];
 }
 
 function accentClassFor(
@@ -499,13 +512,9 @@ function applyNoteClasses(staveNotes: StaveNote[], enableColors: boolean) {
     }
 
     staveNote.getKeys().forEach((key, keyIndex) => {
-      const noteClass = noteClassFor(key, enableColors);
-
-      if (noteClass) {
-        staveNote.noteHeads[keyIndex]
-          ?.getSVGElement()
-          ?.classList.add(noteClass);
-      }
+      staveNote.noteHeads[keyIndex]
+        ?.getSVGElement()
+        ?.classList.add(...noteClassesFor(key, enableColors));
     });
   });
 }
@@ -533,6 +542,59 @@ function drawAccentGlyph(
   context.closeGroup();
 }
 
+/** Where there is room for a sign above a note, clear of the lines. */
+function topOfNote(
+  stave: Stave,
+  staveNote: StaveNote,
+  stemDirection: StemDirection,
+): number {
+  return Math.min(
+    ...staveNote.getYs(),
+    stave.getYForLine(0),
+    ...(stemDirection === 1 ? [staveNote.getStemExtents().topY] : []),
+  );
+}
+
+/** A ring over an open hi-hat, and a plus over one marked as closed. */
+function drawHatMarks(
+  context: RenderContext,
+  stave: Stave,
+  measure: Measure,
+  staveNotes: StaveNote[],
+  noteColor: string,
+  stemDirection: StemDirection,
+) {
+  context.save();
+  context.setFillStyle(noteColor);
+  context.setStrokeStyle(noteColor);
+
+  staveNotes.forEach((staveNote, index) => {
+    const { hatMark } = measure.notes[index];
+
+    if (!hatMark) {
+      return;
+    }
+
+    const { x } = staveNote.getModifierStartXY(ModifierPosition.ABOVE, 0);
+    const glyph = new Glyph(HAT_MARK_GLYPHS[hatMark], HAT_MARK_SCALE);
+
+    glyph.setOrigin(0.5, 0.5);
+
+    const group = context.openGroup('hat-mark') as SVGGElement;
+
+    group.dataset.mark = hatMark;
+    glyph.render(
+      context,
+      x,
+      topOfNote(stave, staveNote, stemDirection) -
+        stave.getSpacingBetweenLines(),
+    );
+    context.closeGroup();
+  });
+
+  context.restore();
+}
+
 function drawAccents(
   context: RenderContext,
   stave: Stave,
@@ -543,7 +605,6 @@ function drawAccents(
   stemDirection: StemDirection,
 ) {
   const gap = stave.getSpacingBetweenLines();
-  const topLineY = stave.getYForLine(0);
 
   context.save();
 
@@ -563,15 +624,12 @@ function drawAccents(
         note.notes.length === 1 ? note.notes[0] : undefined,
         enableColors,
       );
-      const topY =
-        stemDirection === 1
-          ? Math.min(...ys, topLineY, staveNote.getStemExtents().topY)
-          : Math.min(...ys, topLineY);
+      const topY = topOfNote(stave, staveNote, stemDirection);
 
       drawAccentGlyph(
         context,
         x,
-        topY - gap,
+        topY - gap * (note.hatMark ? 2.5 : 1),
         0.5,
         1,
         ACCENT_SCALE,
@@ -829,6 +887,7 @@ function renderMeasure(
   });
 
   applyNoteClasses(staveNotes, enableColors);
+  drawHatMarks(context, stave, measure, staveNotes, colors.note, stemDirection);
   drawAccents(
     context,
     stave,

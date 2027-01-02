@@ -800,4 +800,56 @@ describe('Judge', () => {
       expect(onPass).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('pieces without a pad', () => {
+    const COWBELL = 'e/5/tu';
+    const mapping = { snare: ['midi:38'], tom1: ['midi:48'] };
+
+    it("don't count towards the score", () => {
+      const { engine } = setup({
+        mapping,
+        measures: [measure([note([COWBELL], 0), note(['c/5', COWBELL], 480)])],
+      });
+
+      expect(engine.scoreBefore().totalNotes).toBe(1);
+    });
+
+    it("aren't hit by the tom that is written in the same place", () => {
+      const { engine, onHit } = setup({
+        mapping,
+        measures: [measure([note([COWBELL], 0), note(['c/5'], 4800)])],
+      });
+
+      engine.handleInput(hit('midi:48'));
+
+      expect(onHit).not.toHaveBeenCalled();
+    });
+
+    it('can be played on any pad in a bar of nothing else', () => {
+      const { engine } = setup({
+        mapping,
+        measures: [measure([note([COWBELL], 0)])],
+      });
+
+      engine.handleInput(hit('midi:48'));
+
+      expect(engine.falseHitCount).toBe(0);
+    });
+  });
+
+  it.each([
+    ['c/5/ci', 'snare', 'c/5'],
+    ['f/5/d', 'ride', 'f/5'],
+    ['b/5/x2', 'crash', 'b/5'],
+    ['b/5/x2', 'crash2', 'b/5'],
+  ])('plays %s on the %s pad', (key, element, prefix) => {
+    const { engine, onHit } = setup({
+      mapping: { [element]: ['midi:1'] },
+      measures: [measure([note([key], 0)])],
+    });
+
+    engine.handleInput(hit('midi:1'));
+
+    expect(onHit).toHaveBeenCalledWith(expect.anything(), [prefix]);
+  });
 });

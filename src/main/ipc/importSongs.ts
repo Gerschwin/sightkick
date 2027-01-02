@@ -19,7 +19,7 @@ import {
   songFolderName,
   writeSongFiles,
 } from '../songFiles';
-import { buildSongFromDir, writeSongIdFile } from '../util';
+import { buildSongFromDir, isScoreFile, writeSongIdFile } from '../util';
 
 /** A song inside a chosen file, unpacked only when its turn comes. */
 interface PackedSong {
@@ -74,7 +74,11 @@ async function songsInZip(
   }
 
   for (const [folder, entries] of folders) {
-    if (entries.some(({ name }) => CHART_FILES.includes(name))) {
+    if (
+      entries.some(
+        ({ name }) => CHART_FILES.includes(name) || isScoreFile(name),
+      )
+    ) {
       songs.push({
         name: folder.split('/').pop() || zipName,
         read: () =>
