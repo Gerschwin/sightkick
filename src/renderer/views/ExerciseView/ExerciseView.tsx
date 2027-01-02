@@ -374,7 +374,6 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   const companions = isScrolling && (shownKit || shownTiming) && (
     <Companions
       ref={companionsRef}
-      className={shownKit ? undefined : 'mt-auto'}
       zoom={sheetZoom}
       kit={
         shownKit && (

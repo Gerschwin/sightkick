@@ -491,7 +491,6 @@ export function SongView() {
   const companions = isScrolling && (shownKit || showDial) && (
     <Companions
       ref={companionsRef}
-      className={shownKit ? undefined : 'mt-auto'}
       zoom={sheetZoom}
       kit={
         shownKit && (

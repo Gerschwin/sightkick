@@ -56,12 +56,14 @@ describe('SheetBed', () => {
     </SheetBed>
   );
 
-  it('fills the window in the color of the sheet on it', () => {
+  it('takes its share of the window in the color of the sheet on it', () => {
     const { rerender } = render(bed({}));
 
-    expect(screen.getByTestId('sheet-bed')).toHaveClass('grow', 'bg-paper');
+    expect(screen.getByTestId('sheet-bed')).toHaveClass('bg-paper');
+    expect(screen.getByTestId('sheet-bed')).toHaveStyle({ flexBasis: '51%' });
     rerender(bed({ isGrid: true }));
-    expect(screen.getByTestId('sheet-bed')).toHaveClass('grow', 'bg-surface');
+    expect(screen.getByTestId('sheet-bed')).toHaveStyle({ flexBasis: '51%' });
+    expect(screen.getByTestId('sheet-bed')).toHaveClass('bg-surface');
   });
 
   it('puts room above the music as well only when centred', () => {
