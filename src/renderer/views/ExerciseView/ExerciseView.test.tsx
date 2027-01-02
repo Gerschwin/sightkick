@@ -89,6 +89,70 @@ describe('practising exercises', () => {
     expect(screen.getByTestId('song-search')).toBeInTheDocument();
   });
 
+  describe('one limb at a time', () => {
+    const pressed = () =>
+      ['rightHand', 'leftHand', 'kick'].filter(
+        (limb) =>
+          screen.getByTestId(`limb-${limb}`).getAttribute('aria-pressed') ===
+          'true',
+      );
+    const noteCount = () => document.querySelectorAll('.vf-notehead').length;
+    const rounds = () => screen.getByTestId('limbs-progress').textContent;
+    // Basic rock is four bars of four beats, at 80 BPM.
+    const ROUND_SECONDS = 12;
+
+    it('is not offered on a single drum', async () => {
+      await openExercise('single-paradiddle');
+
+      expect(screen.queryByTestId('limbs-toggle')).toBeNull();
+    });
+
+    it('adds them while playing, and only then remembers the speed', async () => {
+      await openExercise('basic-rock');
+
+      const whole = noteCount();
+
+      await act(async () => click('limbs-toggle'));
+      typeInto('limbs-rounds', '1');
+      expect(pressed()).toEqual(['rightHand']);
+      expect(noteCount()).toBeLessThan(whole);
+      expect(screen.getAllByTestId('measure-overlay')).toHaveLength(4);
+
+      await act(async () => click('play-toggle'));
+      await playFor(1);
+      expect(rounds()).toBe('Round 1 of 1, then left hand');
+
+      await playFor(ROUND_SECONDS);
+      expect(pressed()).toEqual(['rightHand', 'leftHand']);
+      await playFor(ROUND_SECONDS);
+      expect(pressed()).toEqual(['rightHand', 'leftHand', 'kick']);
+      expect(rounds()).toBe('All together');
+      expect(noteCount()).toBe(whole);
+      expect(records()['basic-rock']?.bestBpm).toBeUndefined();
+
+      await playFor(ROUND_SECONDS);
+      expect(records()['basic-rock'].bestBpm).toBe(80);
+    });
+
+    it('lets any of them be picked, but not none', async () => {
+      await openExercise('basic-rock');
+
+      const whole = noteCount();
+
+      await act(async () => click('limbs-toggle'));
+      await act(async () => click('limbs-auto'));
+      await act(async () => click('limb-rightHand'));
+      expect(pressed()).toEqual(['rightHand']);
+
+      await act(async () => click('limb-kick'));
+      await act(async () => click('limb-rightHand'));
+      expect(pressed()).toEqual(['kick']);
+
+      await act(async () => click('limbs-toggle'));
+      expect(noteCount()).toBe(whole);
+    });
+  });
+
   it('keeps a page clear of the kit, with a small dial', async () => {
     localStorage.setItem('settings.showDrumKit', 'true');
     await openExercise('basic-rock');

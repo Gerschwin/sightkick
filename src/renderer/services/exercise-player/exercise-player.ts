@@ -1,3 +1,4 @@
+import { isEqual } from 'es-toolkit';
 import {
   AudioTrackHandle,
   LoopWindow,
@@ -6,7 +7,8 @@ import {
   SpeedRamp,
 } from '../audio-player';
 import { renderDrumSounds } from './drum-sounds';
-import { PlayedStroke } from './types';
+import { Limb } from '../../../exercises';
+import { LimbPlan, PlayedStroke } from './types';
 
 export const DRUM_SOUNDS_TRACK = 'drums';
 
@@ -44,6 +46,10 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
   private baseSpeed = 1;
   private ramp: SpeedRamp | undefined;
   private loop: LoopWindow | undefined;
+  private limbPlan: LimbPlan | undefined;
+  /** Times played with these limbs, before the rounds of this start. */
+  private earlierPlays = 0;
+  private toldPlays = 0;
   /** The next stroke to hand to the audio clock. */
   private next = { index: 0, round: 0 };
 
@@ -51,6 +57,8 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     private strokes: PlayedStroke[],
     public duration: number,
     private onEnded: () => void,
+    /** Called with the times played with these limbs, and if one has joined. */
+    private onPlays?: (plays: number, joined?: Limb) => void,
   ) {
     this.master = this.context.createGain();
     this.master.connect(this.context.destination);
@@ -141,6 +149,22 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     }
   }
 
+  /** Plays only some limbs, and adds the next just as the loop comes round. */
+  setLimbPlan(plan: LimbPlan | undefined): void {
+    if (isEqual(plan?.limbs, this.limbPlan?.limbs)) {
+      // What is on its way is right already, so the music isn't touched.
+      this.limbPlan = plan;
+      this.earlierPlays = -this.now().round;
+    } else {
+      this.rebase(() => {
+        this.limbPlan = plan;
+        this.earlierPlays = 0;
+      });
+    }
+
+    this.tellPlays();
+  }
+
   setMasterVolume(volume: number): void {
     this.master.gain.setValueAtTime(volume, this.context.currentTime);
   }
@@ -155,7 +179,7 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
 
   stop(): void {
     // What it had built up to is where it carries on from.
-    this.baseSpeed = this.playbackSpeed;
+    this.keepRounds();
     clearInterval(this.timer);
     this.timer = undefined;
     this.silence(true);
@@ -217,10 +241,59 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
     const position = this.currentTime;
     const startAt = Math.max(this.startedAt, this.heardAt());
 
-    this.baseSpeed = this.playbackSpeed;
+    this.keepRounds();
     change();
     this.silence();
     this.begin(position, startAt);
+  }
+
+  /** As the rounds are about to be counted from the start again. */
+  private keepRounds(): void {
+    const { round } = this.now();
+
+    this.baseSpeed = this.speedOfRound(round);
+    this.earlierPlays += round;
+  }
+
+  private tellPlays(joined?: Limb): void {
+    const plays = this.earlierPlays + this.now().round;
+
+    if (joined || plays !== this.toldPlays) {
+      this.toldPlays = plays;
+      this.onPlays?.(plays, joined);
+    }
+  }
+
+  private hasNextJoined(round: number): boolean {
+    return (
+      this.limbPlan?.next !== undefined &&
+      this.earlierPlays + round >= this.limbPlan.plays
+    );
+  }
+
+  private isHeard({ limb }: PlayedStroke, round: number): boolean {
+    return (
+      !this.limbPlan ||
+      !limb ||
+      this.limbPlan.limbs.includes(limb) ||
+      (limb === this.limbPlan.next && this.hasNextJoined(round))
+    );
+  }
+
+  private followLimbPlan(): void {
+    const joined = this.limbPlan?.next;
+
+    if (!this.limbPlan || !joined || !this.hasNextJoined(this.now().round)) {
+      this.tellPlays();
+
+      return;
+    }
+
+    const limbs = [...this.limbPlan.limbs, joined];
+
+    this.limbPlan = { limbs, plays: 0 };
+    this.earlierPlays = -this.now().round;
+    this.tellPlays(joined);
   }
 
   private get activeLoop(): LoopWindow | undefined {
@@ -319,6 +392,8 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
       return;
     }
 
+    this.followLimbPlan();
+
     const horizon = this.context.currentTime + LOOKAHEAD_SECONDS;
 
     for (
@@ -326,7 +401,10 @@ export class ExercisePlayer implements SpeedControllableAudioPlayer {
       stroke && stroke.at <= horizon;
       stroke = this.nextStroke()
     ) {
-      this.play(stroke, stroke.at);
+      if (this.isHeard(stroke, this.next.round)) {
+        this.play(stroke, stroke.at);
+      }
+
       this.next.index += 1;
     }
 

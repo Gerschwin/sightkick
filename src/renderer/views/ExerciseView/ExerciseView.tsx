@@ -65,11 +65,13 @@ import { MODE_POLICIES } from '../../modes';
 import { TrackConfig } from '../../services/audio-player';
 import { DRUM_SOUNDS_TRACK } from '../../services/exercise-player';
 import { isScrollingLayout, PracticeRange } from '../../types';
+import { LimbControls } from './LimbControls';
 import { RudimentProgress } from './RudimentProgress';
 import { SpeedControls } from './SpeedControls';
 import { StartingHand } from './StartingHand';
 import { TimerControls } from './TimerControls';
 import { useExerciseMusic } from './useExerciseMusic';
+import { useLimbs } from './useLimbs';
 
 // The player makes its own sound, but the engine waits for something to play.
 const TRACKS: TrackConfig[] = [{ name: DRUM_SOUNDS_TRACK, urls: [] }];
@@ -163,11 +165,13 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     () => bpmRef.current / exercise.bpm,
     [bpmRef, exercise],
   );
+  const limbs = useLimbs(exercise);
   const { fileData, extras, strokes, createPlayer } = useExerciseMusic(
     exercise,
     written,
     isScrolling,
     initialSpeed,
+    limbs,
   );
   const { chart, parsedMidi, renderData, sticking, vexflowContainerRef } =
     useSheetMusic({
@@ -241,6 +245,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
     isPlaying,
     playbackSpeed,
     round,
+    isWhole: limbs.isWhole,
   });
   // Without the bars drawn only to show what comes round next.
   const ownBars = useMemo(
@@ -538,6 +543,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
       >
         {isRudiment && (
           <StartingHand hand={startingHand} onChange={setStartingHand} />
+        )}
+        {limbs.all.length > 0 && (
+          <LimbControls limbs={limbs} isPlaying={isPlaying} />
         )}
         <TimerControls
           settings={timer.settings}

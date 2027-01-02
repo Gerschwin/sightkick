@@ -12,6 +12,7 @@ import {
   swapHands,
 } from './chart';
 import { EXERCISES, findExercise } from './exercises';
+import { limbOf, limbsIn } from './limbs';
 import { lockedBehind, rudimentAfter, RUDIMENTS } from './rudiments';
 import { EXERCISE_DRUMS, Exercise } from './types';
 
@@ -159,5 +160,35 @@ describe('exercises', () => {
     ).toBeUndefined();
     expect(lockedBehind(third.id, { [third.id]: {} })).toBeUndefined();
     expect(lockedBehind('basic-rock', {})).toBeUndefined();
+  });
+});
+
+describe('limbs', () => {
+  it('come in the order to add them, if they have something to play', () => {
+    expect(limbsIn(exercise('basic-rock'))).toEqual([
+      'rightHand',
+      'leftHand',
+      'kick',
+    ]);
+    expect(limbsIn(exercise('singles-around-the-kit'))).toEqual([
+      'rightHand',
+      'leftHand',
+    ]);
+  });
+
+  it('keep every bar, even when one has nothing for them', () => {
+    const fill = exercise('sixteenths-down-the-kit');
+    const kicks = exerciseStrokes(fill.bars).filter(
+      (stroke) => limbOf(stroke) === 'kick',
+    );
+    const chart = parseChartFile(
+      exerciseChart(fill, kicks, fill.bars.length),
+      'chart',
+      { pro_drums: true },
+    );
+    const { measures } = new ChartParser(chart, false, 'expert', true);
+
+    expect(measures).toHaveLength(4);
+    expect(measures[3].notes.every(({ isRest }) => isRest)).toBe(true);
   });
 });

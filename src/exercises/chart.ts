@@ -186,10 +186,14 @@ export function completeMeasures(
   addGraceNotes(measures, strokes);
 }
 
-/** The exercise as a chart file, to be read and drawn as a song would be. */
+/**
+ * The exercise as a chart file, to be read and drawn as a song would be. A chart
+ * ends with its last note, unless it says how many bars there are.
+ */
 export function exerciseChart(
   { name, bpm }: Pick<Exercise, 'name' | 'bpm'>,
   strokes: ExerciseStroke[],
+  barCount?: number,
 ): Uint8Array {
   const notes = withoutSharedLanes(strokes).flatMap(
     ({ tick, drum, isAccent, isGhost }) => {
@@ -217,6 +221,8 @@ export function exerciseChart(
       '{',
       '  0 = TS 4',
       `  0 = B ${bpm * 1000}`,
+      // Bars go on until the next time signature, whether or not they have notes.
+      ...(barCount ? [`  ${barCount * BAR_TICKS} = TS 4`] : []),
       '}',
       '[Events]',
       '{',

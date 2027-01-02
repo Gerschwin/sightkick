@@ -93,6 +93,8 @@ interface FollowSpeedParams {
   isPlaying: boolean;
   playbackSpeed: number;
   round: number;
+  /** False while only some of it is played, which is no speed to remember. */
+  isWhole?: boolean;
 }
 
 /** Keeps the engine and the speed on show together while it plays. */
@@ -103,13 +105,21 @@ export function useFollowSpeed({
   isPlaying,
   playbackSpeed,
   round,
+  isWhole = true,
 }: FollowSpeedParams) {
-  useEffect(() => {
-    engine?.setSpeedRamp(ramp);
-  }, [engine, ramp]);
+  const playedRound = useRef(round);
 
   useEffect(() => {
-    if (!isPlaying || round === 0) {
+    // There is time to get faster once it is all there.
+    engine?.setSpeedRamp(isWhole ? ramp : undefined);
+  }, [engine, ramp, isWhole]);
+
+  useEffect(() => {
+    const isNew = round !== playedRound.current;
+
+    playedRound.current = round;
+
+    if (!isPlaying || round === 0 || !isWhole || !isNew) {
       return;
     }
 
@@ -123,6 +133,7 @@ export function useFollowSpeed({
   }, [
     isPlaying,
     round,
+    isWhole,
     playbackSpeed,
     exercise,
     bpmRef,

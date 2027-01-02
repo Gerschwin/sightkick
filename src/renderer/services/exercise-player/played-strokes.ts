@@ -2,6 +2,7 @@ import {
   BAR_TICKS,
   ExerciseBar,
   exerciseStrokes,
+  limbOf,
   RESOLUTION,
 } from '../../../exercises';
 import { PlayedStroke } from './types';
@@ -16,6 +17,7 @@ export function playedStrokes(
   return {
     strokes: exerciseStrokes(bars).map(({ tick, ...stroke }) => ({
       ...stroke,
+      limb: limbOf(stroke),
       time: tick * secondsPerTick,
     })),
     duration: bars.length * BAR_TICKS * secondsPerTick,

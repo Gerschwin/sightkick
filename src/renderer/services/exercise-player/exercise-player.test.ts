@@ -52,6 +52,91 @@ describe('ExercisePlayer', () => {
     vi.unstubAllGlobals();
   });
 
+  describe('with only some limbs', () => {
+    const LIMBED = [
+      stroke(0, { limb: 'rightHand' }),
+      stroke(0, { limb: 'kick' }),
+      stroke(2, { limb: 'rightHand' }),
+    ];
+    const onPlays = vi.fn();
+    const makeLimbed = () => {
+      const player = new ExercisePlayer(LIMBED, 4, onEnded, onPlays);
+
+      player.setLoop({ start: 0, end: 4 });
+      onPlays.mockClear();
+
+      return player;
+    };
+
+    it('leaves the others out', () => {
+      const player = makeLimbed();
+
+      player.setLimbPlan({ limbs: ['rightHand'], plays: 2 });
+      player.start(0);
+      runTo(9);
+
+      expectTimes([0, 2, 4, 6, 8]);
+    });
+
+    it('brings the next one in on the first beat, and says so', () => {
+      const player = makeLimbed();
+
+      player.setLimbPlan({ limbs: ['rightHand'], next: 'kick', plays: 2 });
+      player.start(0);
+      runTo(7.9);
+
+      expect(onPlays.mock.calls).toEqual([[1, undefined]]);
+
+      runTo(9);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, 'kick');
+      expectTimes([0, 2, 4, 6, 8, 8]);
+      // The music itself carries on, so nothing is heard twice.
+      player.setLimbPlan({ limbs: ['rightHand', 'kick'], plays: 2 });
+      runTo(13);
+
+      expectTimes([0, 2, 4, 6, 8, 8, 10, 12, 12]);
+    });
+
+    it('counts from when other limbs are picked', () => {
+      const player = makeLimbed();
+
+      player.setLimbPlan({ limbs: ['kick'], plays: 2 });
+      player.start(0);
+      runTo(9);
+      player.setLimbPlan({ limbs: ['rightHand'], next: 'kick', plays: 1 });
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, undefined);
+
+      runTo(11.9);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, undefined);
+
+      runTo(12.5);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, 'kick');
+    });
+
+    it('keeps count through a pause and a change of speed', () => {
+      const player = makeLimbed();
+
+      player.setLimbPlan({ limbs: ['rightHand'], next: 'kick', plays: 3 });
+      player.start(0);
+      runTo(5);
+      player.stop();
+      player.start(0);
+      runTo(6);
+      player.setPlaybackSpeed(2);
+      runTo(8);
+
+      expect(onPlays).toHaveBeenLastCalledWith(2, undefined);
+
+      runTo(10);
+
+      expect(onPlays).toHaveBeenLastCalledWith(0, 'kick');
+    });
+  });
+
   it('changes what it plays without losing its place', () => {
     const player = make();
 
