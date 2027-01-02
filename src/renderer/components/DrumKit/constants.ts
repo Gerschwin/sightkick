@@ -11,108 +11,125 @@ export interface KitPiece {
   ry: number;
   /** How deep the shell is. Cymbals have none. */
   depth?: number;
+  /** How far a cymbal leans, in degrees. */
+  tilt?: number;
+  /** The legs or stand that hold it up. */
+  stand?: string;
+  labelX?: number;
   labelY: number;
 }
 
-export const KIT_WIDTH = 520;
+export const KIT_WIDTH = 540;
 
-export const KIT_HEIGHT = 250;
+export const KIT_HEIGHT = 334;
 
-/** Seen from the drummer's stool, back to front. */
+/** Looking down from the drummer's stool, back to front. */
 export const KIT_PIECES: KitPiece[] = [
   {
     id: 'kick',
     element: 'kick',
     label: 'Kick',
-    x: 258,
-    y: 142,
-    rx: 46,
+    x: 272,
+    y: 226,
+    rx: 66,
     ry: 46,
-    labelY: 166,
+    labelX: 314,
+    labelY: 250,
   },
   {
     id: 'tom1',
     element: 'tom1',
     label: 'Tom 1',
-    x: 212,
-    y: 80,
-    rx: 40,
-    ry: 19,
-    depth: 26,
-    labelY: 118,
+    x: 222,
+    y: 104,
+    rx: 38,
+    ry: 31,
+    depth: 28,
+    stand: 'M264 140v20M254 140h20',
+    labelY: 149,
   },
   {
     id: 'tom2',
     element: 'tom2',
     label: 'Tom 2',
-    x: 304,
-    y: 80,
-    rx: 40,
-    ry: 19,
-    depth: 26,
-    labelY: 118,
-  },
-  {
-    id: 'snare',
-    element: 'snare',
-    label: 'Snare',
-    x: 158,
-    y: 150,
-    rx: 50,
-    ry: 22,
-    depth: 24,
-    labelY: 188,
+    x: 306,
+    y: 101,
+    rx: 42,
+    ry: 34,
+    depth: 32,
+    labelY: 152,
   },
   {
     id: 'tom3',
     element: 'tom3',
     label: 'Tom 3',
-    x: 374,
-    y: 148,
-    rx: 54,
-    ry: 24,
-    depth: 40,
-    labelY: 196,
+    x: 428,
+    y: 212,
+    rx: 56,
+    ry: 39,
+    depth: 58,
+    stand: 'M386 292l-6 26M470 292l6 26',
+    labelY: 288,
+  },
+  {
+    id: 'snare',
+    element: 'snare',
+    label: 'Snare',
+    x: 200,
+    y: 196,
+    rx: 52,
+    ry: 37,
+    depth: 26,
+    stand: 'M200 252v34l-22 18M200 286l20 20',
+    labelY: 250,
   },
   {
     id: 'hihat',
     element: 'hihat',
     label: 'Hi-Hat',
-    x: 62,
-    y: 116,
-    rx: 48,
-    ry: 14,
-    labelY: 146,
+    x: 76,
+    y: 132,
+    rx: 54,
+    ry: 38,
+    tilt: 3,
+    stand: 'M78 170l14 98l-34 30M92 268l30 28',
+    labelY: 161,
   },
   {
     id: 'crash',
     element: 'crash',
     label: 'Crash',
-    x: 112,
-    y: 36,
-    rx: 56,
-    ry: 15,
-    labelY: 67,
+    x: 142,
+    y: 50,
+    rx: 62,
+    ry: 40,
+    tilt: 8,
+    stand: 'M146 88l22 148l-22 30M168 236l20 24',
+    labelY: 80,
   },
   {
     id: 'crash2',
     element: 'crash',
     label: 'Crash',
-    x: 302,
-    y: 28,
-    rx: 52,
-    ry: 14,
-    labelY: 56,
+    x: 328,
+    y: 39,
+    rx: 56,
+    ry: 34,
+    tilt: -4,
+    stand: 'M332 70l22 150',
+    labelY: 64,
   },
   {
     id: 'ride',
     element: 'ride',
     label: 'Ride',
-    x: 432,
-    y: 58,
-    rx: 62,
-    ry: 17,
-    labelY: 91,
+    x: 456,
+    y: 92,
+    rx: 68,
+    ry: 45,
+    tilt: -5,
+    stand: 'M452 134l-12 66',
+    labelY: 127,
   },
 ];
 
@@ -143,14 +160,11 @@ export function pieceIdOf(stroke: Stroke): string {
   return stroke.isSecondCrash ? SECOND_CRASH_ID : stroke.element;
 }
 
-/** Where each hand is held, which the butt of its stick points back to. */
+/** Where the drummer's hands come from, so which way each stick points. */
 export const HAND_HOME: Record<Hand, { x: number; y: number }> = {
-  left: { x: 190, y: 262 },
-  right: { x: 322, y: 262 },
+  left: { x: 140, y: 350 },
+  right: { x: 318, y: 350 },
 };
 
-/** Where each stick rests before its first stroke. */
-export const REST_TIP: Record<Hand, { x: number; y: number }> = {
-  left: { x: 170, y: 140 },
-  right: { x: 345, y: 140 },
-};
+/** Where both sticks wait when there is nothing to play. */
+export const REST_PIECE_ID = 'snare';
