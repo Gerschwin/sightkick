@@ -5,12 +5,9 @@ import {
   faDrum,
   faFolder,
 } from '@fortawesome/free-solid-svg-icons';
-import { faDiscord } from '@fortawesome/free-brands-svg-icons';
 import { StemToolsPanel } from '../../context/StemToolsContext';
 import { useApp } from '../../context/AppContext';
 import { Tooltip } from '../Tooltip';
-import { SupportButton } from '../SupportButton/SupportButton';
-import { DISCORD_URL } from './constants';
 
 interface Props {
   scanPercent?: number;
@@ -81,22 +78,10 @@ export function SongListSettings({
         </Button>
       </Tooltip>
 
-      <Divider />
+      {/* Gone when there is nothing under it. */}
+      <Divider className="last:hidden!" />
 
       <StemToolsPanel />
-
-      <Divider />
-
-      <Tooltip title="Join the community" placement="bottom">
-        <Button
-          icon={<FontAwesomeIcon icon={faDiscord} />}
-          onClick={() => window.open(DISCORD_URL)}
-        >
-          Discord
-        </Button>
-      </Tooltip>
-
-      <SupportButton />
     </>
   );
 }

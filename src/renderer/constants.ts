@@ -110,9 +110,9 @@ export const PAD_ELEMENTS: MappingElement[] = KIT_ELEMENT_LIST.flatMap(
         {
           ...element,
           value: 'snarerim',
-          displayName: 'Snare Rim (optional)',
+          displayName: 'Snare Rim',
           icon: faCircleRegular,
-          hint: 'Counts as the snare too. Once set, cross-sticks have to be hit here.',
+          hint: 'Optional, and counts as the snare too. Once set, cross-sticks have to be hit here.',
         },
       ];
     }
