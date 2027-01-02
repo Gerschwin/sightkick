@@ -1,6 +1,6 @@
 import { MidiEvent, writeMidi } from 'midi-file';
 import { describe, expect, it } from 'vitest';
-import { buildSticking, readHandHints } from './sticking';
+import { buildSticking, readHandHints, readHatOpenings } from './sticking';
 import { Measure, Note, ParsedChart } from './types';
 
 const CHART = {
@@ -22,11 +22,14 @@ function hands(notes: Note[], hints?: ReturnType<typeof readHandHints>) {
   );
 }
 
-function midi(track: string, notes: [tick: number, note: number][]) {
+function midi(
+  track: string,
+  notes: [tick: number, note: number, velocity?: number][],
+) {
   let last = 0;
   const events: MidiEvent[] = [
     { deltaTime: 0, type: 'trackName', text: track, meta: true },
-    ...notes.map(([tick, noteNumber]): MidiEvent => {
+    ...notes.map(([tick, noteNumber, velocity = 100]): MidiEvent => {
       const deltaTime = tick - last;
 
       last = tick;
@@ -36,7 +39,7 @@ function midi(track: string, notes: [tick: number, note: number][]) {
         type: 'noteOn',
         channel: 0,
         noteNumber,
-        velocity: 100,
+        velocity,
       };
     }),
     { deltaTime: 0, type: 'endOfTrack', meta: true },
@@ -71,6 +74,40 @@ describe('readHandHints', () => {
   });
 });
 
+describe('readHatOpenings', () => {
+  const file = midi('PART DRUMS', [
+    [240, 25],
+    [240, 31],
+    [480, 25, 0],
+    [960, 25],
+    [960, 25, 0],
+    [1200, 25],
+    [1440, 25, 0],
+  ]);
+
+  it('reads when the foot is off the pedal', () => {
+    expect(readHatOpenings(file)).toEqual([
+      { start: 240, end: 480 },
+      { start: 1200, end: 1440 },
+    ]);
+    expect(readHatOpenings(new Uint8Array([1, 2, 3]))).toEqual([]);
+  });
+
+  it('is kept in seconds, and left out of charts that never say', () => {
+    const notes = [hit(0, 'c/5')];
+
+    expect(
+      buildSticking(
+        [{ notes } as Measure],
+        CHART,
+        [],
+        [{ start: 480, end: 960 }],
+      ).hatOpenings,
+    ).toEqual([{ start: expect.closeTo(0.5), end: expect.closeTo(1) }]);
+    expect(play(notes)).not.toHaveProperty('hatOpenings');
+  });
+});
+
 describe('buildSticking', () => {
   it('follows the hands in the chart, even if unusual', () => {
     const { strokes, isGuess } = play(
@@ -97,6 +134,23 @@ describe('buildSticking', () => {
         ],
       ),
     ).toEqual(['ride:right', 'snare:left']);
+  });
+
+  it('keeps hands uncrossed when the drummer is one tom along', () => {
+    const notes = [hit(0, 'e/5', 'd/5')];
+    const played = (...animations: number[]) =>
+      hands(
+        notes,
+        readHandHints(
+          midi(
+            'PART DRUMS',
+            animations.map((note) => [0, note]),
+          ),
+        ),
+      ).sort();
+
+    expect(played(48, 51)).toEqual(['tom1:left', 'tom2:right']);
+    expect(played(47, 48)).toEqual(['tom1:right', 'tom2:left']);
   });
 
   it('tells two crashes apart, but only in charts that use both', () => {

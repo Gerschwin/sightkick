@@ -1,5 +1,5 @@
 import { clamp } from 'es-toolkit';
-import { Hand, Stroke } from '../../../chart-parser/sticking';
+import { Hand, HatOpening, Stroke } from '../../../chart-parser/sticking';
 import { lowerBound } from '../../helpers';
 import { HAND_HOME, PIECE_BY_ID, pieceIdOf, REST_PIECE_ID } from './constants';
 
@@ -37,6 +37,7 @@ const IDLE_FROM_SECONDS = 0.7;
 const IDLE_FADE_SECONDS = 0.4;
 const PEDAL_DOWN_SECONDS = 0.07;
 const PEDAL_UP_SECONDS = 0.14;
+const HAT_MOVE_SECONDS = 0.07;
 const smooth = (value: number) => {
   const x = clamp(value, 0, 1);
 
@@ -165,4 +166,17 @@ export function pedalPress(kicks: Stroke[], time: number): number {
       next ? 1 - (next.time - time) / PEDAL_DOWN_SECONDS : 0,
     ),
   );
+}
+
+/** How open the hi-hat is, from 0 to 1. It is shut by the end of each. */
+export function hatOpenness(openings: HatOpening[], time: number): number {
+  const index = lowerBound(
+    openings.length,
+    (candidate) => openings[candidate].start > time,
+  );
+  const last = openings[index - 1] as HatOpening | undefined;
+
+  return last
+    ? smooth(Math.min(time - last.start, last.end - time) / HAT_MOVE_SECONDS)
+    : 0;
 }

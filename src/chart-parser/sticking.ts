@@ -24,6 +24,14 @@ export interface Sticking {
   /** True when the chart doesn't say which hand plays, so it is a guess. */
   isGuess: boolean;
   hasTwoCrashes: boolean;
+  /** When the left foot is off the hi-hat pedal, if the chart says. */
+  hatOpenings?: HatOpening[];
+}
+
+/** In seconds, or ticks where it says so. */
+export interface HatOpening {
+  start: number;
+  end: number;
 }
 
 export interface HandHint {
@@ -59,6 +67,7 @@ const ANIMATIONS: Record<number, [element: string, hand: Hand]> = {
   50: ['tom3', 'left'],
   51: ['tom3', 'right'],
 };
+const HAT_PEDAL_UP = 25;
 // The notes themselves only have one crash, but the drummer may use two.
 const SECOND_CRASH = new Set([38, 39, 44, 45]);
 
@@ -73,13 +82,20 @@ export const LEFT_TO_RIGHT = [
   'tom3',
 ];
 
+const TOMS = ['tom1', 'tom2', 'tom3'];
 // Written notes are tidied onto a grid, so they can sit slightly off the chart.
 const MATCH_BEATS = 1 / 12;
 // Closer than this, one hand can't comfortably play both.
 const FAST_SECONDS = 0.13;
 
-/** Which hand plays what, from charts that animate a drummer. */
-export function readHandHints(file: Uint8Array): HandHint[] {
+interface DrummerEvent {
+  tick: number;
+  noteNumber: number;
+  isOn: boolean;
+}
+
+/** The notes of the drum track, in order. */
+function readDrummer(file: Uint8Array): DrummerEvent[] {
   try {
     const track = parseMidi(file).tracks.find((events) =>
       events.some(
@@ -91,29 +107,57 @@ export function readHandHints(file: Uint8Array): HandHint[] {
     return (track ?? []).flatMap((event) => {
       tick += event.deltaTime;
 
-      const noteNumber =
-        event.type === 'noteOn' && event.velocity > 0 ? event.noteNumber : -1;
-      const animation = ANIMATIONS[noteNumber] as
-        | (typeof ANIMATIONS)[number]
-        | undefined;
-
-      return animation
+      return event.type === 'noteOn' || event.type === 'noteOff'
         ? [
             {
               tick,
-              element: animation[0],
-              hand: animation[1],
-              ...(SECOND_CRASH.has(noteNumber) && {
-                isSecondCrash: true,
-              }),
+              noteNumber: event.noteNumber,
+              isOn: event.type === 'noteOn' && event.velocity > 0,
             },
           ]
         : [];
     });
   } catch {
-    // The hands are an extra: a file this can't read may still be playable.
+    // The drummer is an extra: a file this can't read may still be playable.
     return [];
   }
+}
+
+/** Which hand plays what, from charts that animate a drummer. */
+export function readHandHints(file: Uint8Array): HandHint[] {
+  return readDrummer(file).flatMap(({ tick, noteNumber, isOn }) => {
+    const animation = ANIMATIONS[noteNumber] as
+      | (typeof ANIMATIONS)[number]
+      | undefined;
+
+    return isOn && animation
+      ? [
+          {
+            tick,
+            element: animation[0],
+            hand: animation[1],
+            ...(SECOND_CRASH.has(noteNumber) && { isSecondCrash: true }),
+          },
+        ]
+      : [];
+  });
+}
+
+/** When the hi-hat is held open, in ticks. It is closed the rest of the time. */
+export function readHatOpenings(file: Uint8Array): HatOpening[] {
+  let start: number | undefined;
+
+  return readDrummer(file)
+    .filter(({ noteNumber }) => noteNumber === HAT_PEDAL_UP)
+    .flatMap(({ tick, isOn }) => {
+      const opened = start;
+
+      start = isOn ? start ?? tick : undefined;
+
+      return !isOn && opened !== undefined && tick > opened
+        ? [{ start: opened, end: tick }]
+        : [];
+    });
 }
 
 export const otherHand = (hand: Hand): Hand =>
@@ -164,6 +208,22 @@ function hintedHands(elements: string[], hints: HandHint[]): Map<string, Hand> {
     return !matches;
   });
 
+  // The drummer is often animated one tom along from the notes. Going by only
+  // one of the two would cross the hands.
+  if (
+    elements.length === 2 &&
+    elements.every((element) => TOMS.includes(element)) &&
+    hands.size < 2 &&
+    new Set(hints.map(({ hand }) => hand)).size === 2
+  ) {
+    const [left, right] = TOMS.filter((tom) => elements.includes(tom));
+
+    return new Map([
+      [left, 'left'],
+      [right, 'right'],
+    ]);
+  }
+
   elements
     .filter((element) => !hands.has(element))
     .forEach((element) => {
@@ -202,7 +262,10 @@ export function buildSticking(
   measures: Measure[],
   chart: Pick<ParsedChart, 'resolution' | 'tempos'>,
   hints: HandHint[] = [],
+  hatOpenings: HatOpening[] = [],
 ): Sticking {
+  const toSeconds = (tick: number) =>
+    ticksToSeconds(tick, chart.resolution, chart.tempos);
   const tolerance = chart.resolution * MATCH_BEATS;
   let firstHint = 0;
   let previous: { hand: Hand; time: number } | undefined;
@@ -210,7 +273,7 @@ export function buildSticking(
     .flatMap(({ notes }) => notes)
     .filter((note) => !note.isRest)
     .flatMap((note): Stroke[] => {
-      const time = ticksToSeconds(note.tick, chart.resolution, chart.tempos);
+      const time = toSeconds(note.tick);
       const elements = [
         ...new Set(
           note.notes.flatMap((key) =>
@@ -274,5 +337,14 @@ export function buildSticking(
       }));
     });
 
-  return { ...tellCrashesApart(strokes), isGuess: hints.length === 0 };
+  return {
+    ...tellCrashesApart(strokes),
+    isGuess: hints.length === 0,
+    ...(hatOpenings.length > 0 && {
+      hatOpenings: hatOpenings.map(({ start, end }) => ({
+        start: toSeconds(start),
+        end: toSeconds(end),
+      })),
+    }),
+  };
 }

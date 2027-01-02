@@ -16,6 +16,7 @@ import {
   buildSticking,
   HandHint,
   readHandHints,
+  readHatOpenings,
   Sticking,
 } from '../../chart-parser/sticking';
 import { ticksToSeconds } from '../../chart-parser/timing';
@@ -124,6 +125,9 @@ export function useSheetMusic({
               (fileData && format === 'mid'
                 ? readHandHints(new Uint8Array(fileData))
                 : []),
+            fileData && format === 'mid' && !extras?.handHints
+              ? readHatOpenings(new Uint8Array(fileData))
+              : [],
           )
         : undefined,
     [needsSticking, layout, chart, parsedMidi, fileData, format, extras],

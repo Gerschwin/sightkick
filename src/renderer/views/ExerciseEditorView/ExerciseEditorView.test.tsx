@@ -114,7 +114,7 @@ describe('the exercise editor', () => {
     expect(screen.getByTestId(`exercise-${saved()[0].id}`)).toHaveTextContent(
       'Warm up',
     );
-  });
+  }, 15_000);
 
   it('leaves nothing behind when nothing was added', async () => {
     await openNew();

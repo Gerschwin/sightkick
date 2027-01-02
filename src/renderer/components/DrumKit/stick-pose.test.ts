@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Stroke } from '../../../chart-parser/sticking';
-import { pedalPress, stickPose, strikePoint } from './stick-pose';
+import { hatOpenness, pedalPress, stickPose, strikePoint } from './stick-pose';
 
 function stroke(time: number, element: string): Stroke {
   return { time, element, hand: 'right', isAccent: false, isGhost: false };
@@ -89,5 +89,16 @@ describe('pedalPress', () => {
     expect(pedalPress(kicks, 1.5)).toBe(0);
     expect(pedalPress(kicks, 1.97)).toBeGreaterThan(0.3);
     expect(pedalPress([], 1)).toBe(0);
+  });
+});
+
+describe('hatOpenness', () => {
+  it('opens for as long as the chart says, and is shut by the end', () => {
+    const openings = [{ start: 1, end: 1.25 }];
+
+    expect(hatOpenness(openings, 0.9)).toBe(0);
+    expect(hatOpenness(openings, 1.12)).toBe(1);
+    expect(hatOpenness(openings, 1.25)).toBe(0);
+    expect(hatOpenness(openings, 2)).toBe(0);
   });
 });

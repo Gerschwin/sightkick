@@ -88,3 +88,36 @@ describe('DrumKit crashes', () => {
     ]);
   });
 });
+
+describe('DrumKit hi-hat pedal', () => {
+  it('only moves in charts that say when', () => {
+    const show = (hatOpenings?: { start: number; end: number }[]) =>
+      render(
+        <DrumKit
+          engine={
+            {
+              timeStore: { get: () => 1.12, subscribe: () => () => {} },
+              displayLead: 0,
+            } as unknown as Engine
+          }
+          sticking={{
+            strokes: [],
+            hasTwoCrashes: false,
+            isGuess: false,
+            hatOpenings,
+          }}
+          delaySeconds={0}
+          mapping={{}}
+        />,
+      );
+    const { unmount } = show();
+
+    expect(screen.queryByTestId('hat-pedal-down')).toBeNull();
+    unmount();
+    show([{ start: 1, end: 1.25 }]);
+    expect(screen.getByTestId('hat-pedal-down')).toHaveAttribute(
+      'opacity',
+      '0.00',
+    );
+  });
+});

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useId, useMemo, useRef } from 'react';
+import { ReactNode, Ref, useEffect, useId, useMemo, useRef } from 'react';
 import { minBy } from 'es-toolkit';
 import { Hand, Sticking } from '../../../chart-parser/sticking';
 import { InputMapping } from '../../../types';
@@ -16,6 +16,7 @@ import {
 } from './constants';
 import { strokesByHand } from './hand-strokes';
 import {
+  hatOpenness,
   nextStrokeIndex,
   pedalPress,
   Point,
@@ -38,6 +39,7 @@ const HIT_FLASH_MS = 220;
 const RING_MS = 280;
 const SWAY_MS = 700;
 const BEATER_TRAVEL = 22;
+const HAT_LIFT = 9;
 // In line with the middle of the kick drum.
 const PEDAL = { x: PIECE_BY_ID.get('kick')!.x - 10, y: 292, beaterY: 278 };
 
@@ -87,7 +89,16 @@ function Stand({ piece }: { piece: KitPiece }) {
 }
 
 /** One drum or cymbal, with what lights it up lying on its surface. */
-function Piece({ piece, children }: { piece: KitPiece; children: ReactNode }) {
+function Piece({
+  piece,
+  topRef,
+  children,
+}: {
+  piece: KitPiece;
+  /** The part of a hi-hat that the pedal moves. */
+  topRef?: Ref<SVGGElement>;
+  children: ReactNode;
+}) {
   const gradientId = useId();
   const { element, x, y, rx, ry, depth = 0 } = piece;
   const color = `var(--color-${element})`;
@@ -117,24 +128,32 @@ function Piece({ piece, children }: { piece: KitPiece; children: ReactNode }) {
             strokeOpacity={0.6}
           />
         )}
-        {surface}
-        {children}
-        <path
-          d={`M${x - rx * 0.86} ${y + ry * 0.1}Q${x - rx * 0.75} ${
-            y - ry * 0.72
-          } ${x - rx * 0.08} ${y - ry * 0.86}Z`}
-          fill="none"
-          stroke={color}
-          strokeOpacity={0.45}
-        />
-        <ellipse
-          cx={x}
-          cy={y + 2}
-          rx={rx * 0.3}
-          ry={ry * 0.32}
-          fill={shade(color, 45)}
-        />
-        <ellipse cx={x} cy={y - 1} rx={rx * 0.24} ry={ry * 0.26} fill={color} />
+        <g ref={topRef}>
+          {surface}
+          {children}
+          <path
+            d={`M${x - rx * 0.86} ${y + ry * 0.1}Q${x - rx * 0.75} ${
+              y - ry * 0.72
+            } ${x - rx * 0.08} ${y - ry * 0.86}Z`}
+            fill="none"
+            stroke={color}
+            strokeOpacity={0.45}
+          />
+          <ellipse
+            cx={x}
+            cy={y + 2}
+            rx={rx * 0.3}
+            ry={ry * 0.32}
+            fill={shade(color, 45)}
+          />
+          <ellipse
+            cx={x}
+            cy={y - 1}
+            rx={rx * 0.24}
+            ry={ry * 0.26}
+            fill={color}
+          />
+        </g>
       </>
     );
   }
@@ -180,7 +199,9 @@ export function DrumKit({
   const ringRefs = useRef(new Map<string, SVGElement | null>());
   const stickRefs = useRef(new Map<Hand, SVGGElement | null>());
   const beaterRef = useRef<SVGGElement>(null);
-  const { strokes, isGuess, hasTwoCrashes } = sticking;
+  const topHatRef = useRef<SVGGElement>(null);
+  const hatPedalRef = useRef<SVGRectElement>(null);
+  const { strokes, isGuess, hasTwoCrashes, hatOpenings } = sticking;
   const pieces = KIT_PIECES.filter(
     ({ id }) => hasTwoCrashes || id !== SECOND_CRASH_ID,
   );
@@ -228,6 +249,16 @@ export function DrumKit({
         `translate(0 ${(-BEATER_TRAVEL * pedalPress(kicks, time)).toFixed(1)})`,
       );
 
+      if (hatOpenings) {
+        const openness = hatOpenness(hatOpenings, time);
+
+        topHatRef.current?.setAttribute(
+          'transform',
+          `translate(0 ${(-HAT_LIFT * openness).toFixed(1)})`,
+        );
+        hatPedalRef.current?.setAttribute('opacity', (1 - openness).toFixed(2));
+      }
+
       if (
         shown !== undefined &&
         time > shown &&
@@ -260,7 +291,7 @@ export function DrumKit({
     draw();
 
     return engine?.timeStore.subscribe(draw);
-  }, [engine, strokes, byHand, kicks, delaySeconds]);
+  }, [engine, strokes, byHand, kicks, hatOpenings, delaySeconds]);
 
   useEffect(() => {
     const pieceHit = (element: string) => {
@@ -319,6 +350,19 @@ export function DrumKit({
           stroke="var(--color-hihat)"
           strokeWidth={2}
         />
+        {hatOpenings && (
+          // Lit while the foot is down.
+          <rect
+            ref={hatPedalRef}
+            data-testid="hat-pedal-down"
+            x={83}
+            y={286}
+            width={19}
+            height={42}
+            rx={4}
+            fill={shade('var(--color-hihat)', 70)}
+          />
+        )}
         {pieces.map((piece) => (
           <g key={piece.id} data-piece={piece.id}>
             {piece.stand && !isCymbal(piece) && <Stand piece={piece} />}
@@ -329,7 +373,10 @@ export function DrumKit({
                 }}
                 style={{ transformOrigin: `${piece.x}px ${piece.y}px` }}
               >
-                <Piece piece={piece}>
+                <Piece
+                  piece={piece}
+                  topRef={piece.id === 'hihat' ? topHatRef : undefined}
+                >
                   <ellipse
                     ref={(el) => {
                       noteRefs.current.set(piece.id, el);
