@@ -51,6 +51,7 @@ yarn package        # build a macOS app (yarn package:win / package:linux)
 ## Acknowledgements
 
 * [Enchor](https://www.enchor.us/) for the song library
+* [Beat This!](https://github.com/CPJKU/beat_this) by the Institute of Computational Perception at JKU Linz, and [beat-this-rs](https://github.com/danigb/beat-this-rs), for finding the beats in a recording
 * TheNathannator for the [GH/RB specification](https://github.com/TheNathannator/GuitarGame_ChartFormats)
 
 ## License

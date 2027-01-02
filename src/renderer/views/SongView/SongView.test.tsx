@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IpcSaveLineUpPayload } from '../../../types';
+import { findBeats } from '../../services/beat-finder';
 import { installAnimations } from '../../../__tests__/fake-animation';
 import {
   BEAT_SECONDS,
@@ -17,6 +18,8 @@ import {
   makeSong,
   setupSongView,
 } from '../test-support';
+
+vi.mock('../../services/beat-finder', () => ({ findBeats: vi.fn() }));
 
 let animations: ReturnType<typeof installAnimations> | undefined;
 const MULTI_STEM = {
@@ -1445,6 +1448,64 @@ describe('lining a score up with its recording', () => {
     await act(async () => view.clickTestId('line-up-done'));
 
     expect(screen.queryByTestId('line-up-bar')).not.toBeInTheDocument();
+  });
+
+  it('needs only two taps once the beats are found', async () => {
+    vi.mocked(findBeats).mockResolvedValue(
+      Array.from({ length: 40 }, (_, beat) => 1 + beat * 0.6),
+    );
+
+    const view = await open();
+
+    await waitFor(() => expect(screen.getByTestId('line-up')).toBeEnabled());
+    await act(async () => view.clickTestId('line-up'));
+    await act(async () => view.clickTestId('line-up-find'));
+
+    expect(screen.getByTestId('line-up-finder')).toHaveTextContent(
+      'Beats found',
+    );
+
+    await act(async () => view.clickTestId('line-up-play'));
+
+    const startedAt = view.audio.currentTime;
+
+    for (const seconds of [1.04, 3.37]) {
+      view.audio.currentTime = startedAt + seconds;
+      await act(async () => {
+        fireEvent.pointerDown(screen.getByTestId('line-up-tap'));
+      });
+    }
+
+    expect(screen.getByTestId('line-up-finder')).toHaveTextContent(
+      'clear to the end',
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use these beats' }));
+    });
+
+    const [{ lineUp }] = savedLineUp(view);
+
+    expect(lineUp[0].seconds).toBeCloseTo(1);
+    expect(lineUp[lineUp.length - 1]).toEqual({
+      bar: BARS - 1,
+      seconds: expect.closeTo(1 + (BARS - 1) * 2.4),
+    });
+  });
+
+  it('still takes taps when the beats could not be found', async () => {
+    vi.mocked(findBeats).mockRejectedValue(new Error('no memory'));
+
+    const view = await open();
+
+    await waitFor(() => expect(screen.getByTestId('line-up')).toBeEnabled());
+    await act(async () => view.clickTestId('line-up'));
+    await act(async () => view.clickTestId('line-up-find'));
+
+    expect(screen.getByTestId('line-up-finder')).toHaveTextContent(
+      'could not be found',
+    );
+    expect(screen.getByTestId('line-up-play')).toBeEnabled();
   });
 
   it('says so when the timing could not be saved', async () => {

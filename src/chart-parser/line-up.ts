@@ -43,7 +43,7 @@ const mean = (values: number[]) =>
 const rms = (values: number[]) =>
   Math.sqrt(mean(values.map((value) => value * value)));
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
 

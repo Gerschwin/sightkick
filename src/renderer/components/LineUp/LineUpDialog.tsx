@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal } from 'antd';
+import { Button, Modal, Progress } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlay, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { minBy } from 'es-toolkit';
+import {
+  faPlay,
+  faRotateLeft,
+  faWandMagicSparkles,
+} from '@fortawesome/free-solid-svg-icons';
+import {
+  countBars,
+  MIN_BEATS_TO_COUNT,
+  MIN_TAPS_TO_COUNT,
+} from '../../../chart-parser/count-bars';
 import {
   addTap,
   fitTaps,
@@ -16,7 +26,11 @@ import {
   createDefaultPlayer,
   TrackConfig,
 } from '../../services/audio-player';
+import { findBeats } from '../../services/beat-finder';
 import { NumberField } from '../NumberField';
+
+// Enough to get back into the song before the bar that needs tapping.
+const BARS_OF_RUN_UP = 2;
 
 interface Props {
   written: WrittenMusic;
@@ -30,7 +44,10 @@ interface Props {
   onClose: () => void;
 }
 
-/** Plays the recording, and takes a tap on the first beat of every bar. */
+/**
+ * Plays the recording, and takes a tap on the first beat of every bar. With the
+ * beats found, only a couple of bars have to be tapped.
+ */
 export function LineUpDialog({
   written,
   measures,
@@ -44,7 +61,13 @@ export function LineUpDialog({
   const [status, setStatus] = useState<
     'loading' | 'ready' | 'playing' | 'failed'
   >('loading');
-  const [taps, setTaps] = useState<LineUpPoint[]>([]);
+  // The ones from before playing again further on, which stay as they are.
+  const [keptTaps, setKeptTaps] = useState<LineUpPoint[]>([]);
+  const [newTaps, setNewTaps] = useState<LineUpPoint[]>([]);
+  const [finding, setFinding] = useState<AbortController>();
+  const [progress, setProgress] = useState(0);
+  const [beats, setBeats] = useState<number[]>();
+  const [hasFindingFailed, setHasFindingFailed] = useState(false);
   const firstWithNotes = Math.max(
     0,
     measures.findIndex(({ notes }) => notes.some(({ isRest }) => !isRest)),
@@ -52,7 +75,26 @@ export function LineUpDialog({
   const [firstBar, setFirstBar] = useState(firstWithNotes);
   const barSeconds = useMemo(() => writtenBarSeconds(written), [written]);
   const isPlaying = status === 'playing';
-  const lastBar = taps[taps.length - 1]?.bar;
+  const taps = useMemo(() => {
+    const first = newTaps[0]?.bar ?? Infinity;
+    const last = newTaps[newTaps.length - 1]?.bar ?? -Infinity;
+
+    return [
+      ...keptTaps.filter(({ bar }) => bar < first),
+      ...newTaps,
+      ...keptTaps.filter(({ bar }) => bar > last && bar > first),
+    ];
+  }, [keptTaps, newTaps]);
+  const counted = useMemo(
+    () => beats && countBars(beats, taps, written),
+    [beats, taps, written],
+  );
+  const fit = useMemo(
+    () => fitTaps(counted?.bars ?? taps, barSeconds),
+    [counted, taps, barSeconds],
+  );
+  const unsureBar = counted?.unsure[0];
+  const lastBar = newTaps[newTaps.length - 1]?.bar;
 
   useEffect(() => {
     const player = createDefaultPlayer(
@@ -91,9 +133,14 @@ export function LineUpDialog({
     }
 
     const seconds = player.currentTime - calibrationMs / 1000;
+    // Further on, the beats say which bar it is by now.
+    const startBar =
+      keptTaps.length > 0 && counted
+        ? minBy(counted.bars, (point) => Math.abs(point.seconds - seconds))!.bar
+        : firstBar;
 
-    setTaps((previous) => addTap(previous, seconds, firstBar, barSeconds));
-  }, [isPlaying, calibrationMs, firstBar, barSeconds]);
+    setNewTaps((previous) => addTap(previous, seconds, startBar, barSeconds));
+  }, [isPlaying, calibrationMs, firstBar, barSeconds, keptTaps, counted]);
 
   // Pads are only for tapping while this is open, and not for the song behind.
   useEffect(
@@ -134,20 +181,56 @@ export function LineUpDialog({
     };
   }, [isPlaying, tap]);
 
-  const play = () => {
-    playerRef.current?.setMasterVolume(volume);
-    setTaps([]);
-    setStatus('playing');
-    void playerRef.current?.start(0);
+  useEffect(() => () => finding?.abort(), [finding]);
+
+  const startFinding = () => {
+    const controller = new AbortController();
+
+    setProgress(0);
+    setHasFindingFailed(false);
+    setFinding(controller);
+    findBeats(trackData, setProgress, controller.signal)
+      .then((found) => {
+        if (!controller.signal.aborted) {
+          setBeats(found);
+          setFinding(undefined);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setHasFindingFailed(true);
+          setFinding(undefined);
+        }
+      });
   };
-  const fit = fitTaps(taps, barSeconds);
-  const nextBar = lastBar === undefined ? firstBar : lastBar + 1;
+  const play = (from: number, kept: LineUpPoint[]) => {
+    playerRef.current?.setMasterVolume(volume);
+    setKeptTaps(kept);
+    setNewTaps([]);
+    setStatus('playing');
+    void playerRef.current?.start(from);
+  };
+  const runUpTo = (bar: number) => {
+    const from = counted?.bars.filter(
+      (point) => point.bar <= bar - BARS_OF_RUN_UP,
+    );
+
+    play(Math.max(0, from?.[from.length - 1]?.seconds ?? 0), taps);
+  };
+  const nextBar =
+    lastBar === undefined
+      ? keptTaps.length > 0
+        ? undefined
+        : firstBar
+      : lastBar + 1;
+  const tapsNeeded =
+    (beats || finding ? MIN_TAPS_TO_COUNT : MIN_TAPS) - taps.length;
 
   return (
     <Modal
       open
       title="Line up with the recording"
-      okText="Use these taps"
+      okText={counted ? 'Use these beats' : 'Use these taps'}
       okButtonProps={{ disabled: !fit }}
       onOk={() => fit && onDone(fit.points)}
       onCancel={onClose}
@@ -158,6 +241,67 @@ export function LineUpDialog({
           Play the recording, and hit any pad or press Space on the first beat
           of every bar. Missing one is fine. Go on to the end if the band speeds
           up and slows down.
+        </div>
+
+        <div
+          className="rounded-xl border border-divider p-3 flex flex-col gap-2"
+          data-testid="line-up-finder"
+        >
+          {finding && (
+            <>
+              <div>
+                Finding the beats. You can tap the first two bars meanwhile.
+              </div>
+              <Progress
+                percent={Math.round(progress * 100)}
+                aria-label="Finding the beats"
+              />
+            </>
+          )}
+          {!finding && !beats && (
+            <>
+              <div>
+                {hasFindingFailed
+                  ? 'The beats could not be found. You can still tap every bar.'
+                  : 'Or tap just the first two bars, and have the beats found for you. It takes about a minute.'}
+              </div>
+              <Button
+                data-testid="line-up-find"
+                icon={<FontAwesomeIcon icon={faWandMagicSparkles} />}
+                onClick={startFinding}
+              >
+                {hasFindingFailed ? 'Try again' : 'Find the beats'}
+              </Button>
+            </>
+          )}
+          {beats && !counted && (
+            <div>
+              {beats.length < MIN_BEATS_TO_COUNT
+                ? 'There are no clear beats in this recording. You can still tap every bar.'
+                : 'Beats found. Play the recording, and tap the first two bars.'}
+            </div>
+          )}
+          {counted && unsureBar === undefined && (
+            <div>
+              The beats are clear to the end. Use them, and check with the
+              click.
+            </div>
+          )}
+          {counted && unsureBar !== undefined && (
+            <>
+              <div>
+                The beats get unclear around bar {unsureBar + 1}. Play from
+                there, and tap each bar until this says that they are clear.
+              </div>
+              <Button
+                data-testid="line-up-run-up"
+                icon={<FontAwesomeIcon icon={faPlay} />}
+                onClick={() => runUpTo(unsureBar)}
+              >
+                Play from just before bar {unsureBar + 1}
+              </Button>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -171,7 +315,8 @@ export function LineUpDialog({
             value={firstBar + 1}
             onChange={(bar) => {
               setFirstBar(bar - 1);
-              setTaps([]);
+              setKeptTaps([]);
+              setNewTaps([]);
             }}
           />
           {firstBar === firstWithNotes && (
@@ -190,13 +335,13 @@ export function LineUpDialog({
             {isPlaying ? 'Next tap' : 'First tap'}
           </span>
           <span className="text-5xl font-ui" data-testid="line-up-next">
-            Bar {Math.min(nextBar + 1, written.barTicks.length)}
+            {nextBar === undefined
+              ? 'Any bar'
+              : `Bar ${Math.min(nextBar + 1, written.barTicks.length)}`}
           </span>
           <span className="text-text-faint" data-testid="line-up-count">
             {taps.length === 1 ? '1 tap' : `${taps.length} taps`}
-            {taps.length > 0 &&
-              taps.length < MIN_TAPS &&
-              `, ${MIN_TAPS - taps.length} more needed`}
+            {taps.length > 0 && tapsNeeded > 0 && `, ${tapsNeeded} more needed`}
           </span>
         </button>
 
@@ -207,7 +352,7 @@ export function LineUpDialog({
             data-testid="line-up-play"
             loading={status === 'loading'}
             icon={<FontAwesomeIcon icon={isPlaying ? faRotateLeft : faPlay} />}
-            onClick={play}
+            onClick={() => play(0, [])}
           >
             {isPlaying || taps.length > 0
               ? 'Start again from the beginning'

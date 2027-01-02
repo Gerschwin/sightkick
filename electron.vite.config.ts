@@ -11,6 +11,8 @@ export default defineConfig({
   },
   renderer: {
     plugins: [tailwindcss(), react()],
+    // Only a worker uses it, so it would be found late and reload the app.
+    optimizeDeps: { exclude: ['onnxruntime-web'] },
     server: {
       watch: {
         ignored: ['**/*.test.*', '**/*.stories.*'],
