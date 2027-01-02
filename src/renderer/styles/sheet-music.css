@@ -216,6 +216,23 @@
   fill: var(--color-accent-bright);
 }
 
+/*
+ * Keeps a note that pulses from having the whole page drawn again, only its own
+ * row. The padding leaves room for what reaches outside of a row.
+ */
+.sheet-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-rows > div {
+  box-sizing: content-box;
+  flex-shrink: 0;
+  margin: -60px;
+  padding: 60px;
+  contain: paint;
+}
+
 /* Fitting letters to whole pixels changes their size as they move. */
 .sheet-scrolling text {
   text-rendering: geometricPrecision;

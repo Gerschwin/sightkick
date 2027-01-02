@@ -357,7 +357,7 @@ export function SheetMusic({
           <div className="min-w-max relative z-0">
             <div
               ref={vexflowContainerRef}
-              className="min-w-max pointer-events-none **:pointer-events-none"
+              className="sheet-rows min-w-max pointer-events-none **:pointer-events-none"
             />
             {measureHighlights}
             {overlay}
