@@ -475,7 +475,9 @@ describe('drum kit', () => {
         countIn: false,
         showDrumKit: true,
       },
-      keyboard: { kit: { hihat: ['keyboard:KeyH'] } },
+      keyboard: {
+        kit: { hihat: ['keyboard:KeyH'], snare: ['keyboard:KeyS'] },
+      },
     });
     const played = () => animations!.running().map(({ target }) => target);
 

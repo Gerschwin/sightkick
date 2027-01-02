@@ -139,25 +139,43 @@ export const PIECE_BY_ID = new Map(
   KIT_PIECES.map((piece) => [piece.id, piece]),
 );
 
-/** The crash that a pad stands for, if there is only one to tell. */
-export function crashIdOfPad(
-  element: string,
-  mapping: InputMapping,
-  hasTwoCrashes: boolean,
-): string | undefined {
-  if (!hasTwoCrashes) {
-    return 'crash';
-  }
+/**
+ * The pieces that have a pad, as set up in the drum mapping. Without any, a kit
+ * with one of each.
+ */
+export function piecesWithPads(mapping: InputMapping): KitPiece[] {
+  const hasPad = (id: string) => !!mapping[id as keyof InputMapping]?.length;
+  const isSetUp = KIT_PIECES.some(({ id }) => hasPad(id));
 
-  if (element === SECOND_CRASH_ID) {
-    return SECOND_CRASH_ID;
-  }
+  return KIT_PIECES.filter(({ id }) => {
+    if (id === SECOND_CRASH_ID) {
+      return hasPad('crash') && hasPad(id);
+    }
 
-  return mapping.crash2?.length ? 'crash' : undefined;
+    return (
+      !isSetUp || hasPad(id) || (id === 'crash' && hasPad(SECOND_CRASH_ID))
+    );
+  });
 }
 
 export function pieceIdOf(stroke: Stroke): string {
   return stroke.isSecondCrash ? SECOND_CRASH_ID : stroke.element;
+}
+
+/** What there is to play on the pieces shown. One crash does for two. */
+export function strokesOnPieces(
+  strokes: Stroke[],
+  pieces: KitPiece[],
+): Stroke[] {
+  const ids = new Set(pieces.map(({ id }) => id));
+
+  return strokes
+    .map((stroke) =>
+      stroke.isSecondCrash && !ids.has(SECOND_CRASH_ID)
+        ? { ...stroke, isSecondCrash: false }
+        : stroke,
+    )
+    .filter((stroke) => ids.has(pieceIdOf(stroke)));
 }
 
 /** Where the drummer's hands come from, so which way each stick points. */

@@ -4,6 +4,7 @@ import { Stroke } from '../../../chart-parser/sticking';
 import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
 import { Engine } from '../../services/engine';
+import { piecesWithPads, strokesOnPieces } from './constants';
 import { DrumKit } from './DrumKit';
 
 const crash = (time: number, isSecondCrash?: boolean): Stroke => ({
@@ -15,12 +16,7 @@ const crash = (time: number, isSecondCrash?: boolean): Stroke => ({
   isSecondCrash,
 });
 
-function setup(
-  strokes: Stroke[],
-  hasTwoCrashes: boolean,
-  time: number,
-  mapping: InputMapping = { crash: ['midi:49'] },
-) {
+function setup(strokes: Stroke[], mapping: InputMapping) {
   const flashed: (string | undefined)[] = [];
 
   Element.prototype.animate = function animate(this: HTMLElement) {
@@ -40,11 +36,11 @@ function setup(
     <DrumKit
       engine={
         {
-          timeStore: { get: () => time, subscribe: () => () => {} },
+          timeStore: { get: () => 1, subscribe: () => () => {} },
           displayLead: 0,
         } as unknown as Engine
       }
-      sticking={{ strokes, hasTwoCrashes, isGuess: false }}
+      sticking={{ strokes, isGuess: false }}
       delaySeconds={0}
       mapping={mapping}
     />,
@@ -60,32 +56,63 @@ describe('DrumKit crashes', () => {
     Reflect.deleteProperty(Element.prototype, 'animate');
   });
 
-  it('draws one crash unless the chart uses two', () => {
-    expect(setup([crash(1)], false, 1)).toEqual(['kit-hit-crash']);
+  it('draws one crash with one pad for it, whatever the chart uses', () => {
+    const strokes = [crash(1), crash(2, true)];
+
+    expect(setup(strokes, { crash: ['midi:49'] })).toEqual(['kit-hit-crash']);
     expect(screen.queryByTestId('kit-note-crash2')).toBeNull();
   });
 
-  it('rings whichever crash was called for, from any crash pad', () => {
-    const strokes = [crash(1), crash(2, true)];
-
-    expect(setup(strokes, true, 1.9)).toEqual(['kit-hit-crash2']);
-    expect(screen.getByTestId('kit-note-crash')).toBeInTheDocument();
-    expect(screen.getByTestId('kit-note-crash2')).toBeInTheDocument();
-  });
-
-  it('rings the crash that was hit once each has its own pad', () => {
-    const strokes = [crash(1), crash(2, true)];
+  it('draws two with a pad for each, and rings the one that was hit', () => {
     const own = { crash: ['midi:49'], crash2: ['midi:57'] };
     const swapped = { crash: ['midi:57'], crash2: ['midi:49'] };
 
-    expect(setup(strokes, true, 2, own)).toEqual(['kit-hit-crash']);
-    expect(setup(strokes, true, 1, swapped)).toEqual(['kit-hit-crash2']);
+    expect(setup([crash(1)], own)).toEqual(['kit-hit-crash']);
+    expect(setup([crash(1)], swapped)).toEqual(['kit-hit-crash2']);
   });
 
-  it('rings the only crash from the second pad, in charts with one', () => {
-    expect(setup([crash(1)], false, 1, { crash2: ['midi:49'] })).toEqual([
+  it('rings the only crash when its pad is set up as the second', () => {
+    expect(setup([crash(1)], { crash2: ['midi:49'] })).toEqual([
       'kit-hit-crash',
     ]);
+  });
+});
+
+describe('the pieces of the kit', () => {
+  const ids = (mapping: InputMapping) =>
+    piecesWithPads(mapping)
+      .map(({ id }) => id)
+      .sort();
+
+  it('are those in the drum mapping', () => {
+    expect(ids({ snare: ['midi:38'], kick: ['midi:36'], ride: [] })).toEqual([
+      'kick',
+      'snare',
+    ]);
+  });
+
+  it('are one of each when nothing is mapped', () => {
+    expect(ids({})).toEqual([
+      'crash',
+      'hihat',
+      'kick',
+      'ride',
+      'snare',
+      'tom1',
+      'tom2',
+      'tom3',
+    ]);
+  });
+
+  it('leave out what has no pad, and share one crash', () => {
+    const ride = { ...crash(3), element: 'ride' };
+    const played = strokesOnPieces(
+      [crash(1), crash(2, true), ride],
+      piecesWithPads({ crash: ['midi:49'] }),
+    );
+
+    expect(played.map(({ time }) => time)).toEqual([1, 2]);
+    expect(played.some(({ isSecondCrash }) => isSecondCrash)).toBe(false);
   });
 });
 
@@ -102,7 +129,6 @@ describe('DrumKit hi-hat pedal', () => {
           }
           sticking={{
             strokes: [],
-            hasTwoCrashes: false,
             isGuess: false,
             hatOpenings,
           }}

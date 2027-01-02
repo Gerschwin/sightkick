@@ -156,7 +156,7 @@ describe('buildSticking', () => {
   it('tells two crashes apart, but only in charts that use both', () => {
     const notes = [0, 480, 960].map((tick) => hit(tick, 'a/5/x2'));
     const crashes = (...animations: number[]) => {
-      const { strokes, hasTwoCrashes } = play(
+      const { strokes } = play(
         notes,
         readHandHints(
           midi(
@@ -166,20 +166,11 @@ describe('buildSticking', () => {
         ),
       );
 
-      return {
-        hasTwoCrashes,
-        second: strokes.map(({ isSecondCrash }) => !!isSecondCrash),
-      };
+      return strokes.map(({ isSecondCrash }) => !!isSecondCrash);
     };
 
-    expect(crashes(36, 38, 44)).toEqual({
-      hasTwoCrashes: true,
-      second: [false, true, true],
-    });
-    expect(crashes(38, 38, 39)).toEqual({
-      hasTwoCrashes: false,
-      second: [false, false, false],
-    });
+    expect(crashes(36, 38, 44)).toEqual([false, true, true]);
+    expect(crashes(38, 38, 39)).toEqual([false, false, false]);
   });
 
   it('guesses, and says so, when the chart has no hands', () => {

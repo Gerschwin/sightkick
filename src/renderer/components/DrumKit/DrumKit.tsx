@@ -1,18 +1,16 @@
 import { ReactNode, Ref, useEffect, useId, useMemo, useRef } from 'react';
-import { minBy } from 'es-toolkit';
 import { Hand, Sticking } from '../../../chart-parser/sticking';
 import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
 import { Engine } from '../../services/engine';
 import {
-  crashIdOfPad,
   KIT_HEIGHT,
-  KIT_PIECES,
   KIT_WIDTH,
   KitPiece,
   PIECE_BY_ID,
   pieceIdOf,
-  SECOND_CRASH_ID,
+  piecesWithPads,
+  strokesOnPieces,
 } from './constants';
 import { strokesByHand } from './hand-strokes';
 import {
@@ -201,9 +199,12 @@ export function DrumKit({
   const beaterRef = useRef<SVGGElement>(null);
   const topHatRef = useRef<SVGGElement>(null);
   const hatPedalRef = useRef<SVGRectElement>(null);
-  const { strokes, isGuess, hasTwoCrashes, hatOpenings } = sticking;
-  const pieces = KIT_PIECES.filter(
-    ({ id }) => hasTwoCrashes || id !== SECOND_CRASH_ID,
+  const { isGuess, hatOpenings } = sticking;
+  const pieces = useMemo(() => piecesWithPads(mapping), [mapping]);
+  const has = (pieceId: string) => pieces.some(({ id }) => id === pieceId);
+  const strokes = useMemo(
+    () => strokesOnPieces(sticking.strokes, pieces),
+    [sticking, pieces],
   );
   const byHand = useMemo(() => strokesByHand(strokes), [strokes]);
   const kicks = useMemo(
@@ -294,24 +295,6 @@ export function DrumKit({
   }, [engine, strokes, byHand, kicks, hatOpenings, delaySeconds]);
 
   useEffect(() => {
-    const pieceHit = (element: string) => {
-      if (element !== 'crash' && element !== SECOND_CRASH_ID) {
-        return element;
-      }
-
-      const time = (engine?.timeStore.get() ?? 0) - delaySeconds;
-      const nearest = minBy(
-        strokes.filter((stroke) => stroke.element === 'crash'),
-        (stroke) => Math.abs(stroke.time - time),
-      );
-
-      // With every crash pad on one name, go by which was called for.
-      return (
-        crashIdOfPad(element, mapping, hasTwoCrashes) ??
-        (nearest ? pieceIdOf(nearest) : 'crash')
-      );
-    };
-
     return inputBus.subscribe(({ controlId, value }) => {
       if (value === 0) {
         return;
@@ -319,11 +302,16 @@ export function DrumKit({
 
       Object.entries(mapping).forEach(([element, controls]) => {
         if (controls?.includes(controlId)) {
-          flash(hitRefs.current.get(pieceHit(element)), 1, HIT_FLASH_MS);
+          // A second crash that isn't shown is the only one there is.
+          flash(
+            hitRefs.current.get(element) ?? hitRefs.current.get('crash'),
+            1,
+            HIT_FLASH_MS,
+          );
         }
       });
     });
-  }, [mapping, engine, strokes, hasTwoCrashes, delaySeconds]);
+  }, [mapping]);
 
   return (
     <div
@@ -340,17 +328,19 @@ export function DrumKit({
         {pieces.filter(isCymbal).map((piece) => (
           <Stand key={piece.id} piece={piece} />
         ))}
-        <rect
-          x={83}
-          y={286}
-          width={19}
-          height={42}
-          rx={4}
-          fill={shade('var(--color-hihat)', 25)}
-          stroke="var(--color-hihat)"
-          strokeWidth={2}
-        />
-        {hatOpenings && (
+        {has('hihat') && (
+          <rect
+            x={83}
+            y={286}
+            width={19}
+            height={42}
+            rx={4}
+            fill={shade('var(--color-hihat)', 25)}
+            stroke="var(--color-hihat)"
+            strokeWidth={2}
+          />
+        )}
+        {has('hihat') && hatOpenings && (
           // Lit while the foot is down.
           <rect
             ref={hatPedalRef}
@@ -417,28 +407,30 @@ export function DrumKit({
             </text>
           </g>
         ))}
-        <g stroke="var(--color-kick)" strokeWidth={2.5}>
-          <g ref={beaterRef} data-testid="kick-beater">
-            <path
-              d={`M${PEDAL.x + 10} ${PEDAL.beaterY + 8}v${BEATER_TRAVEL + 8}`}
-            />
-            <circle
-              cx={PEDAL.x + 10}
-              cy={PEDAL.beaterY}
-              r={8}
-              fill={shade('var(--color-kick)', 50)}
+        {has('kick') && (
+          <g stroke="var(--color-kick)" strokeWidth={2.5}>
+            <g ref={beaterRef} data-testid="kick-beater">
+              <path
+                d={`M${PEDAL.x + 10} ${PEDAL.beaterY + 8}v${BEATER_TRAVEL + 8}`}
+              />
+              <circle
+                cx={PEDAL.x + 10}
+                cy={PEDAL.beaterY}
+                r={8}
+                fill={shade('var(--color-kick)', 50)}
+              />
+            </g>
+            <rect
+              x={PEDAL.x}
+              y={PEDAL.y}
+              width={20}
+              height={38}
+              rx={4}
+              strokeWidth={2}
+              fill={shade('var(--color-kick)', 30)}
             />
           </g>
-          <rect
-            x={PEDAL.x}
-            y={PEDAL.y}
-            width={20}
-            height={38}
-            rx={4}
-            strokeWidth={2}
-            fill={shade('var(--color-kick)', 30)}
-          />
-        </g>
+        )}
         {pieces.flatMap(({ id }) =>
           HANDS.map((hand) => {
             const { x, y } = strikePoint(id, hand);

@@ -23,7 +23,6 @@ export interface Sticking {
   strokes: Stroke[];
   /** True when the chart doesn't say which hand plays, so it is a guess. */
   isGuess: boolean;
-  hasTwoCrashes: boolean;
   /** When the left foot is off the hi-hat pedal, if the chart says. */
   hatOpenings?: HatOpening[];
 }
@@ -241,21 +240,15 @@ function hintedHands(elements: string[], hints: HandHint[]): Map<string, Hand> {
 }
 
 /** Charts that only ever use one crash don't need to tell them apart. */
-function tellCrashesApart(strokes: Stroke[]): {
-  strokes: Stroke[];
-  hasTwoCrashes: boolean;
-} {
+function tellCrashesApart(strokes: Stroke[]): Stroke[] {
   const crashes = strokes.filter(({ element }) => element === 'crash');
   const hasTwoCrashes =
     crashes.some(({ isSecondCrash }) => isSecondCrash) &&
     crashes.some(({ isSecondCrash }) => !isSecondCrash);
 
-  return {
-    hasTwoCrashes,
-    strokes: hasTwoCrashes
-      ? strokes
-      : strokes.map((stroke) => omit(stroke, ['isSecondCrash'])),
-  };
+  return hasTwoCrashes
+    ? strokes
+    : strokes.map((stroke) => omit(stroke, ['isSecondCrash']));
 }
 
 export function buildSticking(
@@ -338,7 +331,7 @@ export function buildSticking(
     });
 
   return {
-    ...tellCrashesApart(strokes),
+    strokes: tellCrashesApart(strokes),
     isGuess: hints.length === 0,
     ...(hatOpenings.length > 0 && {
       hatOpenings: hatOpenings.map(({ start, end }) => ({
