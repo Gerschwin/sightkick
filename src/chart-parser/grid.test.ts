@@ -184,3 +184,33 @@ describe('renderGrid', () => {
     expect(container.querySelector('.vf-count-active')?.textContent).toBe('2');
   });
 });
+
+describe('extra pieces', () => {
+  const measures = [
+    bar([
+      note(0, ['d/4/x2', 'e/5/tu', KICK]),
+      note(1, ['c/6/x2', 'e/5']),
+      note(2, ['c/6/cx', 'b/4/tu']),
+    ]),
+  ];
+
+  it('have a row each in songs that use them', () => {
+    expect(gridRows(measures)).toEqual([
+      'china',
+      'splash',
+      'cowbell',
+      'tom1',
+      'tambourine',
+      'kick',
+      'hatfoot',
+    ]);
+  });
+
+  it('are drawn apart from what is written in the same place', () => {
+    const { container } = draw(measures);
+
+    expect(container.querySelectorAll('.vf-note-cowbell')).toHaveLength(1);
+    expect(container.querySelectorAll('.vf-note-tom1')).toHaveLength(1);
+    expect(container.querySelector('.vf-note-hatfoot')).toHaveTextContent('F');
+  });
+});

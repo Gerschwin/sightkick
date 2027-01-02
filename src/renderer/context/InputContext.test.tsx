@@ -1,3 +1,4 @@
+import { InputElement } from '../../types';
 import { ReactNode } from 'react';
 import { act, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -155,6 +156,31 @@ describe('InputContext input mapping', () => {
 
     expect(result.current.inputMapping.snare).toEqual([]);
     expect(result.current.inputMapping.kick).toEqual(['midi:38']);
+  });
+
+  it('lets a pad stand in for extra pieces and keep its own drum', () => {
+    const { result } = renderHook(() => useInput(), { wrapper });
+    const assign = (element: InputElement) =>
+      act(() => result.current.assignControl(element, 'midi:45'));
+
+    act(() => result.current.setSelectedDevice(DEVICE_A));
+    assign('tom2');
+    assign('cowbell');
+    assign('splash');
+
+    expect(result.current.inputMapping).toMatchObject({
+      tom2: ['midi:45'],
+      cowbell: ['midi:45'],
+      splash: ['midi:45'],
+    });
+
+    assign('tom3');
+
+    expect(result.current.inputMapping).toMatchObject({
+      tom2: [],
+      tom3: ['midi:45'],
+      cowbell: ['midi:45'],
+    });
   });
 
   it('removes a bound control from an element', () => {

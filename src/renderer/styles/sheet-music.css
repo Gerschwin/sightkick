@@ -134,6 +134,23 @@
   stroke-width: 1.5px;
 }
 
+/* On the grid, where the rows are named. */
+:root {
+  --color-splash: #b9ae98;
+  --color-china: #b9ae98;
+  --color-cowbell: #b9ae98;
+  --color-tambourine: #b9ae98;
+  --color-hatfoot: #b9ae98;
+}
+
+.vf-note-splash,
+.vf-note-china,
+.vf-note-cowbell,
+.vf-note-tambourine,
+.vf-note-hatfoot {
+  fill: var(--color-cowbell);
+}
+
 .vf-note-ringed path {
   stroke-width: 0;
   transform: scale(1.35);
@@ -153,6 +170,8 @@
 .vf-note-pop path,
 .vf-note-miss:not(.vf-note-uncolored) path,
 .vf-note-hit path,
+.vf-note-extra.vf-note-miss path,
+.vf-note-extra.vf-note-missed path,
 .vf-note-missed:not(.vf-note-uncolored) path {
   stroke: none;
 }

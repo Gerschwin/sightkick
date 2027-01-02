@@ -173,7 +173,17 @@ export interface MidiMessage {
   channel?: number;
 }
 
-export interface InputMapping {
+/** What only some songs have. Any pad can stand in, even one that is in use. */
+export interface ExtraMapping {
+  splash?: string[];
+  china?: string[];
+  cowbell?: string[];
+  tambourine?: string[];
+  /** The hi-hat played with the pedal alone. */
+  hatfoot?: string[];
+}
+
+export interface InputMapping extends ExtraMapping {
   hihat?: string[];
   ride?: string[];
   crash?: string[];

@@ -16,7 +16,7 @@ import {
   GHOST_VALUE_THRESHOLD,
   HIT_TOLERANCE_SECONDS,
 } from './constants';
-import { keyPrefix, scoredPrefixes } from './helpers';
+import { isExtraPiece, isScored, keyPrefix, scoredPrefixes } from './helpers';
 import { lowerBound } from '../../helpers';
 
 export class Judge {
@@ -24,6 +24,8 @@ export class Judge {
   private measures: Measure[] = [];
   private noteIndex: NoteEntry[] = [];
   private mapping: InputMapping = {};
+  /** The extra pieces this song has, as most have none. */
+  private extras = new Set<string>();
   private loopRegion: LoopRegion | undefined;
   private enabled = false;
   private toleranceSeconds = HIT_TOLERANCE_SECONDS;
@@ -45,12 +47,22 @@ export class Judge {
   setContext(context: JudgeContext): void {
     const chartChanged = this.chart !== context.chart;
     const measuresChanged = this.measures !== context.measures;
+    const mappingChanged = this.mapping !== context.mapping;
 
     this.chart = context.chart;
     this.mapping = context.mapping;
     this.measures = context.measures;
 
     if (measuresChanged) {
+      this.extras = new Set(
+        context.measures.flatMap(({ notes }) =>
+          notes.flatMap((note) => note.notes.filter(isExtraPiece)),
+        ),
+      );
+    }
+
+    // What counts depends on which extra pieces have a pad.
+    if (measuresChanged || mappingChanged) {
       this.buildNoteIndex();
     }
 
@@ -147,7 +159,7 @@ export class Judge {
         0,
       ),
       totalNotes: this.noteIndex.reduce(
-        (sum, { note }) => sum + scoredPrefixes(note).length,
+        (sum, { note }) => sum + scoredPrefixes(note, this.mapping).length,
         0,
       ),
       falseHits: this.passFalseHits,
@@ -196,10 +208,14 @@ export class Judge {
       }
 
       score.hitNotes += this.hits.get(entry.tick)?.size ?? 0;
-      score.totalNotes += scoredPrefixes(entry.note).length;
+      score.totalNotes += scoredPrefixes(entry.note, this.mapping).length;
     }
 
     return score;
+  }
+
+  isScored(prefix: string): boolean {
+    return isScored(prefix, this.mapping);
   }
 
   isHit(tick: number, prefix: string): boolean {
@@ -231,7 +247,7 @@ export class Judge {
     this.measures.forEach((measure, measureIdx) => {
       measure.notes.forEach((note, noteIdx) => {
         if (
-          scoredPrefixes(note).length > 0 &&
+          scoredPrefixes(note, this.mapping).length > 0 &&
           (!hasLoop ||
             (note.tick >= loop.startTick && note.tick < loop.endTick))
         ) {
@@ -319,7 +335,9 @@ export class Judge {
       return true;
     }
 
-    return containing.notes.every((note) => scoredPrefixes(note).length === 0);
+    return containing.notes.every(
+      (note) => scoredPrefixes(note, this.mapping).length === 0,
+    );
   }
 
   private hasScoreableNoteNear(tick: number, toleranceTicks: number): boolean {
@@ -377,7 +395,13 @@ export class Judge {
     toleranceTicks: number,
     expectedPrefixes: Set<string>,
   ): void {
+    // The pedal opens and closes the hi-hat as well, which isn't a wrong hit.
+    const isOnlyPedal = [...expectedPrefixes].every((prefix) =>
+      ELEMENT_TO_KEYS.hatfoot.includes(prefix),
+    );
+
     if (
+      !isOnlyPedal &&
       (!this.isInSilentRegion(tick) ||
         this.hasScoreableNoteNear(tick, toleranceTicks)) &&
       !this.isGraceHit(tick, toleranceTicks, expectedPrefixes)
@@ -394,7 +418,11 @@ export class Judge {
 
     const expectedPrefixes = new Set(
       Object.entries(this.mapping).flatMap(([element, controls]) =>
-        controls?.includes(controlId) ? ELEMENT_TO_KEYS[element] ?? [] : [],
+        controls?.includes(controlId)
+          ? (ELEMENT_TO_KEYS[element] ?? []).filter(
+              (prefix) => !isExtraPiece(prefix) || this.extras.has(prefix),
+            )
+          : [],
       ),
     );
 

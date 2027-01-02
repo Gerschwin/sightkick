@@ -14,16 +14,30 @@ interface GridCell {
 
 // From the top, in the order they sit on a staff.
 const ROW_ORDER = [
+  'china',
+  'splash',
   'crash',
   'hihat',
   'ride',
+  'cowbell',
   'tom1',
   'tom2',
+  'tambourine',
   'snare',
   'tom3',
   'kick',
+  'hatfoot',
 ];
-const CYMBALS = new Set(['crash', 'hihat', 'ride']);
+// Instead of a hand.
+const FOOT_LETTERS: Record<string, string> = { kick: 'K', hatfoot: 'F' };
+const CYMBALS = new Set([
+  'crash',
+  'hihat',
+  'ride',
+  'splash',
+  'china',
+  'hatfoot',
+]);
 // How many boxes a beat can be split into, in the order they are tried.
 const BEAT_SPLITS = [4, 3, 6, 8, 5, 7, 12, 16, 24];
 const SHORT_BEAT_SPLITS = [2, ...BEAT_SPLITS];
@@ -361,7 +375,7 @@ export function renderGrid(
               x: xAt(note.tick),
               y: top + rows.indexOf(drum) * GRID_ROW_HEIGHT,
               width: cell.ticks * tickWidth - BOX_GAP,
-              letter: drum === 'kick' ? 'K' : hand?.[0].toUpperCase() ?? '',
+              letter: FOOT_LETTERS[drum] ?? hand?.[0].toUpperCase() ?? '',
               isGhost: has(note.ghosts, drum),
               isAccent: has(note.accents, drum),
               isFlam: !!note.graceNotes?.some((keys) => has(keys, drum)),

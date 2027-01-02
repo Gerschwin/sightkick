@@ -10,7 +10,11 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { MappingElement } from '../../types';
-import { GROUPED_CONTROL_ELEMENTS, PAD_ELEMENTS } from '../../constants';
+import {
+  EXTRA_PAD_ELEMENTS,
+  GROUPED_CONTROL_ELEMENTS,
+  PAD_ELEMENTS,
+} from '../../constants';
 import { Tooltip } from '../Tooltip';
 
 interface Props {
@@ -178,6 +182,14 @@ export function InputConfig({
                       each one so every hit counts.
                     </div>
                     {PAD_ELEMENTS.map(renderElement)}
+                    <div className="text-text-muted mt-2">Extra pieces</div>
+                    <div className="text-text-muted text-xs italic">
+                      Only some songs have these. If your kit doesn&apos;t,
+                      choose any pad to stand in, such as Tom 2 for the cowbell:
+                      it keeps its own drum as well. Without a pad, they
+                      don&apos;t count towards your score.
+                    </div>
+                    {EXTRA_PAD_ELEMENTS.map(renderElement)}
                   </div>
                 ),
               },

@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { KIT_ELEMENTS } from '../../constants';
+import { ALL_ELEMENTS } from '../../constants';
 import { elementIcon } from '../../helpers';
 import {
   describeOffset,
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function TimingResultSummary({ timing, isCalibrated }: Props) {
-  const drums = [...KIT_ELEMENTS.values()].flatMap((drum) => {
+  const drums = [...ALL_ELEMENTS.values()].flatMap((drum) => {
     const result = timing.elements.find(
       ({ element, hits }) =>
         element === drum.value && hits >= MIN_HITS_FOR_VERDICT,

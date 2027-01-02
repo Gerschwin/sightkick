@@ -1,6 +1,6 @@
 import { omit } from 'es-toolkit';
 import { parseMidi } from 'midi-file';
-import { KEY_TO_ELEMENT } from './constants';
+import { FOOT_ELEMENTS, KEY_TO_ELEMENT } from './constants';
 import { ticksToSeconds } from './timing';
 import { Measure, ParsedChart } from './types';
 
@@ -9,7 +9,7 @@ export type Hand = 'left' | 'right';
 export interface Stroke {
   time: number;
   element: string;
-  /** Missing for the kick, and for a third drum when both hands are busy. */
+  /** Missing for the feet, and for a third drum when both hands are busy. */
   hand?: Hand;
   /** Set for the crash on the right, in charts that play two. */
   isSecondCrash?: boolean;
@@ -73,12 +73,16 @@ const SECOND_CRASH = new Set([38, 39, 44, 45]);
 // Drums from the drummer's left to right, to keep guessed hands uncrossed.
 export const LEFT_TO_RIGHT = [
   'snare',
+  'tambourine',
   'hihat',
   'crash',
+  'splash',
   'tom1',
+  'cowbell',
   'tom2',
   'ride',
   'tom3',
+  'china',
 ];
 
 const TOMS = ['tom1', 'tom2', 'tom3'];
@@ -274,7 +278,7 @@ export function buildSticking(
           ),
         ),
       ];
-      const inHands = elements.filter((element) => element !== 'kick');
+      const inHands = elements.filter((element) => !FOOT_ELEMENTS.has(element));
 
       while (
         firstHint < hints.length &&

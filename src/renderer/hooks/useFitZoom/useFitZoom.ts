@@ -20,6 +20,8 @@ interface UseFitZoomParams {
 }
 
 const MIN_CHANGE = 0.005;
+// Any bigger than this and a scrollbar appears.
+const MAX_EXCESS = 0.0001;
 
 /** Sizes `contentRef`, and the companions above it, to fill `viewportRef`, following it as it is resized. */
 export function useFitZoom({
@@ -70,7 +72,8 @@ export function useFitZoom({
 
     setLimits((previous) =>
       Math.abs(next.fit - previous.fit) < MIN_CHANGE &&
-      Math.abs(next.max - previous.max) < MIN_CHANGE
+      Math.abs(next.max - previous.max) < MIN_CHANGE &&
+      appliedZoom.current <= next.max + MAX_EXCESS
         ? previous
         : next,
     );

@@ -9,12 +9,14 @@ import {
   faArrowLeft,
   faArrowRight,
   faArrowUp,
+  faBell,
   faBook,
   faCheck,
   faChevronLeft,
   faCircle,
   faDumbbell,
   faPause,
+  faShoePrints,
   faSnowflake,
   faSort,
   faXmark,
@@ -100,6 +102,53 @@ export const PAD_ELEMENTS: MappingElement[] = KIT_ELEMENT_LIST.flatMap(
           { ...element, value: 'crash2', displayName: 'Crash 2 (optional)' },
         ]
       : [element],
+);
+
+/** What only some songs have. */
+export const EXTRA_PAD_ELEMENTS: MappingElement[] = [
+  {
+    value: 'splash',
+    displayName: 'Splash',
+    color: 'var(--color-splash)',
+    icon: faXmark,
+    type: 'cymbal',
+  },
+  {
+    value: 'china',
+    displayName: 'China',
+    color: 'var(--color-china)',
+    icon: faXmark,
+    type: 'cymbal',
+  },
+  {
+    value: 'cowbell',
+    displayName: 'Cowbell',
+    color: 'var(--color-cowbell)',
+    icon: faBell,
+    type: 'drum',
+  },
+  {
+    value: 'tambourine',
+    displayName: 'Tambourine',
+    color: 'var(--color-tambourine)',
+    icon: faCircle,
+    type: 'drum',
+  },
+  {
+    value: 'hatfoot',
+    displayName: 'Hi-Hat Foot',
+    color: 'var(--color-hatfoot)',
+    icon: faShoePrints,
+    type: 'cymbal',
+  },
+];
+
+/** Everything a song can have, by name. */
+export const ALL_ELEMENTS = new Map<InputElement, MappingElement>(
+  [...KIT_ELEMENT_LIST, ...EXTRA_PAD_ELEMENTS].map((element) => [
+    element.value,
+    element,
+  ]),
 );
 
 export const CONTROL_ELEMENTS: MappingElement[] = [

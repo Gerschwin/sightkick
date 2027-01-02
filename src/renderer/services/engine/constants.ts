@@ -12,6 +12,11 @@ export const ELEMENT_TO_KEYS: Record<string, string[]> = {
   crash: ['a/5', 'b/5'],
   crash2: ['a/5', 'b/5'],
   tom3: ['a/4'],
+  splash: ['c/6/x2'],
+  china: ['c/6/cx'],
+  cowbell: ['e/5/tu'],
+  tambourine: ['b/4/tu'],
+  hatfoot: ['d/4/x2'],
 } satisfies Partial<Record<InputElement, string[]>>;
 
 export const HIT_TOLERANCE_SECONDS = 0.1;

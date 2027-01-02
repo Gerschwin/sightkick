@@ -22,6 +22,7 @@ import {
   isTypingTarget,
 } from '../input';
 import { usePersisted } from '../hooks/usePersisted';
+import { EXTRA_ELEMENTS } from '../../chart-parser/constants';
 import { CATEGORY_CONFLICTS, CONTROL_CATEGORIES } from '../constants';
 
 interface InputContextValue {
@@ -44,6 +45,11 @@ const EMPTY_INPUT_MAPPING: Record<keyof InputMapping, string[]> = {
   tom1: [],
   tom2: [],
   tom3: [],
+  splash: [],
+  china: [],
+  cowbell: [],
+  tambourine: [],
+  hatfoot: [],
 };
 const EMPTY_CONTROL_MAPPING: Record<keyof ControlMapping, string[]> = {
   up: [],
@@ -69,15 +75,21 @@ function isControlElement(
   return (CONTROL_KEYS as string[]).includes(element);
 }
 
-function assignInto<K extends string>(
-  empty: Record<K, string[]>,
-  current: Partial<Record<K, string[]>> | undefined,
-  element: K,
+/** One pad plays one piece, but can stand in for extra pieces as well. */
+function assignPadInto(
+  current: InputMapping | undefined,
+  element: keyof InputMapping,
   controlId: string,
-): Record<K, string[]> {
-  return mapValues({ ...empty, ...current }, (list, key) =>
-    key === element ? uniq([...list, controlId]) : without(list, controlId),
-  );
+): InputMapping {
+  return mapValues({ ...EMPTY_INPUT_MAPPING, ...current }, (list, key) => {
+    if (key === element) {
+      return uniq([...list, controlId]);
+    }
+
+    return EXTRA_ELEMENTS.has(element) || EXTRA_ELEMENTS.has(key)
+      ? list
+      : without(list, controlId);
+  });
 }
 
 function assignControlInto(
@@ -151,8 +163,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
       setInputMappings((prev) => ({
         ...prev,
-        [selectedDevice.id]: assignInto(
-          EMPTY_INPUT_MAPPING,
+        [selectedDevice.id]: assignPadInto(
           prev[selectedDevice.id],
           element,
           controlId,

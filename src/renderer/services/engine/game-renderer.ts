@@ -21,8 +21,8 @@ import {
   POP_CLASS,
 } from './constants';
 import {
-  elementOf,
   flashClass,
+  isExtraPiece,
   forEachNoteHead,
   getScrollParent,
   keyPrefix,
@@ -52,7 +52,11 @@ export class GameRenderer {
   private clock = new SmoothClock();
   private rate = 0;
 
-  constructor(private isHit: IsHit) {}
+  constructor(
+    private isHit: IsHit,
+    private isScored: (prefix: string) => boolean = (prefix) =>
+      !isExtraPiece(prefix),
+  ) {}
 
   setContext(context: GameRendererContext): void {
     const renderDataChanged = this.renderData !== context.renderData;
@@ -327,7 +331,7 @@ export class GameRenderer {
       isRest: boolean,
     ) => {
       // Nobody can hit or miss what there is no pad for.
-      if (!isRest && !elementOf(key)) {
+      if (!isRest && !this.isScored(key)) {
         return;
       }
 

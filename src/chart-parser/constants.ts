@@ -12,7 +12,24 @@ export const KEY_TO_ELEMENT: Record<string, string> = {
   'c/5/ci': 'snare',
   'f/5/d': 'ride',
   'b/5/x2': 'crash',
+  'c/6/x2': 'splash',
+  'c/6/cx': 'china',
+  'e/5/tu': 'cowbell',
+  'b/4/tu': 'tambourine',
+  'd/4/x2': 'hatfoot',
 };
+
+/** What few kits have, so it only counts once a pad is chosen for it. */
+export const EXTRA_ELEMENTS = new Set([
+  'splash',
+  'china',
+  'cowbell',
+  'tambourine',
+  'hatfoot',
+]);
+
+/** Played with a foot, so it takes neither hand. */
+export const FOOT_ELEMENTS = new Set(['kick', 'hatfoot']);
 
 /** As tall as a bar for how hard a note was hit can be. */
 export const STRENGTH_BAR_HEIGHT = 32;

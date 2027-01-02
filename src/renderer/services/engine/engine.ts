@@ -35,8 +35,9 @@ export class Engine {
   private transport: Transport;
   private player: AudioPlayer | undefined;
   private judge = new Judge();
-  private renderer = new GameRenderer((tick, key) =>
-    this.judge.isHit(tick, key),
+  private renderer = new GameRenderer(
+    (tick, key) => this.judge.isHit(tick, key),
+    (key) => this.judge.isScored(key),
   );
   private onEndedCb: (score: ScoreData) => void;
   private chart: ParsedChart | undefined;
@@ -175,6 +176,7 @@ export class Engine {
       measures: this.measures,
       mapping,
     });
+    this.score.refresh();
   }
 
   setRendererRefs(rendererRefs: GameRendererRefs): void {
@@ -368,6 +370,9 @@ export class Engine {
   private totalNotes(): number {
     return this.measures
       .flatMap((measure) => measure.notes)
-      .reduce((sum, note) => sum + scoredPrefixes(note).length, 0);
+      .reduce(
+        (sum, note) => sum + scoredPrefixes(note, this.mapping).length,
+        0,
+      );
   }
 }

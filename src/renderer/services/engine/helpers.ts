@@ -1,16 +1,25 @@
-import { KEY_TO_ELEMENT } from '../../../chart-parser/constants';
+import {
+  EXTRA_ELEMENTS,
+  KEY_TO_ELEMENT,
+} from '../../../chart-parser/constants';
 import { DrawnNote, Note } from '../../../chart-parser/types';
+import { InputMapping } from '../../../types';
 import { ELEMENT_TO_KEYS } from './constants';
 import { NotePos } from './types';
 
+/** Whether a note is for a piece that few kits have. */
+export function isExtraPiece(prefix: string): boolean {
+  return EXTRA_ELEMENTS.has(KEY_TO_ELEMENT[prefix]);
+}
+
 /**
- * What tells one pad's notes from another's. A piece without a pad keeps its
+ * What tells one piece's notes from another's. The extra pieces keep their
  * whole key, as a cowbell is written in the same place as a tom.
  */
 export function keyPrefix(key: string): string {
   const [pitch, octave] = key.split('/');
 
-  return KEY_TO_ELEMENT[key] ? `${pitch}/${octave}` : key;
+  return KEY_TO_ELEMENT[key] && !isExtraPiece(key) ? `${pitch}/${octave}` : key;
 }
 
 export function elementOf(prefix: string): string | undefined {
@@ -19,11 +28,23 @@ export function elementOf(prefix: string): string | undefined {
   );
 }
 
+/** Extra pieces only count once there is a pad for them. */
+export function isScored(prefix: string, mapping: InputMapping): boolean {
+  const element = elementOf(prefix);
+
+  return (
+    element !== undefined &&
+    (!isExtraPiece(prefix) || !!mapping[element as keyof InputMapping]?.length)
+  );
+}
+
 /** The parts of a note that there are pads for, which are all that count. */
-export function scoredPrefixes(note: Note): string[] {
+export function scoredPrefixes(note: Note, mapping: InputMapping): string[] {
   return note.isRest
     ? []
-    : [...new Set(note.notes.map(keyPrefix))].filter(elementOf);
+    : [...new Set(note.notes.map(keyPrefix))].filter((prefix) =>
+        isScored(prefix, mapping),
+      );
 }
 
 /**

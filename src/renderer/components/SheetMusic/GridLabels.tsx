@@ -5,7 +5,7 @@ import {
 } from '../../../chart-parser/grid';
 import { STRENGTH_ROW_HEIGHT } from '../../../chart-parser/constants';
 import { RenderData } from '../../../chart-parser/types';
-import { KIT_ELEMENTS } from '../../constants';
+import { ALL_ELEMENTS } from '../../constants';
 import { InputElement } from '../../../types';
 
 interface GridLabelsProps {
@@ -29,7 +29,7 @@ export function GridLabels({ renderData, enableColors }: GridLabelsProps) {
       }}
     >
       {rows.map((row) => {
-        const drum = KIT_ELEMENTS.get(row as InputElement);
+        const drum = ALL_ELEMENTS.get(row as InputElement);
 
         return (
           <div

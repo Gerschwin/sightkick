@@ -7,9 +7,11 @@ import {
   KIT_HEIGHT,
   KIT_WIDTH,
   KitPiece,
+  PEDAL_ID,
   PIECE_BY_ID,
   pieceIdOf,
   piecesWithPads,
+  SECOND_CRASH_ID,
   strokesOnPieces,
 } from './constants';
 import { strokesByHand } from './hand-strokes';
@@ -40,6 +42,7 @@ const BEATER_TRAVEL = 22;
 const HAT_LIFT = 9;
 // In line with the middle of the kick drum.
 const PEDAL = { x: PIECE_BY_ID.get('kick')!.x - 10, y: 292, beaterY: 278 };
+const HAT_PEDAL = { x: 83, y: 286, width: 19, height: 42, rx: 4 };
 
 /** Shows where the stick landed. */
 function ripple(el: SVGElement | null | undefined) {
@@ -70,7 +73,7 @@ function flash(el: SVGElement | null | undefined, from: number, ms: number) {
 
 const shade = (color: string, percent: number) =>
   `color-mix(in srgb, ${color} ${percent}%, var(--color-bg))`;
-const isCymbal = ({ depth, element }: KitPiece) => !depth && element !== 'kick';
+const isCymbal = ({ depth, body }: KitPiece) => !depth && !body;
 
 function Stand({ piece }: { piece: KitPiece }) {
   return (
@@ -98,7 +101,7 @@ function Piece({
   children: ReactNode;
 }) {
   const gradientId = useId();
-  const { element, x, y, rx, ry, depth = 0 } = piece;
+  const { element, x, y, rx, ry, depth = 0, body } = piece;
   const color = `var(--color-${element})`;
   const surface = (
     <ellipse
@@ -158,9 +161,11 @@ function Piece({
 
   return (
     <>
-      {element === 'kick' ? (
+      {body ? (
         <path
-          d={`M${x - 40} ${y - 98}h80l${rx - 40} 98h${-rx * 2}Z`}
+          d={`M${x - body.width / 2} ${y - body.height}h${body.width}l${
+            rx - body.width / 2
+          } ${body.height}h${-rx * 2}Z`}
           fill={shade(color, 42)}
         />
       ) : (
@@ -200,11 +205,18 @@ export function DrumKit({
   const topHatRef = useRef<SVGGElement>(null);
   const hatPedalRef = useRef<SVGRectElement>(null);
   const { isGuess, hatOpenings } = sticking;
-  const pieces = useMemo(() => piecesWithPads(mapping), [mapping]);
+  const pieces = useMemo(
+    () =>
+      piecesWithPads(
+        mapping,
+        new Set(sticking.strokes.map(({ element }) => element)),
+      ),
+    [mapping, sticking],
+  );
   const has = (pieceId: string) => pieces.some(({ id }) => id === pieceId);
   const strokes = useMemo(
-    () => strokesOnPieces(sticking.strokes, pieces),
-    [sticking, pieces],
+    () => strokesOnPieces(sticking.strokes, pieces, mapping),
+    [sticking, pieces, mapping],
   );
   const byHand = useMemo(() => strokesByHand(strokes), [strokes]);
   const kicks = useMemo(
@@ -304,7 +316,10 @@ export function DrumKit({
         if (controls?.includes(controlId)) {
           // A second crash that isn't shown is the only one there is.
           flash(
-            hitRefs.current.get(element) ?? hitRefs.current.get('crash'),
+            hitRefs.current.get(element) ??
+              (element === SECOND_CRASH_ID
+                ? hitRefs.current.get('crash')
+                : undefined),
             1,
             HIT_FLASH_MS,
           );
@@ -330,11 +345,7 @@ export function DrumKit({
         ))}
         {has('hihat') && (
           <rect
-            x={83}
-            y={286}
-            width={19}
-            height={42}
-            rx={4}
+            {...HAT_PEDAL}
             fill={shade('var(--color-hihat)', 25)}
             stroke="var(--color-hihat)"
             strokeWidth={2}
@@ -345,13 +356,33 @@ export function DrumKit({
           <rect
             ref={hatPedalRef}
             data-testid="hat-pedal-down"
-            x={83}
-            y={286}
-            width={19}
-            height={42}
-            rx={4}
+            {...HAT_PEDAL}
             fill={shade('var(--color-hihat)', 70)}
           />
+        )}
+        {has('hihat') && (
+          <>
+            <rect
+              ref={(el) => {
+                noteRefs.current.set(PEDAL_ID, el);
+              }}
+              data-testid="kit-note-hatfoot"
+              {...HAT_PEDAL}
+              fill="var(--color-hihat)"
+              opacity={0}
+            />
+            <rect
+              ref={(el) => {
+                hitRefs.current.set(PEDAL_ID, el);
+              }}
+              data-testid="kit-hit-hatfoot"
+              {...HAT_PEDAL}
+              fill="none"
+              stroke="white"
+              strokeWidth={4}
+              opacity={0}
+            />
+          </>
         )}
         {pieces.map((piece) => (
           <g key={piece.id} data-piece={piece.id}>

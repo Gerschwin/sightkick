@@ -4,7 +4,7 @@ import { Stroke } from '../../../chart-parser/sticking';
 import { InputMapping } from '../../../types';
 import { inputBus } from '../../input';
 import { Engine } from '../../services/engine';
-import { piecesWithPads, strokesOnPieces } from './constants';
+import { pieceIdOf, piecesWithPads, strokesOnPieces } from './constants';
 import { DrumKit } from './DrumKit';
 
 const crash = (time: number, isSecondCrash?: boolean): Stroke => ({
@@ -75,6 +75,51 @@ describe('DrumKit crashes', () => {
     expect(setup([crash(1)], { crash2: ['midi:49'] })).toEqual([
       'kit-hit-crash',
     ]);
+  });
+});
+
+describe('extra pieces', () => {
+  const cowbell = { ...crash(1), element: 'cowbell' };
+  const play = (mapping: InputMapping, strokes = [cowbell]) => {
+    const pieces = piecesWithPads(
+      mapping,
+      new Set(strokes.map(({ element }) => element)),
+    );
+
+    return {
+      isDrawn: pieces.some(({ id }) => id === 'cowbell'),
+      played: strokesOnPieces(strokes, pieces, mapping).map(pieceIdOf),
+    };
+  };
+  const tom2 = ['midi:45'];
+
+  it('are drawn with a pad of their own, in songs that have them', () => {
+    const mapping = { tom2, cowbell: ['midi:56'] };
+
+    expect(play(mapping)).toEqual({ isDrawn: true, played: ['cowbell'] });
+    expect(play(mapping, [crash(1)]).isDrawn).toBe(false);
+  });
+
+  it('are played on the drum that stands in for them', () => {
+    expect(play({ tom2, cowbell: tom2 })).toEqual({
+      isDrawn: false,
+      played: ['tom2'],
+    });
+    expect(
+      play({ crash: ['midi:49'], crash2: ['midi:57'], cowbell: ['midi:57'] })
+        .played,
+    ).toEqual(['crash2']);
+  });
+
+  it('are left out without a pad, but not when nothing is set up', () => {
+    expect(play({ tom2 })).toEqual({ isDrawn: false, played: [] });
+    expect(play({})).toEqual({ isDrawn: true, played: ['cowbell'] });
+  });
+
+  it('play the hi-hat foot on its pedal', () => {
+    const foot = { ...cowbell, element: 'hatfoot', hand: undefined };
+
+    expect(play({ hihat: ['midi:42'] }, [foot]).played).toEqual(['hatfoot']);
   });
 });
 

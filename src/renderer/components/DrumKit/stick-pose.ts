@@ -55,12 +55,12 @@ export function nextStrokeIndex(strokes: Stroke[], time: number): number {
 
 /** Where a hand's stick lands on a drum or cymbal. */
 export function strikePoint(pieceId: string, hand: Hand): Point {
-  const { x, y, ry, depth } = PIECE_BY_ID.get(pieceId)!;
+  const { x, y, ry, depth, body } = PIECE_BY_ID.get(pieceId)!;
 
   return {
     x: x + (hand === 'left' ? -SIDE_STEP : SIDE_STEP),
     // Cymbals are played on the near side of the bell.
-    y: y + 2 + (depth ? 0 : ry * 0.38),
+    y: y + 2 + (depth || body ? 0 : ry * 0.38),
   };
 }
 

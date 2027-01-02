@@ -22,7 +22,11 @@ import {
 } from 'vexflow';
 import { ChartParser } from './parser';
 import { HatMark, Measure, RenderedCount, StaffRenderData } from './types';
-import { KEY_TO_ELEMENT, STRENGTH_ROW_HEIGHT } from './constants';
+import {
+  EXTRA_ELEMENTS,
+  KEY_TO_ELEMENT,
+  STRENGTH_ROW_HEIGHT,
+} from './constants';
 import { getMeasureCounts } from './counts';
 import { planStrip } from './strip';
 import { SheetLayout, StemDirection } from '../renderer/types';
@@ -485,7 +489,7 @@ function noteClassesFor(key: string, enableColors: boolean): string[] {
     return [UNCOLORED_NOTE_CLASS, ...ringed];
   }
 
-  return element
+  return element && !EXTRA_ELEMENTS.has(element)
     ? [`vf-note-${element}`, ...ringed]
     : [UNCOLORED_NOTE_CLASS, EXTRA_NOTE_CLASS, ...ringed];
 }
@@ -496,7 +500,7 @@ function accentClassFor(
 ): string {
   const element = key ? KEY_TO_ELEMENT[key] : undefined;
 
-  return enableColors && element
+  return enableColors && element && !EXTRA_ELEMENTS.has(element)
     ? `vf-accent-${element}`
     : UNCOLORED_ACCENT_CLASS;
 }

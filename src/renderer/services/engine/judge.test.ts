@@ -825,6 +825,53 @@ describe('Judge', () => {
       expect(onHit).not.toHaveBeenCalled();
     });
 
+    it('count once a pad stands in, which still plays its own drum', () => {
+      const { engine, onHit } = setup({
+        mapping: { ...mapping, cowbell: ['midi:48'] },
+        measures: [
+          measure([
+            note([COWBELL], 0),
+            note(['c/5'], 960),
+            note(['e/5'], 1440),
+          ]),
+        ],
+      });
+
+      expect(engine.scoreBefore().totalNotes).toBe(3);
+
+      engine.handleInput(hit('midi:48'));
+      engine.setTick(1440);
+      engine.handleInput(hit('midi:48'));
+
+      expect(onHit).toHaveBeenCalledTimes(2);
+      expect(engine.falseHitCount).toBe(0);
+    });
+
+    it("don't make their own pad wrong in songs without them", () => {
+      const { engine } = setup({
+        mapping: { ...mapping, cowbell: ['midi:56'] },
+        measures: [measure([note(['c/5'], 0)])],
+      });
+
+      engine.handleInput(hit('midi:56'));
+
+      expect(engine.falseHitCount).toBe(0);
+    });
+
+    it('let the hi-hat be opened and closed between notes for the foot', () => {
+      const { engine, onHit } = setup({
+        mapping: { ...mapping, hatfoot: ['midi:44'] },
+        measures: [measure([note(['d/4/x2'], 0), note(['c/5'], 960)])],
+      });
+
+      engine.handleInput(hit('midi:44'));
+      expect(onHit).toHaveBeenCalledTimes(1);
+
+      engine.setTick(960);
+      engine.handleInput(hit('midi:44'));
+      expect(engine.falseHitCount).toBe(0);
+    });
+
     it('can be played on any pad in a bar of nothing else', () => {
       const { engine } = setup({
         mapping,

@@ -1,4 +1,5 @@
 import { InputMapping } from '../../../types';
+import { EXTRA_ELEMENTS } from '../../../chart-parser/constants';
 import { Hand, Stroke } from '../../../chart-parser/sticking';
 
 export interface KitPiece {
@@ -11,6 +12,8 @@ export interface KitPiece {
   ry: number;
   /** How deep the shell is. Cymbals have none. */
   depth?: number;
+  /** The body behind a drum or bell that faces the drummer. */
+  body?: { width: number; height: number };
   /** How far a cymbal leans, in degrees. */
   tilt?: number;
   /** The legs or stand that hold it up. */
@@ -33,6 +36,7 @@ export const KIT_PIECES: KitPiece[] = [
     y: 226,
     rx: 66,
     ry: 46,
+    body: { width: 80, height: 98 },
     labelX: 328,
     labelY: 250,
   },
@@ -58,6 +62,29 @@ export const KIT_PIECES: KitPiece[] = [
     ry: 34,
     depth: 32,
     labelY: 152,
+  },
+  {
+    id: 'cowbell',
+    element: 'cowbell',
+    label: 'Cowbell',
+    x: 282,
+    y: 196,
+    rx: 21,
+    ry: 11,
+    body: { width: 24, height: 24 },
+    labelY: 219,
+  },
+  {
+    id: 'china',
+    element: 'china',
+    label: 'China',
+    x: 501,
+    y: 166,
+    rx: 37,
+    ry: 23,
+    tilt: -8,
+    stand: 'M500 190v100',
+    labelY: 184,
   },
   {
     id: 'tom3',
@@ -108,6 +135,28 @@ export const KIT_PIECES: KitPiece[] = [
     labelY: 80,
   },
   {
+    id: 'splash',
+    element: 'splash',
+    label: 'Splash',
+    x: 236,
+    y: 35,
+    rx: 31,
+    ry: 20,
+    stand: 'M236 55v60',
+    labelY: 51,
+  },
+  {
+    id: 'tambourine',
+    element: 'tambourine',
+    label: 'Tambourine',
+    x: 36,
+    y: 218,
+    rx: 31,
+    ry: 20,
+    depth: 9,
+    labelY: 261,
+  },
+  {
     id: 'crash2',
     element: 'crash',
     label: 'Crash',
@@ -135,19 +184,58 @@ export const KIT_PIECES: KitPiece[] = [
 
 export const SECOND_CRASH_ID = 'crash2';
 
+/** The hi-hat's, which can be played by itself. */
+export const PEDAL_ID = 'hatfoot';
+
 export const PIECE_BY_ID = new Map(
   KIT_PIECES.map((piece) => [piece.id, piece]),
 );
 
+/** The everyday piece that a pad belongs to, if any. */
+function ownerOf(pad: string, mapping: InputMapping): string | undefined {
+  return Object.entries(mapping).find(
+    ([element, pads]) => !EXTRA_ELEMENTS.has(element) && pads?.includes(pad),
+  )?.[0];
+}
+
+/** A stroke as it is played, if that is on another piece. */
+function onStandIn(stroke: Stroke, mapping: InputMapping): Stroke {
+  const owner = mapping[stroke.element as keyof InputMapping]
+    ?.map((pad) => ownerOf(pad, mapping))
+    .find((element) => element);
+
+  if (!owner) {
+    return stroke;
+  }
+
+  return owner === SECOND_CRASH_ID
+    ? { ...stroke, element: 'crash', isSecondCrash: true }
+    : { ...stroke, element: owner };
+}
+
 /**
  * The pieces that have a pad, as set up in the drum mapping. Without any, a kit
- * with one of each.
+ * with one of each. Extra pieces are only there in songs that use them, and not
+ * when a pad of another piece stands in.
  */
-export function piecesWithPads(mapping: InputMapping): KitPiece[] {
+export function piecesWithPads(
+  mapping: InputMapping,
+  used: ReadonlySet<string> = new Set(),
+): KitPiece[] {
   const hasPad = (id: string) => !!mapping[id as keyof InputMapping]?.length;
-  const isSetUp = KIT_PIECES.some(({ id }) => hasPad(id));
+  const isSetUp = KIT_PIECES.some(
+    ({ id }) => !EXTRA_ELEMENTS.has(id) && hasPad(id),
+  );
 
   return KIT_PIECES.filter(({ id }) => {
+    if (EXTRA_ELEMENTS.has(id)) {
+      const pads = mapping[id as keyof InputMapping] ?? [];
+
+      return (
+        used.has(id) && (!isSetUp || pads.some((pad) => !ownerOf(pad, mapping)))
+      );
+    }
+
     if (id === SECOND_CRASH_ID) {
       return hasPad('crash') && hasPad(id);
     }
@@ -166,10 +254,21 @@ export function pieceIdOf(stroke: Stroke): string {
 export function strokesOnPieces(
   strokes: Stroke[],
   pieces: KitPiece[],
+  mapping: InputMapping = {},
 ): Stroke[] {
   const ids = new Set(pieces.map(({ id }) => id));
 
+  // The pedal is part of the hi-hat.
+  if (ids.has('hihat')) {
+    ids.add(PEDAL_ID);
+  }
+
   return strokes
+    .map((stroke) =>
+      EXTRA_ELEMENTS.has(stroke.element) && !ids.has(stroke.element)
+        ? onStandIn(stroke, mapping)
+        : stroke,
+    )
     .map((stroke) =>
       stroke.isSecondCrash && !ids.has(SECOND_CRASH_ID)
         ? { ...stroke, isSecondCrash: false }
