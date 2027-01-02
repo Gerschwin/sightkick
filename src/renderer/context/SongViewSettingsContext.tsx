@@ -119,8 +119,9 @@ export function SongViewSettingsProvider({
   );
   const [countIn, setCountIn] = usePersisted('settings.countIn', true);
   const [pageZoom, setPageZoom] = usePersisted<number>('settings.zoom', 1);
+  // Under a new name since the size it is relative to grew.
   const [scrollingZoom, setScrollingZoom] = usePersisted<number>(
-    'settings.scrollingZoom',
+    'settings.scrollingSize',
     1,
   );
   // The scrolling layouts share one, as both are sized to the window.

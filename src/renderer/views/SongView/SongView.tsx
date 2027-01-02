@@ -33,6 +33,7 @@ import { useSheetMusic } from '../../hooks/useSheetMusic';
 import { useInputControls } from '../../hooks/useInputControls';
 import { ScoreSummary } from '../../components/ScoreSummary';
 import { DrumKit } from '../../components/DrumKit';
+import { Companions, SheetFill } from '../../components/PracticeStage';
 import { CountIn } from '../../components/CountIn';
 import { ScoreData } from '../../../types';
 import { buildSheetPdfHtml } from '../../services/pdf-export';
@@ -488,21 +489,21 @@ export function SongView() {
   const shownKit = hasDrumKit ? sticking : undefined;
   const showDial = engine && gameMode === 'practice' && showTiming;
   const companions = isScrolling && (shownKit || showDial) && (
-    <div
+    <Companions
       ref={companionsRef}
-      className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
-      style={{ zoom: sheetZoom }}
-    >
-      {shownKit && (
-        <DrumKit
-          engine={engine}
-          sticking={shownKit}
-          delaySeconds={delaySeconds}
-          mapping={inputMapping}
-        />
-      )}
-      {showDial && <TimingDial timing={engine.timing} />}
-    </div>
+      zoom={sheetZoom}
+      kit={
+        shownKit && (
+          <DrumKit
+            engine={engine}
+            sticking={shownKit}
+            delaySeconds={delaySeconds}
+            mapping={inputMapping}
+          />
+        )
+      }
+      dial={showDial && <TimingDial timing={engine.timing} />}
+    />
   );
 
   return (
@@ -730,7 +731,7 @@ export function SongView() {
             // below the kit, which is tall enough to start from the top.
             className={
               isScrolling
-                ? `w-full ${shownKit ? 'mb-auto' : 'my-auto'}`
+                ? `w-full relative z-1 ${shownKit ? '' : 'my-auto'}`
                 : 'contents'
             }
           >
@@ -782,6 +783,9 @@ export function SongView() {
               />
             )}
           </div>
+          {isScrolling && shownKit && (
+            <SheetFill zoom={sheetZoom} isGrid={sheetLayout === 'Grid'} />
+          )}
         </Content>
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/70 z-10 backdrop-blur-xs">

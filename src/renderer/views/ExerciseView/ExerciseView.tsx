@@ -29,6 +29,7 @@ import { AudioVolume } from '../../components/AudioVolume';
 import { ClickControls } from '../../components/ClickControls';
 import { CountIn } from '../../components/CountIn';
 import { DrumKit } from '../../components/DrumKit';
+import { Companions, SheetFill } from '../../components/PracticeStage';
 import { FullScreenButton } from '../../components/FullScreenButton';
 import { HandComparison, HitStrengthBars } from '../../components/HitStrength';
 import { SettingsButton } from '../../components/SettingsButton';
@@ -371,21 +372,21 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
   const strength = showHitStrength ? engine?.strength : undefined;
   const shownTiming = showTiming ? engine?.timing : undefined;
   const companions = isScrolling && (shownKit || shownTiming) && (
-    <div
+    <Companions
       ref={companionsRef}
-      className="shrink-0 w-fit mx-auto flex items-center justify-center gap-8 py-2"
-      style={{ zoom: sheetZoom }}
-    >
-      {shownKit && (
-        <DrumKit
-          engine={engine}
-          sticking={shownKit}
-          delaySeconds={0}
-          mapping={inputMapping}
-        />
-      )}
-      {shownTiming && <TimingDial timing={shownTiming} />}
-    </div>
+      zoom={sheetZoom}
+      kit={
+        shownKit && (
+          <DrumKit
+            engine={engine}
+            sticking={shownKit}
+            delaySeconds={0}
+            mapping={inputMapping}
+          />
+        )
+      }
+      dial={shownTiming && <TimingDial timing={shownTiming} />}
+    />
   );
 
   return (
@@ -554,7 +555,7 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
             ref={contentRef}
             className={
               isScrolling
-                ? `w-full ${shownKit ? 'mb-auto' : 'my-auto'}`
+                ? `w-full relative z-1 ${shownKit ? '' : 'my-auto'}`
                 : 'contents'
             }
           >
@@ -591,6 +592,9 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
               />
             )}
           </div>
+          {isScrolling && shownKit && (
+            <SheetFill zoom={sheetZoom} isGrid={sheetLayout === 'Grid'} />
+          )}
         </Layout.Content>
         {!isScrolling && shownTiming && (
           <TimingDial timing={shownTiming} isCompact />
