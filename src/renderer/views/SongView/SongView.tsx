@@ -726,8 +726,13 @@ export function SongView() {
         >
           <div
             ref={contentRef}
-            // Centres the staff and what goes with it, as one group.
-            className={isScrolling ? 'w-full my-auto' : 'contents'}
+            // Keeps the staff and what goes with it as one group, in the middle or
+            // below the kit, which is tall enough to start from the top.
+            className={
+              isScrolling
+                ? `w-full ${shownKit ? 'mb-auto' : 'my-auto'}`
+                : 'contents'
+            }
           >
             {companions}
             {songData && chart && parsedMidi && (

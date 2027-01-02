@@ -552,7 +552,11 @@ function ExercisePractice({ exercise }: { exercise: Exercise }) {
         >
           <div
             ref={contentRef}
-            className={isScrolling ? 'w-full my-auto' : 'contents'}
+            className={
+              isScrolling
+                ? `w-full ${shownKit ? 'mb-auto' : 'my-auto'}`
+                : 'contents'
+            }
           >
             {companions}
             {chart && parsedMidi && (
