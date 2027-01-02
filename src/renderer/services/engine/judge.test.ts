@@ -1,3 +1,4 @@
+import { InputMapping } from '../../../types';
 import { describe, expect, it, vi } from 'vitest';
 import { Measure, Note, ParsedChart } from '../../../chart-parser/types';
 import { InputEvent } from '../../input/types';
@@ -798,6 +799,35 @@ describe('Judge', () => {
       playAt(3000);
       playAt(1950);
       expect(onPass).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('cross-sticks', () => {
+    const play = (mapping: InputMapping, key: string, control: string) => {
+      const { engine } = setup({
+        mapping,
+        measures: [measure([note([key], 0)])],
+      });
+
+      engine.handleInput(hit(control));
+
+      return [engine.hitCount, engine.falseHitCount];
+    };
+    const snare = ['midi:38'];
+    const withRim = { snare, snarerim: ['midi:40'] };
+
+    it('can be hit anywhere on the snare until the rim is set up', () => {
+      expect(play({ snare }, 'c/5/ci', 'midi:38')).toEqual([1, 0]);
+    });
+
+    it('have to be hit on the rim once it is', () => {
+      expect(play(withRim, 'c/5/ci', 'midi:38')).toEqual([0, 1]);
+      expect(play(withRim, 'c/5/ci', 'midi:40')).toEqual([1, 0]);
+    });
+
+    it('leave rim shots to count as any other snare', () => {
+      expect(play(withRim, 'c/5', 'midi:40')).toEqual([1, 0]);
+      expect(play(withRim, 'c/5', 'midi:38')).toEqual([1, 0]);
     });
   });
 

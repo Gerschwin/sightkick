@@ -1,4 +1,8 @@
-import { KEY_TO_ELEMENT, STRENGTH_ROW_HEIGHT } from './constants';
+import {
+  CROSS_STICK_KEY,
+  KEY_TO_ELEMENT,
+  STRENGTH_ROW_HEIGHT,
+} from './constants';
 import { Hand } from './sticking';
 import { quarterTicks } from './strip';
 import { Measure, Note, RenderData, RenderedCount } from './types';
@@ -181,6 +185,7 @@ function drawBox(
     isGhost,
     isAccent,
     isFlam,
+    isCrossStick,
     enableColors,
   }: {
     element: string;
@@ -191,6 +196,7 @@ function drawBox(
     isGhost: boolean;
     isAccent: boolean;
     isFlam: boolean;
+    isCrossStick: boolean;
     enableColors: boolean;
   },
 ): SVGElement {
@@ -203,7 +209,7 @@ function drawBox(
     {
       class: `grid-box vf-note-${enableColors ? element : 'uncolored'}${
         isAccent ? ' grid-box-accent' : ''
-      }`,
+      }${isCrossStick ? ' grid-box-rim' : ''}`,
       'data-element': element,
     },
     parent,
@@ -379,6 +385,8 @@ export function renderGrid(
               isGhost: has(note.ghosts, drum),
               isAccent: has(note.accents, drum),
               isFlam: !!note.graceNotes?.some((keys) => has(keys, drum)),
+              isCrossStick:
+                drum === 'snare' && note.notes.includes(CROSS_STICK_KEY),
               enableColors,
             }),
           ];

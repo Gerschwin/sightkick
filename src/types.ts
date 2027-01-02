@@ -191,6 +191,8 @@ export interface InputMapping extends ExtraMapping {
   crash2?: string[];
   kick?: string[];
   snare?: string[];
+  /** Plays the snare as well. With a pad, cross-sticks have to be hit on it. */
+  snarerim?: string[];
   tom1?: string[];
   tom2?: string[];
   tom3?: string[];

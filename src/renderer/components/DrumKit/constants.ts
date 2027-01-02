@@ -184,6 +184,9 @@ export const KIT_PIECES: KitPiece[] = [
 
 export const SECOND_CRASH_ID = 'crash2';
 
+/** Part of the snare, like the pad it is hit on. */
+export const RIM_ID = 'snarerim';
+
 /** The hi-hat's, which can be played by itself. */
 export const PEDAL_ID = 'hatfoot';
 
@@ -208,6 +211,10 @@ function onStandIn(stroke: Stroke, mapping: InputMapping): Stroke {
     return stroke;
   }
 
+  if (owner === RIM_ID) {
+    return { ...stroke, element: 'snare', isCrossStick: true };
+  }
+
   return owner === SECOND_CRASH_ID
     ? { ...stroke, element: 'crash', isSecondCrash: true }
     : { ...stroke, element: owner };
@@ -223,9 +230,9 @@ export function piecesWithPads(
   used: ReadonlySet<string> = new Set(),
 ): KitPiece[] {
   const hasPad = (id: string) => !!mapping[id as keyof InputMapping]?.length;
-  const isSetUp = KIT_PIECES.some(
-    ({ id }) => !EXTRA_ELEMENTS.has(id) && hasPad(id),
-  );
+  const isSetUp =
+    KIT_PIECES.some(({ id }) => !EXTRA_ELEMENTS.has(id) && hasPad(id)) ||
+    hasPad(RIM_ID);
 
   return KIT_PIECES.filter(({ id }) => {
     if (EXTRA_ELEMENTS.has(id)) {
@@ -241,7 +248,10 @@ export function piecesWithPads(
     }
 
     return (
-      !isSetUp || hasPad(id) || (id === 'crash' && hasPad(SECOND_CRASH_ID))
+      !isSetUp ||
+      hasPad(id) ||
+      (id === 'crash' && hasPad(SECOND_CRASH_ID)) ||
+      (id === 'snare' && hasPad(RIM_ID))
     );
   });
 }

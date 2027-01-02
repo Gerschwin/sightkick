@@ -19,6 +19,9 @@ export const KEY_TO_ELEMENT: Record<string, string> = {
   'd/4/x2': 'hatfoot',
 };
 
+/** The snare's rim, struck with the stick lying across the drum. */
+export const CROSS_STICK_KEY = 'c/5/ci';
+
 /** What few kits have, so it only counts once a pad is chosen for it. */
 export const EXTRA_ELEMENTS = new Set([
   'splash',

@@ -33,6 +33,7 @@ export type MappingElement = {
   value: InputElement;
   color: string;
   displayName: string;
+  hint?: string;
   category?: ControlCategory;
   type: 'cymbal' | 'drum' | 'control';
   icon: IconDefinition;

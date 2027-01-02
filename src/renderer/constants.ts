@@ -2,6 +2,7 @@ import themedark from './theme';
 import { ControlMapping, InputElement } from '../types';
 import { ControlCategory, MappingElement } from './types';
 import { SheetMusicColors } from '../chart-parser/renderer';
+import { faCircle as faCircleRegular } from '@fortawesome/free-regular-svg-icons';
 import { groupBy } from 'es-toolkit';
 import {
   faAnglesRight,
@@ -93,15 +94,31 @@ export const KIT_ELEMENTS = new Map<InputElement, MappingElement>(
   ]),
 );
 
-/** What pads can be assigned to: the kit, plus a second crash. */
+/** What pads can be assigned to: the kit, a second crash and the snare's rim. */
 export const PAD_ELEMENTS: MappingElement[] = KIT_ELEMENT_LIST.flatMap(
-  (element) =>
-    element.value === 'crash'
-      ? [
-          element,
-          { ...element, value: 'crash2', displayName: 'Crash 2 (optional)' },
-        ]
-      : [element],
+  (element): MappingElement[] => {
+    if (element.value === 'crash') {
+      return [
+        element,
+        { ...element, value: 'crash2', displayName: 'Crash 2 (optional)' },
+      ];
+    }
+
+    if (element.value === 'snare') {
+      return [
+        element,
+        {
+          ...element,
+          value: 'snarerim',
+          displayName: 'Snare Rim (optional)',
+          icon: faCircleRegular,
+          hint: 'Counts as the snare too. Once set, cross-sticks have to be hit here.',
+        },
+      ];
+    }
+
+    return [element];
+  },
 );
 
 /** What only some songs have. */

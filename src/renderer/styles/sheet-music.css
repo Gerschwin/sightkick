@@ -335,6 +335,20 @@
   stroke-width: 2px;
 }
 
+.grid-box-rim rect {
+  fill-opacity: 0.2;
+  stroke: var(--color-snare);
+  stroke-width: 3px;
+}
+
+.grid-box-rim.vf-note-uncolored rect {
+  stroke: #7c786f;
+}
+
+.grid-box-rim.vf-note-missed rect {
+  stroke: #4b4945;
+}
+
 .sheet-grid {
   & .vf-note-uncolored {
     fill: #7c786f;

@@ -105,6 +105,11 @@ export function InputConfig({
           </Button>
         )}
       </div>
+      {element.hint && (
+        <div className="text-text-muted text-xs italic ml-8">
+          {element.hint}
+        </div>
+      )}
     </div>
   );
 

@@ -11,7 +11,7 @@ import themedark, { darken } from '../theme';
 
 export type NoteColorKey = Exclude<
   keyof InputMapping,
-  'crash2' | keyof ExtraMapping
+  'crash2' | 'snarerim' | keyof ExtraMapping
 >;
 
 export type NoteColors = Record<NoteColorKey, string>;

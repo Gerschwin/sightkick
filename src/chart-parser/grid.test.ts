@@ -214,3 +214,13 @@ describe('extra pieces', () => {
     expect(container.querySelector('.vf-note-hatfoot')).toHaveTextContent('F');
   });
 });
+
+it('draws a cross-stick apart from a snare', () => {
+  const { container } = draw([bar([note(0, [SNARE]), note(1, ['c/5/ci'])])]);
+
+  expect(
+    [...container.querySelectorAll('.grid-box')].map((box) =>
+      box.classList.contains('grid-box-rim'),
+    ),
+  ).toEqual([false, true]);
+});

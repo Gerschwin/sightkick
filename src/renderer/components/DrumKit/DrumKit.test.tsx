@@ -63,6 +63,11 @@ describe('DrumKit crashes', () => {
     expect(screen.queryByTestId('kit-note-crash2')).toBeNull();
   });
 
+  it('rings the snare when its rim is hit, and lights the rim for it', () => {
+    expect(setup([], { snarerim: ['midi:49'] })).toEqual(['kit-hit-snare']);
+    expect(screen.getByTestId('kit-note-snarerim')).toBeInTheDocument();
+  });
+
   it('draws two with a pad for each, and rings the one that was hit', () => {
     const own = { crash: ['midi:49'], crash2: ['midi:57'] };
     const swapped = { crash: ['midi:57'], crash2: ['midi:49'] };
@@ -109,6 +114,16 @@ describe('extra pieces', () => {
       play({ crash: ['midi:49'], crash2: ['midi:57'], cowbell: ['midi:57'] })
         .played,
     ).toEqual(['crash2']);
+  });
+
+  it('can be played on the rim of the snare', () => {
+    const rim = ['midi:40'];
+    const pieces = piecesWithPads({ snarerim: rim });
+
+    expect(pieces.map(({ id }) => id)).toEqual(['snare']);
+    expect(
+      strokesOnPieces([cowbell], pieces, { snarerim: rim, cowbell: rim }),
+    ).toMatchObject([{ element: 'snare', isCrossStick: true }]);
   });
 
   it('are left out without a pad, but not when nothing is set up', () => {

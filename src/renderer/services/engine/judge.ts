@@ -1,5 +1,6 @@
 import { Measure, Note, ParsedChart } from '../../../chart-parser/types';
 import { InputMapping, ScoreData } from '../../../types';
+import { CROSS_STICK_KEY } from '../../../chart-parser/constants';
 import { InputEvent } from '../../input/types';
 import { secondsToTicks, ticksToSeconds } from '../../../chart-parser/timing';
 import {
@@ -430,6 +431,15 @@ export class Judge {
       return;
     }
 
+    const { snare, snarerim } = this.mapping;
+    // Without a pad for the rim, the snare will do for it.
+    const canCrossStick =
+      !snarerim?.length ||
+      snarerim.includes(controlId) ||
+      !snare?.includes(controlId);
+    const plays = (key: string) =>
+      expectedPrefixes.has(keyPrefix(key)) &&
+      (canCrossStick || key !== CROSS_STICK_KEY);
     const tick = this.currentTick;
     const chart = this.chart;
 
@@ -465,9 +475,7 @@ export class Judge {
         continue;
       }
 
-      const hasMatchingKey = entry.note.notes.some((k) =>
-        expectedPrefixes.has(keyPrefix(k)),
-      );
+      const hasMatchingKey = entry.note.notes.some(plays);
 
       if (hasMatchingKey) {
         bestDist = dist;
@@ -497,9 +505,7 @@ export class Judge {
 
       return true;
     };
-    const matching = hit.notes
-      .map(keyPrefix)
-      .filter((p) => expectedPrefixes.has(p));
+    const matching = hit.notes.filter(plays).map(keyPrefix);
     const unhit = matching.filter((p) => !this.isHit(hit.tick, p));
     const newPrefixes = unhit.filter(passesVelocity);
     const isExtra = unhit.length === 0;

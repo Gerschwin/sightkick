@@ -42,6 +42,7 @@ const EMPTY_INPUT_MAPPING: Record<keyof InputMapping, string[]> = {
   crash2: [],
   kick: [],
   snare: [],
+  snarerim: [],
   tom1: [],
   tom2: [],
   tom3: [],

@@ -1,6 +1,6 @@
 import { omit } from 'es-toolkit';
 import { parseMidi } from 'midi-file';
-import { FOOT_ELEMENTS, KEY_TO_ELEMENT } from './constants';
+import { CROSS_STICK_KEY, FOOT_ELEMENTS, KEY_TO_ELEMENT } from './constants';
 import { ticksToSeconds } from './timing';
 import { Measure, ParsedChart } from './types';
 
@@ -13,6 +13,8 @@ export interface Stroke {
   hand?: Hand;
   /** Set for the crash on the right, in charts that play two. */
   isSecondCrash?: boolean;
+  /** Set when it is the rim that is hit. */
+  isCrossStick?: boolean;
   isAccent: boolean;
   isGhost: boolean;
   /** Soft strokes just before this one, as in a flam. Missing if none. */
@@ -329,6 +331,8 @@ export function buildSticking(
         ...(graceCount(element) > 0 && { graceNotes: graceCount(element) }),
         ...(element === 'crash' &&
           crash?.isSecondCrash && { isSecondCrash: true }),
+        ...(element === 'snare' &&
+          note.notes.includes(CROSS_STICK_KEY) && { isCrossStick: true }),
         isAccent: has(note.accents, element),
         isGhost: has(note.ghosts, element),
       }));

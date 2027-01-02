@@ -11,6 +11,7 @@ import {
   PIECE_BY_ID,
   pieceIdOf,
   piecesWithPads,
+  RIM_ID,
   SECOND_CRASH_ID,
   strokesOnPieces,
 } from './constants';
@@ -42,6 +43,11 @@ const BEATER_TRAVEL = 22;
 const HAT_LIFT = 9;
 // In line with the middle of the kick drum.
 const PEDAL = { x: PIECE_BY_ID.get('kick')!.x - 10, y: 292, beaterY: 278 };
+/** What lights up for a pad without a piece of its own. */
+const SHARED_PIECES: Record<string, string> = {
+  [SECOND_CRASH_ID]: 'crash',
+  [RIM_ID]: 'snare',
+};
 const HAT_PEDAL = { x: 83, y: 286, width: 19, height: 42, rx: 4 };
 
 /** Shows where the stick landed. */
@@ -286,7 +292,7 @@ export function DrumKit({
             const id = pieceIdOf(stroke);
 
             flash(
-              noteRefs.current.get(id),
+              noteRefs.current.get(stroke.isCrossStick ? RIM_ID : id),
               stroke.isGhost ? 0.45 : 1,
               stroke.isAccent ? NOTE_FLASH_MS * 1.6 : NOTE_FLASH_MS,
             );
@@ -317,9 +323,7 @@ export function DrumKit({
           // A second crash that isn't shown is the only one there is.
           flash(
             hitRefs.current.get(element) ??
-              (element === SECOND_CRASH_ID
-                ? hitRefs.current.get('crash')
-                : undefined),
+              hitRefs.current.get(SHARED_PIECES[element]),
             1,
             HIT_FLASH_MS,
           );
@@ -411,6 +415,22 @@ export function DrumKit({
                     opacity={0}
                   />
                 </Piece>
+                {piece.id === 'snare' && (
+                  <ellipse
+                    ref={(el) => {
+                      noteRefs.current.set(RIM_ID, el);
+                    }}
+                    data-testid="kit-note-snarerim"
+                    cx={piece.x}
+                    cy={piece.y}
+                    rx={piece.rx}
+                    ry={piece.ry}
+                    fill="none"
+                    stroke="var(--color-snare)"
+                    strokeWidth={9}
+                    opacity={0}
+                  />
+                )}
                 <ellipse
                   ref={(el) => {
                     hitRefs.current.set(piece.id, el);
