@@ -35,7 +35,7 @@ import { ScoreSummary } from '../../components/ScoreSummary';
 import { DrumKit } from '../../components/DrumKit';
 import { Companions, SheetBed } from '../../components/PracticeStage';
 import { CountIn } from '../../components/CountIn';
-import { ScoreData } from '../../../types';
+import { IpcResult, isIpcError, LineUpPoint, ScoreData } from '../../../types';
 import { buildSheetPdfHtml } from '../../services/pdf-export';
 import { serializeMeasureToDsl } from '../../components/SheetMusic';
 import { AudioVolume } from '../../components/AudioVolume';
@@ -49,7 +49,11 @@ import { HardPartDialog } from '../../components/HardPartDialog';
 import { startExerciseRecord } from '../../hooks/useExerciseSpeed';
 import { describeBars, useHardParts } from '../../hooks/useHardParts';
 import { useSpaceToPlay } from '../../hooks/useSpaceToPlay';
+import { LineUpBar, LineUpDialog } from '../../components/LineUp';
 import { HardPartControls } from './HardPartControls';
+
+// Loud enough to hear over the song, whatever it is set to.
+const LINE_UP_CLICK_VOLUME = 70;
 
 export function SongView() {
   const { difficulty: chosenDifficulty, isDev } = useApp();
@@ -98,13 +102,24 @@ export function SongView() {
     return isPart ? { ...own, speedControl: false } : own;
   }, [gameMode, isPart]);
   const navigate = useNavigate();
-  const { fileData, format, songData, trackData } = useSongLoader(id);
+  const {
+    fileData,
+    format,
+    songData,
+    trackData,
+    lineUp: savedLineUp,
+  } = useSongLoader(id);
+  const [newLineUp, setNewLineUp] = useState<LineUpPoint[]>();
+  const lineUp = newLineUp ?? savedLineUp;
+  const [lineUpStep, setLineUpStep] = useState<'tapping' | 'checking'>();
   const isScrolling = isScrollingLayout(sheetLayout);
   // Performing is a test of reading the staff, which the kit would give away,
   // and a page is for reading ahead, which takes the room a kit would.
   const hasDrumKit = showDrumKit && gameMode === 'practice' && isScrolling;
   const {
     chart,
+    written,
+    delaySeconds: linedUpDelay,
     parsedMidi,
     renderData,
     sticking,
@@ -124,12 +139,13 @@ export function SongView() {
     showCounts,
     layout: sheetLayout,
     needsSticking: hasDrumKit,
+    lineUp,
   });
   const measures = useMemo(
     () => renderData.map((rd) => rd.measure),
     [renderData],
   );
-  const delaySeconds = songData?.delaySeconds ?? 0;
+  const delaySeconds = linedUpDelay ?? songData?.delaySeconds ?? 0;
   const minDurationSeconds = useMemo(() => {
     const measureList = parsedMidi?.measures;
     const lastMeasure = chart && measureList?.[measureList.length - 1];
@@ -394,7 +410,7 @@ export function SongView() {
           },
         }
       : practiceControlHandlers,
-    !isLoading && !isAddingPart,
+    !isLoading && !isAddingPart && lineUpStep !== 'tapping',
     isPlaying || isCounting ? kitControlIds : undefined,
   );
 
@@ -410,6 +426,32 @@ export function SongView() {
       engine?.seekSeconds(partSeconds);
     }
   }, [engine, isReady, partSeconds]);
+
+  const changeLineUp = (points: LineUpPoint[]) => {
+    setNewLineUp(points);
+    window.electron.ipcRenderer.sendMessage('save-line-up', {
+      id,
+      lineUp: points,
+    });
+  };
+
+  useEffect(
+    () =>
+      window.electron.ipcRenderer.on<IpcResult<object>>(
+        'save-line-up',
+        (payload) => {
+          if (isIpcError(payload)) {
+            notification.error({
+              title: "Couldn't save the timing",
+              description:
+                'It will be lost when you leave this song. Check that the song folder can be written to.',
+              placement: 'bottomRight',
+            });
+          }
+        },
+      ),
+    [notification],
+  );
 
   const playButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -434,8 +476,14 @@ export function SongView() {
   useEffect(() => () => exportPdfOffRef.current?.(), []);
 
   useEffect(() => {
-    engine?.setClickSettings(clickVolume / 100, clickTone / 100);
-  }, [engine, clickVolume, clickTone]);
+    engine?.setClickSettings(
+      Math.max(
+        clickVolume,
+        lineUpStep === 'checking' ? LINE_UP_CLICK_VOLUME : 0,
+      ) / 100,
+      clickTone / 100,
+    );
+  }, [engine, clickVolume, clickTone, lineUpStep]);
 
   useEffect(() => {
     if (isReady) {
@@ -654,6 +702,23 @@ export function SongView() {
           </div>
         )}
         <div className="flex items-center gap-2">
+          {written &&
+            trackData.length > 0 &&
+            gameMode === 'practice' &&
+            !part && (
+              <Button
+                data-testid="line-up"
+                title="Make the sheet follow the recording"
+                disabled={!isReady}
+                onClick={() => {
+                  cancel();
+                  pause();
+                  setLineUpStep(lineUp ? 'checking' : 'tapping');
+                }}
+              >
+                Line up
+              </Button>
+            )}
           <FullScreenButton />
           <SettingsButton
             page="song-view"
@@ -702,6 +767,32 @@ export function SongView() {
           isPlaying={isPlaying}
           playbackSpeed={heardSpeed}
           plays={plays}
+        />
+      )}
+      {lineUpStep === 'checking' && lineUp && (
+        <LineUpBar
+          points={lineUp}
+          onChange={changeLineUp}
+          onTapAgain={() => {
+            cancel();
+            pause();
+            setLineUpStep('tapping');
+          }}
+          onClose={() => setLineUpStep(undefined)}
+        />
+      )}
+      {lineUpStep === 'tapping' && written && (
+        <LineUpDialog
+          written={written}
+          measures={measures}
+          trackData={trackData}
+          volume={masterVolume / 100}
+          calibrationMs={timingCalibrationMs}
+          onClose={() => setLineUpStep(undefined)}
+          onDone={(points) => {
+            changeLineUp(points);
+            setLineUpStep('checking');
+          }}
         />
       )}
       {isPartMissing && (

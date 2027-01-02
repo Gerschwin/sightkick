@@ -29,9 +29,10 @@ import {
   readHatOpenings,
   Sticking,
 } from '../../chart-parser/sticking';
+import { applyLineUp } from '../../chart-parser/line-up';
 import { ticksToSeconds } from '../../chart-parser/timing';
 import { SHEET_MUSIC_COLORS } from '../constants';
-import { SongFormat } from '../../types';
+import { LineUpPoint, SongFormat } from '../../types';
 import { SheetLayout, StemDirection } from '../types';
 
 export interface SheetMusicExtras {
@@ -58,6 +59,8 @@ interface UseSheetMusicParams {
   needsSticking: boolean;
   /** What a chart file can't say, for music that comes with more. */
   extras?: SheetMusicExtras;
+  /** How a score fits its recording. */
+  lineUp?: LineUpPoint[];
   /** Draws only this many bars from the start. */
   barCount?: number;
   /** Leaves room for how hard each note was hit. */
@@ -66,6 +69,8 @@ interface UseSheetMusicParams {
 
 interface UseSheetMusicResult {
   chart: ParsedChart | null;
+  written: WrittenMusic | undefined;
+  delaySeconds: number | undefined;
   parsedMidi: ChartParser | null;
   renderData: RenderData[];
   sticking: Sticking | undefined;
@@ -78,6 +83,8 @@ interface Music {
   chart: ParsedChart | null;
   /** The notes, where they are not in the chart. */
   written?: WrittenMusic;
+  /** When the first bar starts, if it has been lined up with a recording. */
+  delaySeconds?: number;
   isUnreadable?: boolean;
 }
 
@@ -88,6 +95,7 @@ function readMusic(
   format: SongFormat,
   proDrums: boolean,
   fiveLaneDrums: boolean,
+  lineUp: LineUpPoint[] | undefined,
 ): Music {
   if (format !== 'musicxml') {
     return {
@@ -100,8 +108,13 @@ function readMusic(
 
   try {
     const written = readMusicXml(decodeXml(bytes));
+    const linedUp = lineUp && applyLineUp(written, lineUp);
 
-    return { chart: parseChartFile(timingChart(written), 'chart'), written };
+    return {
+      chart: parseChartFile(timingChart(linedUp?.music ?? written), 'chart'),
+      written,
+      delaySeconds: linedUp?.delaySeconds,
+    };
   } catch {
     return { chart: null, isUnreadable: true };
   }
@@ -122,18 +135,25 @@ export function useSheetMusic({
   layout,
   needsSticking,
   extras,
+  lineUp,
   barCount,
   hasStrengthRow = false,
 }: UseSheetMusicParams): UseSheetMusicResult {
   const { notification } = App.useApp();
   const vexflowContainerRef = useRef<HTMLDivElement>(null);
   const [renderData, setRenderData] = useState<RenderData[]>([]);
-  const { chart, written, isUnreadable } = useMemo(
+  const { chart, written, delaySeconds, isUnreadable } = useMemo(
     () =>
       fileData
-        ? readMusic(new Uint8Array(fileData), format, proDrums, fiveLaneDrums)
+        ? readMusic(
+            new Uint8Array(fileData),
+            format,
+            proDrums,
+            fiveLaneDrums,
+            lineUp,
+          )
         : NO_MUSIC,
-    [fileData, format, proDrums, fiveLaneDrums],
+    [fileData, format, proDrums, fiveLaneDrums, lineUp],
   );
   const parsedMidi = useMemo(() => {
     if (!chart || !songId) {
@@ -300,6 +320,8 @@ export function useSheetMusic({
 
   return {
     chart,
+    written,
+    delaySeconds,
     parsedMidi,
     renderData,
     sticking,

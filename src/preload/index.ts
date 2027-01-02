@@ -27,6 +27,7 @@ export type Channels =
   | 'download-update'
   | 'install-update'
   | 'update-song'
+  | 'save-line-up'
   | 'export-pdf'
   | 'profiles'
   | 'list-profiles'

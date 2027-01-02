@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { toPlayersSong } from '../playersSong';
 import { appState } from '../AppState';
+import { readLineUp } from '../lineUp';
 import { readScoreFile } from '../util';
 
 export async function loadSong(event: Electron.IpcMainEvent, id: string) {
@@ -25,7 +26,13 @@ export async function loadSong(event: Electron.IpcMainEvent, id: string) {
             ),
           );
 
-    event.reply('load-song', { data: toPlayersSong(songData), fileData });
+    event.reply('load-song', {
+      data: toPlayersSong(songData),
+      fileData,
+      ...(songData.format === 'musicxml' && {
+        lineUp: readLineUp(songData.dir),
+      }),
+    });
   } catch (error) {
     event.reply('load-song', {
       error: error instanceof Error ? error.message : String(error),

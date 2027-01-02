@@ -858,7 +858,11 @@ export class ChartParser {
     this.endOfTrackTicks = endTick;
     this.createMeasures(chart.timeSignatures);
     this.buildMeasures(onsets);
-    this.assignTempos(chart.tempos);
+    // A recording is never at quite the speed that is written.
+    this.assignTempos(
+      written?.tempos.map(({ tick, bpm }) => ({ tick, beatsPerMinute: bpm })) ??
+        chart.tempos,
+    );
   }
 
   private readTrack(
@@ -882,7 +886,7 @@ export class ChartParser {
     };
   }
 
-  private assignTempos(tempos: ParsedChart['tempos']) {
+  private assignTempos(tempos: { tick: number; beatsPerMinute: number }[]) {
     const sorted = [...(tempos ?? [])].sort((a, b) => a.tick - b.tick);
     let cursor = 0;
     let previousBpm: number | undefined;

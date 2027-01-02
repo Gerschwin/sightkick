@@ -220,9 +220,21 @@ export function isIpcError<T extends object>(
   return 'error' in payload && typeof payload.error === 'string';
 }
 
+/** Where a bar of a score, counting from zero, starts in the recording. */
+export interface LineUpPoint {
+  bar: number;
+  seconds: number;
+}
+
 export interface IpcLoadSongResponse {
   data: Song;
   fileData: Buffer;
+  lineUp?: LineUpPoint[];
+}
+
+export interface IpcSaveLineUpPayload {
+  id: string;
+  lineUp: LineUpPoint[];
 }
 
 export interface IpcLoadSongListResponse {

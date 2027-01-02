@@ -6,6 +6,7 @@ import {
   IpcLoadSongResponse,
   IpcResult,
   isIpcError,
+  LineUpPoint,
   Song,
   SongFormat,
 } from '../../types';
@@ -16,6 +17,8 @@ interface SongLoaderResult {
   format: SongFormat;
   songData: Song | undefined;
   trackData: TrackConfig[];
+  /** How a score fits its recording, if that has been worked out. */
+  lineUp: LineUpPoint[] | undefined;
 }
 
 export function useSongLoader(id: string | undefined): SongLoaderResult {
@@ -23,6 +26,7 @@ export function useSongLoader(id: string | undefined): SongLoaderResult {
   const [format, setFormat] = useState<SongFormat>('mid');
   const [songData, setSongData] = useState<Song>();
   const [trackData, setTrackData] = useState<TrackConfig[]>([]);
+  const [lineUp, setLineUp] = useState<LineUpPoint[]>();
   const { notification } = App.useApp();
   const navigate = useNavigate();
 
@@ -42,11 +46,12 @@ export function useSongLoader(id: string | undefined): SongLoaderResult {
         return;
       }
 
-      const { data, fileData: fd } = payload;
+      const { data, fileData: fd, lineUp: points } = payload;
 
       setFileData(fd);
       setFormat(data.format);
       setSongData(data);
+      setLineUp(points);
 
       const drums = data.audio
         .filter((file: AudioData) => file.name.includes('drums'))
@@ -66,5 +71,5 @@ export function useSongLoader(id: string | undefined): SongLoaderResult {
     return off;
   }, [id, notification, navigate]);
 
-  return { fileData, format, songData, trackData };
+  return { fileData, format, songData, trackData, lineUp };
 }

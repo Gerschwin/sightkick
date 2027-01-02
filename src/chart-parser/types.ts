@@ -21,6 +21,8 @@ export interface WrittenMusic {
   tempos: { tick: number; bpm: number }[];
   timeSignatures: { tick: number; numerator: number; denominator: number }[];
   onsets: Onset[];
+  /** Where each bar starts, as it is played. */
+  barTicks: number[];
   endTick: number;
 }
 

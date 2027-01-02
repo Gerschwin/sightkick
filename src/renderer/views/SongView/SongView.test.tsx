@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { IpcSaveLineUpPayload } from '../../../types';
 import { installAnimations } from '../../../__tests__/fake-animation';
 import {
   BEAT_SECONDS,
@@ -1370,5 +1371,89 @@ describe('the reference legend', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('reference-legend')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('lining a score up with its recording', () => {
+  const BARS = 6;
+  const SCORE = `<score-partwise><part id="P1">${Array.from(
+    { length: BARS },
+    () =>
+      `<measure><note><unpitched><display-step>C</display-step>
+       <display-octave>5</display-octave></unpitched><duration>4</duration>
+       </note></measure>`,
+  ).join('')}</part></score-partwise>`;
+  const song = makeSong({ format: 'musicxml' });
+  const open = async () => {
+    const view = setupSongView({ route: '/song-1?gameMode=practice' });
+
+    await view.loadSong(song, SCORE);
+
+    return view;
+  };
+  const savedLineUp = (view: ReturnType<typeof setupSongView>) =>
+    view.ipc.sent
+      .filter(({ channel }) => channel === 'save-line-up')
+      .map(({ args }) => args[0] as IpcSaveLineUpPayload);
+
+  it('is not offered for a chart, which is lined up already', async () => {
+    const view = setupSongView({ route: '/song-1?gameMode=practice' });
+
+    await view.loadSong();
+
+    expect(screen.queryByTestId('line-up')).not.toBeInTheDocument();
+  });
+
+  it('works the timing out from taps, and can move it', async () => {
+    const view = await open();
+
+    await waitFor(() => expect(screen.getByTestId('line-up')).toBeEnabled());
+    await act(async () => view.clickTestId('line-up'));
+    await act(async () => view.clickTestId('line-up-play'));
+
+    const tapAt = async (seconds: number, startedAt: number) => {
+      view.audio.currentTime = startedAt + seconds;
+      await act(async () => {
+        fireEvent.pointerDown(screen.getByTestId('line-up-tap'));
+      });
+    };
+    const startedAt = view.audio.currentTime;
+
+    for (let bar = 0; bar < BARS; bar += 1) {
+      await tapAt(1 + bar * 2.5, startedAt);
+    }
+
+    expect(screen.getByTestId('line-up-count')).toHaveTextContent('6 taps');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use these taps' }));
+    });
+
+    const [{ id, lineUp }] = savedLineUp(view);
+
+    expect(id).toBe('song-1');
+    expect(lineUp[lineUp.length - 1].seconds - lineUp[0].seconds).toBeCloseTo(
+      5 * 2.5,
+    );
+
+    await act(async () => view.clickTestId('line-up-later'));
+
+    expect(
+      savedLineUp(view)[1].lineUp[0].seconds - lineUp[0].seconds,
+    ).toBeCloseTo(0.01);
+
+    await act(async () => view.clickTestId('line-up-done'));
+
+    expect(screen.queryByTestId('line-up-bar')).not.toBeInTheDocument();
+  });
+
+  it('says so when the timing could not be saved', async () => {
+    const view = await open();
+
+    await act(async () => {
+      view.ipc.emit('save-line-up', { error: 'read-only' });
+    });
+
+    expect(screen.getByText("Couldn't save the timing")).toBeInTheDocument();
   });
 });

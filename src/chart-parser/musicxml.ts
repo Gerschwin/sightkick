@@ -599,6 +599,7 @@ export function readMusicXml(xml: string): WrittenMusic {
   const timeSignatures: WrittenMusic['timeSignatures'] = [];
   const tempos: WrittenMusic['tempos'] = [];
   const hits: (Hit & { tick: number })[] = [];
+  const barTicks: number[] = [];
   const startingBpm: number[] = [];
   const toTicks = (quarters: number) => Math.round(quarters * RESOLUTION);
   const addTempo = (tick: number, bpm: number) => {
@@ -633,6 +634,8 @@ export function readMusicXml(xml: string): WrittenMusic {
     const last = timeSignatures[timeSignatures.length - 1];
     const startTick = tick;
 
+    barTicks.push(tick);
+
     if (last?.numerator !== numerator || last.denominator !== denominator) {
       timeSignatures.push({ tick, numerator, denominator });
     }
@@ -658,6 +661,7 @@ export function readMusicXml(xml: string): WrittenMusic {
     ),
     timeSignatures,
     onsets: toOnsets(hits),
+    barTicks,
     endTick: tick,
   };
 }
@@ -667,7 +671,7 @@ export function timingChart({
   resolution,
   tempos,
   timeSignatures,
-}: WrittenMusic): Uint8Array {
+}: Pick<WrittenMusic, 'resolution' | 'tempos' | 'timeSignatures'>): Uint8Array {
   const events = [
     ...timeSignatures.map(({ tick, numerator, denominator }) => ({
       tick,

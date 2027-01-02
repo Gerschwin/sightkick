@@ -14,6 +14,7 @@ import MenuBuilder from './menu';
 import { ASSET_PROTOCOL, resolveAssetFilePath, resolveHtmlPath } from './util';
 import { AppUpdater } from './AppUpdater';
 import { loadSong } from './ipc/loadSong';
+import { saveLineUp } from './ipc/saveLineUp';
 import { loadSongList } from './ipc/loadSongList';
 import { downloadSong } from './ipc/downloadSong';
 import { importSongs } from './ipc/importSongs';
@@ -120,6 +121,7 @@ class AppState {
     ipcMain.on('cancel-split', cancelSplit);
 
     ipcMain.on('update-song', updateSong);
+    ipcMain.on('save-line-up', saveLineUp);
     ipcMain.on('export-pdf', exportPdf);
     ipcMain.on('midi-device-list', loadMidiDeviceList);
     ipcMain.on('listen-midi', listenMidi);

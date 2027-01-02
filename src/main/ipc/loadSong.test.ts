@@ -20,6 +20,7 @@ vi.mock('../AppState', () => ({
 }));
 
 const { loadSong } = await import('./loadSong');
+const { saveLineUp } = await import('./saveLineUp');
 
 describe('loadSong', () => {
   let dir: string;
@@ -135,5 +136,46 @@ describe('loadSong', () => {
     await loadSong(event as never, 'abc');
 
     expect(lastReply(event, 'load-song')!.args[0]).toHaveProperty('error');
+  });
+
+  it('sends how the score was lined up, once that has been saved', async () => {
+    fs.writeFileSync(path.join(dir, 'a.musicxml'), 'SCORE');
+    storeHolder.current = makeStore({
+      songs: { abc: { id: 'abc', dir, format: 'musicxml' } },
+    });
+
+    const lineUp = [
+      { bar: 0, seconds: 1.5 },
+      { bar: 8, seconds: 17 },
+    ];
+    const event = makeEvent();
+
+    saveLineUp(event as never, { id: 'abc', lineUp });
+    await loadSong(event as never, 'abc');
+
+    expect(lastReply(event, 'save-line-up')!.args[0]).toEqual({});
+    expect(lastReply(event, 'load-song')!.args[0]).toMatchObject({ lineUp });
+  });
+
+  it.each([
+    [[{ bar: 0, seconds: 1 }]],
+    [
+      [
+        { bar: 4, seconds: 1 },
+        { bar: 2, seconds: 3 },
+      ],
+    ],
+    ['nonsense'],
+  ])("doesn't save a line-up that makes no sense: %j", (lineUp) => {
+    storeHolder.current = makeStore({
+      songs: { abc: { id: 'abc', dir, format: 'musicxml' } },
+    });
+
+    const event = makeEvent();
+
+    saveLineUp(event as never, { id: 'abc', lineUp: lineUp as never });
+
+    expect(lastReply(event, 'save-line-up')!.args[0]).toHaveProperty('error');
+    expect(fs.readdirSync(dir)).toEqual([]);
   });
 });
